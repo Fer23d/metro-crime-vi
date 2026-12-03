@@ -1453,7 +1453,7 @@
         }
 
         playBackfire() {
-          if (!this.ctx || this.muted || !this.noiseBuf) return;
+          if (!this.ctx || this.muted || !this.noiseBuf || VOLS.engine === 0) return;
           const c = this.ctx, t0 = c.currentTime;
           const pops = Math.random() < 0.6 ? 2 : 1;
           for (let k = 0; k < pops; k++) {
@@ -1462,7 +1462,7 @@
             const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600 + Math.random() * 500;
             const g = c.createGain();
             g.gain.setValueAtTime(0.0001, t);
-            g.gain.exponentialRampToValueAtTime(0.09, t + 0.004);
+            g.gain.exponentialRampToValueAtTime(0.09 * VOLS.engine, t + 0.004);
             g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
             src.connect(f).connect(g).connect(c.destination);
             src.start(t, Math.random() * 1.5); src.stop(t + 0.14);
@@ -1545,7 +1545,7 @@
             set(A.tail.frequency, 70 + r * 50, 0.2);
             set(A.tailG.gain, (chinook ? 0.02 : 0.05) * r, 0.2);
             set(A.windG.gain, 0.05 * r + thr * 0.07, 0.2);
-            set(A.heli.gain, vol * (0.07 + 0.3 * r), 0.12);
+            set(A.heli.gain, vol * (0.07 + 0.3 * r) * VOLS.air, 0.12);
           } else {
             set(A.heli.gain, 0, 0.1);
             const p = 0.22 + 0.78 * thr;
@@ -1576,7 +1576,7 @@
               const ab = boost && (fighter || type === 'plane_a10');
               set(A.abG.gain, ab ? 0.2 + Math.random() * 0.14 : 0, ab ? 0.03 : 0.2);
             }
-            set(A.plane.gain, vol * 0.42, 0.12);
+            set(A.plane.gain, vol * 0.42 * VOLS.air, 0.12);
           }
         }
 
@@ -1599,11 +1599,11 @@
               const within = Math.min(1.25, gp - gear);
               this.engineOsc.frequency.setTargetAtTime((muscle ? 44 : 66) + within * (muscle ? 72 : 118) + gear * (muscle ? 6 : 11), now, 0.035);
               this.engFilter.frequency.setTargetAtTime((muscle ? 300 : 480) + speedRatio * (muscle ? 650 : 1500), now, 0.08);
-              this.engineGain.gain.setTargetAtTime((muscle ? 0.02 : 0.017) + speedRatio * 0.012, now, 0.06);
+              this.engineGain.gain.setTargetAtTime(((muscle ? 0.02 : 0.017) + speedRatio * 0.012) * VOLS.engine, now, 0.06);
             } else {
               this.engFilter.frequency.setTargetAtTime(210, now, 0.1);
               this.engineOsc.frequency.setTargetAtTime(base + speedRatio * span, now, 0.06);
-              this.engineGain.gain.setTargetAtTime(vehClass === 'plane' ? 0 : 0.013 + speedRatio * 0.013, now, 0.06);
+              this.engineGain.gain.setTargetAtTime(vehClass === 'plane' ? 0 : (0.013 + speedRatio * 0.013) * VOLS.engine, now, 0.06);
             }
           } else {
             this.engineGain.gain.setTargetAtTime(0, now, 0.08);
@@ -2609,6 +2609,16 @@
         { id: 'sport', gx: 11, gy: 5, name: 'Prestige Motors', short: 'PRESTIGE MOTORS', icon: '🏎️', color: '#facc15',
           stock: [['coupe', 48000], ['muscle', 58000], ['monster', 75000], ['supercar', 95000], ['gt', 145000], ['hypercar', 230000], ['formula', 320000]] }
       ];
+      // Volumes ajustáveis no celular (Ajustes), salvos no aparelho
+      const VOL_STEPS = [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
+      const VOLS = { engine: 1, air: 1 };
+      try { const sv = JSON.parse(localStorage.getItem('metroCrimeVI_vol') || '{}'); ['engine', 'air'].forEach(k => { if (VOL_STEPS.includes(sv[k])) VOLS[k] = sv[k]; }); } catch (e) {}
+      function cycleVol(k) {
+        const i = VOL_STEPS.indexOf(VOLS[k]);
+        VOLS[k] = VOL_STEPS[(i + 1) % VOL_STEPS.length];
+        try { localStorage.setItem('metroCrimeVI_vol', JSON.stringify(VOLS)); } catch (e) {}
+      }
+      const volLabel = k => VOLS[k] === 0 ? 'MUDO' : `${Math.round(VOLS[k] * 100)}%`;
       const PAINTS = [
         { name: 'Cor de fábrica (aleatória)', c: null }, { name: 'Branco Pérola', c: '#f8fafc' }, { name: 'Preto Piano', c: '#111827' },
         { name: 'Prata', c: '#94a3b8' }, { name: 'Vermelho Corsa', c: '#dc2626' }, { name: 'Azul Royal', c: '#2563eb' },
@@ -4529,8 +4539,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.7.4';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • lojas de carros e sons ajustados`;
+      const GAME_VERSION = '2.8';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • lojas de carros e volume ajustável no celular`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -10982,6 +10992,8 @@
         if (phone.screen === 'settings') {
           return [
             { icon: sound.muted ? '🔇' : '🔊', title: `Som: ${sound.muted ? 'DESLIGADO' : 'LIGADO'}`, sub: 'Liga ou desliga todo o áudio', run: () => sound.toggleMute() },
+            { icon: '🚗', title: `Volume do motor: ${volLabel('engine')}`, sub: 'Carros e motos • toque para mudar (mudo a 200%)', run: () => cycleVol('engine') },
+            { icon: '🚁', title: `Volume das aeronaves: ${volLabel('air')}`, sub: 'Aviões e helicópteros • toque para mudar (mudo a 200%)', run: () => cycleVol('air') },
             { icon: '🌗', title: `Horário: ${TIME_MODES[state.timeModeIdx]}`, sub: 'Dia, pôr do sol, noite ou ciclo automático', run: () => { state.timeModeIdx = (state.timeModeIdx + 1) % TIME_MODES.length; } },
             { icon: '🌦️', title: `Clima: ${WEATHER_MODES[state.weatherIdx]}`, sub: 'Sol, chuva ou tempestade', run: () => { state.weatherIdx = (state.weatherIdx + 1) % WEATHER_MODES.length; } },
             { icon: '🖼️', title: `Papel de parede: ${WALLPAPERS[phone.wall].name}`, sub: 'Troca o fundo do celular', run: () => { phone.wall = (phone.wall + 1) % WALLPAPERS.length; } },
