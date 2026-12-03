@@ -397,6 +397,49 @@
       background: #16a34a; color: #fff; font-weight: 800; font-size: 12px; cursor: pointer;
     }
     .shop-btn:hover { background: #22c55e; }
+    /* ===== MAPA EM TELA CHEIA ===== */
+    #map-overlay {
+      position: fixed; inset: 0; z-index: 66; display: none; background: #0b1220;
+      touch-action: none; user-select: none;
+    }
+    #map-overlay.active { display: block; }
+    #map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+    #map-canvas.dragging { cursor: grabbing; }
+    .map-top {
+      position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 16px; border-radius: 999px;
+      background: rgba(7, 11, 20, 0.88); border: 1px solid rgba(255,255,255,0.16); box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      white-space: nowrap;
+    }
+    .map-title { font-weight: 900; font-size: 13px; letter-spacing: 1.2px; color: #facc15; margin-right: 4px; }
+    .map-btn {
+      min-width: 38px; height: 38px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(30, 41, 59, 0.95); color: #f8fafc; font-weight: 900; font-size: 15px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    }
+    .map-btn:active { transform: scale(0.94); }
+    .map-btn.close { background: #be123c; border-color: #fda4af; }
+    .map-btn.wp { font-size: 12px; }
+    #map-info {
+      position: absolute; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom));
+      background: rgba(7, 11, 20, 0.88); border: 1px solid rgba(255,255,255,0.14); border-radius: 14px;
+      padding: 10px 12px; font-size: 11.5px; color: #cbd5e1; max-width: 300px; line-height: 1.5;
+    }
+    #map-info b { color: #f8fafc; }
+    .map-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; margin-top: 6px; font-size: 11px; }
+    #map-hint {
+      position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom));
+      background: rgba(7, 11, 20, 0.82); border-radius: 12px; padding: 8px 12px; font-size: 11px; color: #94a3b8;
+      border: 1px solid rgba(255,255,255,0.1); text-align: right; line-height: 1.5;
+    }
+    #minimap-canvas { pointer-events: auto; cursor: pointer; }
+    @media (max-height: 520px), (max-width: 640px) {
+      .map-title { display: none; }
+      .map-legend { display: none; }
+      #map-info { font-size: 10.5px; padding: 7px 10px; }
+      #map-hint { display: none; }
+    }
+
     /* ===== BANCO METRO ===== */
     #bank-modal .modal-box { max-width: 480px; }
     #bank-modal .modal-title { color: #4ade80; }
@@ -854,14 +897,14 @@
     <div id="nitro-wrap"><div id="nitro-fill"></div></div>
   </div>
 
-  <div id="bottom-hint">[WASD] Mover/Dirigir • [SHIFT] Correr/Nitro • [E/F] Entrar/Sair • [O] Celular • [TAB] Controles • [F11] Tela cheia • [Z] Zoom Radar</div>
+  <div id="bottom-hint">[WASD] Mover/Dirigir • [SHIFT] Correr/Nitro • [E/F] Entrar/Sair • [O] Celular • [Y] Mapa • [TAB] Controles • [F11] Tela cheia • [Z] Zoom Radar</div>
 
   <!-- CONTROLES TOUCH PARA CELULAR / TABLET -->
   <div id="touch-controls">
     <div id="touch-quick-bar">
       <button class="t-mini-btn" id="tm-pause" title="Pausa / Controles">⏸️</button>
       <button class="t-mini-btn" id="tm-phone" title="Celular">📱<span class="tb-badge" id="tm-phone-badge"></span></button>
-      <button class="t-mini-btn" id="tm-radar" title="Zoom do radar">🗺️</button>
+      <button class="t-mini-btn" id="tm-radar" title="Mapa">🗺️</button>
       <button class="t-mini-btn" id="tm-time" title="Dia / Noite">🌗</button>
       <button class="t-mini-btn" id="tm-full" title="Tela cheia">⛶</button>
     </div>
@@ -949,6 +992,21 @@
     </div>
   </div>
 
+  <!-- MAPA EM TELA CHEIA -->
+  <div id="map-overlay">
+    <canvas id="map-canvas"></canvas>
+    <div class="map-top">
+      <span class="map-title">🗺️ MAPA DE METRO CITY</span>
+      <button class="map-btn" id="map-zoom-out" title="Afastar">−</button>
+      <button class="map-btn" id="map-zoom-in" title="Aproximar">＋</button>
+      <button class="map-btn" id="map-center" title="Centralizar em você">🎯</button>
+      <button class="map-btn wp" id="map-clear" title="Remover destino">📍✕</button>
+      <button class="map-btn close" id="map-close" title="Fechar mapa">✕</button>
+    </div>
+    <div id="map-info"></div>
+    <div id="map-hint">Arraste para mover • Roda do mouse / pinça para zoom<br/>Clique ou toque para marcar o destino • [Y] ou [Esc] fecha</div>
+  </div>
+
   <!-- MODAL INSTALAR APP -->
   <div class="modal-backdrop" id="install-modal">
     <div class="modal-box">
@@ -984,6 +1042,7 @@
         <div class="ctrl-item"><span>Buzina / Buzina de ar (emergência)</span><span class="ctrl-key">K</span></div>
         <div class="ctrl-item"><span>Sirene silenciosa (só giroflex)</span><span class="ctrl-key">U</span></div>
         <div class="ctrl-item"><span>Celular (setas/Enter navegam, números discam, Esc volta)</span><span class="ctrl-key">O</span></div>
+        <div class="ctrl-item"><span>Mapa completo (arrastar, zoom e marcar destino) — ou clique no radar</span><span class="ctrl-key">Y</span></div>
         <div class="ctrl-item"><span>Plantão Polícia / Bombeiros / SAMU</span><span class="ctrl-key">N (na viatura)</span></div>
         <div class="ctrl-item"><span>Canhão d'água (caminhão de bombeiros)</span><span class="ctrl-key">CLIQUE ESQ</span></div>
       </div>
@@ -3224,6 +3283,7 @@
       // ==================== LOOP DE ATUALIZAÇÃO (FÍSICA, IA E MISSÕES) ====================
       function update(dt) {
         if (!state.started || state.paused) return;
+        if (state.mapOpen) { renderBigMap(); return; }
         state.time += dt;
 
         if (bannerTimer > 0) {
@@ -3233,6 +3293,11 @@
 
         updatePhone(dt);
         if (!state.wasted && !state.paused) updateBankInterest(dt);
+        if (state.waypoint && dist(player.x, player.y, state.waypoint.x, state.waypoint.y) < (player.vehicle ? 110 : 60)) {
+          state.waypoint = null;
+          sound.playSuccess();
+          showBanner('VOCÊ CHEGOU AO DESTINO MARCADO', '#e879f9', 2);
+        }
 
         if (state.wasted) {
           state.wastedTimer -= dt;
@@ -5957,6 +6022,22 @@
           });
         }
 
+        // Destino marcado no mapa: pino no chão
+        if (state.waypoint) {
+          const wp = state.waypoint;
+          const pul = Math.sin(state.time * 4);
+          ctx.strokeStyle = 'rgba(232, 121, 249, 0.85)';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(wp.x, wp.y, 34 + pul * 6, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = 'rgba(232, 121, 249, 0.18)';
+          ctx.beginPath(); ctx.arc(wp.x, wp.y, 30, 0, Math.PI * 2); ctx.fill();
+          const by = wp.y - 40 - Math.abs(pul) * 8;
+          ctx.fillStyle = '#e879f9';
+          ctx.beginPath(); ctx.arc(wp.x, by, 13, Math.PI, 0); ctx.lineTo(wp.x, by + 26); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#fdf4ff';
+          ctx.beginPath(); ctx.arc(wp.x, by, 5, 0, Math.PI * 2); ctx.fill();
+        }
+
         // Textos flutuantes
         floatingTexts.forEach(ft => {
           ctx.globalAlpha = clamp(ft.life, 0, 1);
@@ -7316,6 +7397,19 @@
         if (mission && mission.targets) mission.targets.forEach(t => { if (!t.dead) drawBlip(t.x, t.y, '#ef4444', 3.5); });
         drawBlip(tgt.x, tgt.y, tgt.c, 6);
 
+        // Destino marcado no mapa (rota pelas ruas)
+        if (state.waypoint) {
+          const route = gpsRoute(player.x, player.y, state.waypoint.x, state.waypoint.y);
+          mmCtx.strokeStyle = '#e879f9';
+          mmCtx.lineWidth = 4 / scale;
+          mmCtx.lineJoin = 'round';
+          mmCtx.beginPath();
+          route.forEach((pt, k) => (k ? mmCtx.lineTo(pt.x, pt.y) : mmCtx.moveTo(pt.x, pt.y)));
+          mmCtx.stroke();
+          drawBlip(state.waypoint.x, state.waypoint.y, '#e879f9', 6.5);
+          drawBlip(state.waypoint.x, state.waypoint.y, '#fdf4ff', 2.5);
+        }
+
         vehicles.forEach(v => {
           if (v.destroyed) return;
           if (v.delivered && v.driver !== 'player') drawBlip(v.x, v.y, '#4ade80', 5);
@@ -7350,6 +7444,326 @@
         mmCtx.font = '900 10px sans-serif';
         mmCtx.textAlign = 'center';
         mmCtx.fillText('N', mw / 2, 12);
+        if (state.waypoint) {
+          const dW = Math.round(dist(player.x, player.y, state.waypoint.x, state.waypoint.y) / 10);
+          const label = `📍 ${dW >= 1000 ? (dW / 1000).toFixed(1) + 'km' : dW + 'm'}`;
+          mmCtx.font = '900 11px sans-serif';
+          const tw = mmCtx.measureText(label).width + 12;
+          mmCtx.fillStyle = 'rgba(7, 11, 20, 0.88)';
+          mmCtx.fillRect(mw - tw - 3, 3, tw, 16);
+          mmCtx.fillStyle = '#f0abfc';
+          mmCtx.textAlign = 'right';
+          mmCtx.fillText(label, mw - 9, 15);
+        }
+      }
+
+      // ==================== MAPA EM TELA CHEIA ====================
+      const mapEl = document.getElementById('map-overlay');
+      const mapCanvas = document.getElementById('map-canvas');
+      const mapCtx = mapCanvas.getContext('2d');
+      const mapView = { x: 4800, y: 4800, z: 0.1 };
+      let mapBase = null;
+      const MAP_BASE_K = 0.2;
+
+      function buildMapBase() {
+        const c = document.createElement('canvas');
+        c.width = c.height = Math.round(WORLD_SIZE * MAP_BASE_K);
+        const g = c.getContext('2d');
+        g.scale(MAP_BASE_K, MAP_BASE_K);
+        g.fillStyle = '#4b5563'; g.fillRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+        g.fillStyle = '#facc15'; g.fillRect(BEACH_START_X, 0, OCEAN_START_X - BEACH_START_X, WORLD_SIZE);
+        g.fillStyle = '#0c4a6e'; g.fillRect(OCEAN_START_X, 0, WORLD_SIZE - OCEAN_START_X, WORLD_SIZE);
+        g.fillStyle = 'rgba(56, 189, 248, 0.25)';
+        for (let y = 120; y < WORLD_SIZE; y += 240) g.fillRect(OCEAN_START_X + 80, y, WORLD_SIZE - OCEAN_START_X - 160, 10);
+        const KCOL = { park: '#166534', hospital: '#7f1d1d', police: '#1e3a8a', fire: '#7c2d12' };
+        city.blocks.forEach(b => {
+          g.fillStyle = KCOL[b.kind] || '#1f2937';
+          g.fillRect(b.x, b.y, b.w, b.h);
+        });
+        city.buildings.forEach(b => {
+          g.fillStyle = b.color || '#334155';
+          g.globalAlpha = 0.85;
+          g.fillRect(b.x, b.y, b.w, b.h);
+          g.globalAlpha = 1;
+          g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = 10; g.strokeRect(b.x, b.y, b.w, b.h);
+        });
+        g.fillStyle = '#15803d';
+        city.trees.forEach(t => { if (!t.palm) { g.beginPath(); g.arc(t.x, t.y, t.r, 0, Math.PI * 2); g.fill(); } });
+        // faixas centrais das avenidas
+        g.strokeStyle = 'rgba(250, 204, 21, 0.45)'; g.lineWidth = 8; g.setLineDash([60, 50]);
+        city.roadCenters.forEach(rc => {
+          if (rc < BEACH_START_X) { g.beginPath(); g.moveTo(rc, 0); g.lineTo(rc, AIRPORT_Y); g.stroke(); }
+          if (rc < AIRPORT_Y) { g.beginPath(); g.moveTo(0, rc); g.lineTo(BEACH_START_X, rc); g.stroke(); }
+        });
+        g.setLineDash([]);
+        const ap = city.airport;
+        g.fillStyle = '#0f172a'; g.fillRect(ap.x, ap.y, ap.w, ap.h);
+        g.fillStyle = '#94a3b8'; g.fillRect(ap.x + 180, ap.y + 620, 3200, 190);
+        g.strokeStyle = '#f8fafc'; g.lineWidth = 12; g.setLineDash([120, 90]);
+        g.beginPath(); g.moveTo(ap.x + 240, ap.y + 715); g.lineTo(ap.x + 3320, ap.y + 715); g.stroke();
+        g.setLineDash([]);
+        mapBase = c;
+      }
+
+      // Rota pelas ruas (avenidas em grade)
+      function gpsRoute(x0, y0, x1, y1) {
+        const roads = city.roadCenters;
+        const nearX = (x) => roads.filter(r => r < BEACH_START_X - 40).reduce((a, r) => (Math.abs(r - x) < Math.abs(a - x) ? r : a), roads[0]);
+        const nearY = (y) => roads.filter(r => r < AIRPORT_Y - 40).reduce((a, r) => (Math.abs(r - y) < Math.abs(a - y) ? r : a), roads[0]);
+        if (dist(x0, y0, x1, y1) < 300) return [{ x: x0, y: y0 }, { x: x1, y: y1 }];
+        const ax = nearX(x0), ay = nearY(y0), bx = nearX(x1), by = nearY(y1);
+        const onV = Math.abs(x0 - ax) <= Math.abs(y0 - ay);
+        const pts = [{ x: x0, y: y0 }];
+        if (onV) { pts.push({ x: ax, y: y0 }, { x: ax, y: by }); }
+        else { pts.push({ x: x0, y: ay }, { x: bx, y: ay }); }
+        pts.push({ x: bx, y: by });
+        pts.push(Math.abs(x1 - bx) < Math.abs(y1 - by) ? { x: bx, y: y1 } : { x: x1, y: by });
+        pts.push({ x: x1, y: y1 });
+        return pts;
+      }
+
+      function mapMinZoom() { return Math.min(mapCanvas.clientWidth, mapCanvas.clientHeight) / WORLD_SIZE * 0.92; }
+      function clampMapView() {
+        const zMin = mapMinZoom();
+        mapView.z = clamp(mapView.z, zMin, 0.75);
+        const hw = mapCanvas.clientWidth / 2 / mapView.z, hh = mapCanvas.clientHeight / 2 / mapView.z;
+        mapView.x = hw * 2 >= WORLD_SIZE ? WORLD_SIZE / 2 : clamp(mapView.x, hw, WORLD_SIZE - hw);
+        mapView.y = hh * 2 >= WORLD_SIZE ? WORLD_SIZE / 2 : clamp(mapView.y, hh, WORLD_SIZE - hh);
+      }
+      const mapToWorld = (sx, sy) => ({ x: mapView.x + (sx - mapCanvas.clientWidth / 2) / mapView.z, y: mapView.y + (sy - mapCanvas.clientHeight / 2) / mapView.z });
+      const worldToMap = (wx, wy) => ({ x: (wx - mapView.x) * mapView.z + mapCanvas.clientWidth / 2, y: (wy - mapView.y) * mapView.z + mapCanvas.clientHeight / 2 });
+
+      function openMap() {
+        if (state.mapOpen || !state.started || state.wasted) return;
+        if (!mapBase) buildMapBase();
+        state.mapOpen = true;
+        ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'ShiftLeft', 'ShiftRight'].forEach(k => { state.keys[k] = false; });
+        state.mouse.down = false;
+        state.touch.buttons = {};
+        state.touch.joyActive = false; state.touch.joyX = 0; state.touch.joyY = 0;
+        state.touch.steerL = false; state.touch.steerR = false;
+        mapEl.classList.add('active');
+        mapView.x = player.x; mapView.y = player.y;
+        mapView.z = Math.max(mapMinZoom() * 2.2, 0.06);
+        clampMapView();
+        sound.playBeep(700, 0.05);
+        renderBigMap();
+      }
+
+      function closeMap() {
+        if (!state.mapOpen) return;
+        state.mapOpen = false;
+        mapEl.classList.remove('active');
+        mapPointers.clear();
+        sound.playBeep(520, 0.05);
+      }
+
+      function setWaypoint(wx, wy) {
+        state.waypoint = { x: clamp(wx, 40, WORLD_SIZE - 40), y: clamp(wy, 40, WORLD_SIZE - 40) };
+        sound.playBeep(1200, 0.05);
+        setTimeout(() => sound.playBeep(1500, 0.06), 70);
+      }
+
+      function zoomMapAt(sx, sy, factor) {
+        const before = mapToWorld(sx, sy);
+        mapView.z *= factor;
+        clampMapView();
+        const after = mapToWorld(sx, sy);
+        mapView.x += before.x - after.x;
+        mapView.y += before.y - after.y;
+        clampMapView();
+      }
+
+      function renderBigMap() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const W = mapCanvas.clientWidth, H = mapCanvas.clientHeight;
+        if (mapCanvas.width !== Math.round(W * dpr) || mapCanvas.height !== Math.round(H * dpr)) {
+          mapCanvas.width = Math.round(W * dpr); mapCanvas.height = Math.round(H * dpr);
+          clampMapView();
+        }
+        const g = mapCtx;
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        g.fillStyle = '#0b1220'; g.fillRect(0, 0, W, H);
+        g.save();
+        g.translate(W / 2, H / 2);
+        g.scale(mapView.z, mapView.z);
+        g.translate(-mapView.x, -mapView.y);
+        g.imageSmoothingEnabled = true;
+        g.drawImage(mapBase, 0, 0, WORLD_SIZE, WORLD_SIZE);
+        // rota do destino
+        if (state.waypoint) {
+          const route = gpsRoute(player.x, player.y, state.waypoint.x, state.waypoint.y);
+          g.strokeStyle = '#e879f9'; g.lineWidth = 6 / mapView.z; g.lineJoin = 'round';
+          g.shadowColor = '#e879f9'; g.shadowBlur = 10;
+          g.beginPath(); route.forEach((pt, k) => (k ? g.lineTo(pt.x, pt.y) : g.moveTo(pt.x, pt.y))); g.stroke();
+          g.shadowBlur = 0;
+        }
+        // linha até a missão
+        const mt = mission ? { x: mission.x, y: mission.y, c: mission.isPoliceCase ? '#38bdf8' : '#facc15' } : { x: city.missionStart.x, y: city.missionStart.y, c: '#facc15' };
+        g.strokeStyle = mt.c; g.globalAlpha = 0.6; g.lineWidth = 2.5 / mapView.z; g.setLineDash([10 / mapView.z, 8 / mapView.z]);
+        g.beginPath(); g.moveTo(player.x, player.y); g.lineTo(mt.x, mt.y); g.stroke();
+        g.setLineDash([]); g.globalAlpha = 1;
+        g.restore();
+
+        // ícones com tamanho fixo na tela
+        const big = mapView.z > 0.09;
+        const icon = (wx, wy, emoji, label, color) => {
+          const p = worldToMap(wx, wy);
+          if (p.x < -40 || p.y < -40 || p.x > W + 40 || p.y > H + 40) return;
+          const ir = big ? 13 : 9;
+          g.fillStyle = 'rgba(7, 11, 20, 0.85)';
+          g.beginPath(); g.arc(p.x, p.y, ir, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = color || 'rgba(255,255,255,0.5)'; g.lineWidth = big ? 2 : 1.5; g.stroke();
+          g.font = (big ? 14 : 10) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillText(emoji, p.x, p.y + 1);
+          if (label && big) {
+            g.font = '800 10.5px sans-serif'; g.textBaseline = 'top';
+            g.lineWidth = 3; g.strokeStyle = 'rgba(7,11,20,0.9)'; g.strokeText(label, p.x, p.y + 15);
+            g.fillStyle = '#f8fafc'; g.fillText(label, p.x, p.y + 15);
+          }
+          g.textBaseline = 'alphabetic';
+        };
+        if (city.hospital) icon(city.hospital.x, city.hospital.y - 200, '🏥', 'Hospital', '#ef4444');
+        if (city.fireStation) icon(city.fireStation.x, city.fireStation.y - 200, '🚒', 'Bombeiros', '#f97316');
+        if (city.policeHQ) icon(city.policeHQ.x, city.policeHQ.y - 200, '🚓', 'Polícia', '#38bdf8');
+        icon(city.airport.x + 1800, city.airport.y + 380, '✈️', 'Aeroporto', '#94a3b8');
+        icon(BEACH_START_X + 300, 1400, '🏖️', 'Praia do Sol', '#facc15');
+        city.banks.forEach(b => icon(b.x, b.y, '🏦', 'Banco ' + b.name, '#22c55e'));
+        city.gunShops.forEach(gs => icon(gs.x, gs.y, '🔫', 'Arsenal', '#facc15'));
+        city.payNSprays.forEach(pn => icon(pn.x, pn.y, '🎨', "Pay 'n' Spray", '#c084fc'));
+        city.helipads.forEach(h => icon(h.x, h.y, '🚁', big ? h.label || 'Heliponto' : '', h.police ? '#38bdf8' : '#e2e8f0'));
+        city.ramps.forEach(r => { if (!state.stuntsDone.includes(r.id)) icon(r.x, r.y, '🏁', '', '#f97316'); });
+        icon(mt.x, mt.y, mission ? '⭐' : '🎯', mission ? mission.title : 'Nova missão', mt.c);
+        vehicles.forEach(v => {
+          if (v.destroyed) return;
+          if (v.driver === 'ai_cop' || v.driver === 'ai_heli_cop') {
+            const p = worldToMap(v.x, v.y);
+            g.fillStyle = Math.floor(state.time * 8) % 2 ? '#ef4444' : '#38bdf8';
+            g.beginPath(); g.arc(p.x, p.y, 5, 0, Math.PI * 2); g.fill();
+          } else if (v.delivered && v.driver !== 'player') icon(v.x, v.y, '🚗', 'Seu veículo', '#4ade80');
+        });
+        // destino
+        if (state.waypoint) {
+          const p = worldToMap(state.waypoint.x, state.waypoint.y);
+          const bob = Math.sin(performance.now() / 220) * 3;
+          g.fillStyle = '#e879f9'; g.strokeStyle = '#fdf4ff'; g.lineWidth = 2;
+          g.beginPath(); g.arc(p.x, p.y - 22 + bob, 11, Math.PI, 0); g.lineTo(p.x, p.y + bob); g.closePath(); g.fill(); g.stroke();
+          g.fillStyle = '#fdf4ff'; g.beginPath(); g.arc(p.x, p.y - 22 + bob, 4, 0, Math.PI * 2); g.fill();
+        }
+        // jogador
+        {
+          const p = worldToMap(player.x, player.y);
+          const pulse = 14 + Math.sin(performance.now() / 260) * 4;
+          g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 2;
+          g.beginPath(); g.arc(p.x, p.y, pulse, 0, Math.PI * 2); g.stroke();
+          g.save(); g.translate(p.x, p.y); g.rotate(player.vehicle ? player.vehicle.angle : player.angle);
+          g.fillStyle = '#ffffff'; g.strokeStyle = '#0f172a'; g.lineWidth = 2;
+          g.beginPath(); g.moveTo(12, 0); g.lineTo(-8, -8); g.lineTo(-4, 0); g.lineTo(-8, 8); g.closePath(); g.fill(); g.stroke();
+          g.restore();
+        }
+        // escala
+        g.fillStyle = 'rgba(7,11,20,0.8)'; g.fillRect(W - 128, 62, 116, 22);
+        const meters = Math.round(100 / mapView.z / 10);
+        g.fillStyle = '#e2e8f0'; g.fillRect(W - 120, 76, 100, 3);
+        g.font = '800 10px sans-serif'; g.textAlign = 'center'; g.fillText(`${meters} m`, W - 70, 72);
+
+        // painel de info
+        const info = document.getElementById('map-info');
+        let html;
+        if (state.waypoint) {
+          const dW = Math.round(dist(player.x, player.y, state.waypoint.x, state.waypoint.y) / 10);
+          html = `<b>📍 Destino marcado</b> — ${dW >= 1000 ? (dW / 1000).toFixed(1) + ' km' : dW + ' m'} de você<br/>Siga a linha <b style="color:#e879f9">rosa</b> no radar.`;
+        } else {
+          html = `<b>Toque ou clique</b> em qualquer lugar para marcar um destino.`;
+        }
+        html += `<div class="map-legend"><span>🏦 Banco</span><span>🔫 Arsenal</span><span>🏥 Hospital</span><span>🚓 Polícia</span><span>🚒 Bombeiros</span><span>🎨 Pintura</span><span>🚁 Heliponto</span><span>🏁 Salto</span><span>⭐ Missão</span><span>📍 Destino</span></div>`;
+        if (info.dataset.h !== html) { info.innerHTML = html; info.dataset.h = html; }
+      }
+
+      // Interação: arrastar, pinça, roda e toque para marcar
+      const mapPointers = new Map();
+      let mapDrag = null, mapPinch = null;
+      mapCanvas.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        try { mapCanvas.setPointerCapture(e.pointerId); } catch (err) { /* ponteiro sem captura */ }
+        mapPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (mapPointers.size === 1) {
+          mapDrag = { sx: e.clientX, sy: e.clientY, vx: mapView.x, vy: mapView.y, t: performance.now(), moved: false };
+          mapCanvas.classList.add('dragging');
+        } else if (mapPointers.size === 2) {
+          const [a, b] = [...mapPointers.values()];
+          mapPinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: mapView.z };
+          if (mapDrag) mapDrag.moved = true;
+        }
+      });
+      mapCanvas.addEventListener('pointermove', e => {
+        if (!mapPointers.has(e.pointerId)) return;
+        mapPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        const rect = mapCanvas.getBoundingClientRect();
+        if (mapPointers.size >= 2 && mapPinch) {
+          const [a, b] = [...mapPointers.values()];
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          const cx = (a.x + b.x) / 2 - rect.left, cy = (a.y + b.y) / 2 - rect.top;
+          zoomMapAt(cx, cy, (mapPinch.z * d / mapPinch.d) / mapView.z);
+        } else if (mapDrag) {
+          const dx = e.clientX - mapDrag.sx, dy = e.clientY - mapDrag.sy;
+          if (Math.hypot(dx, dy) > 7) mapDrag.moved = true;
+          mapView.x = mapDrag.vx - dx / mapView.z;
+          mapView.y = mapDrag.vy - dy / mapView.z;
+          clampMapView();
+        }
+      });
+      const mapPointerUp = e => {
+        if (!mapPointers.has(e.pointerId)) return;
+        mapPointers.delete(e.pointerId);
+        if (mapPointers.size < 2) mapPinch = null;
+        if (mapPointers.size === 0) {
+          mapCanvas.classList.remove('dragging');
+          if (mapDrag && !mapDrag.moved && e.type === 'pointerup') {
+            const rect = mapCanvas.getBoundingClientRect();
+            const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+            const wpS = state.waypoint ? worldToMap(state.waypoint.x, state.waypoint.y) : null;
+            if (wpS && Math.hypot(wpS.x - sx, wpS.y - 12 - sy) < 24) {
+              state.waypoint = null;
+              sound.playBeep(500, 0.05);
+            } else {
+              const w = mapToWorld(sx, sy);
+              setWaypoint(w.x, w.y);
+            }
+          }
+          mapDrag = null;
+        } else if (mapPointers.size === 1) {
+          const [only] = [...mapPointers.values()];
+          mapDrag = { sx: only.x, sy: only.y, vx: mapView.x, vy: mapView.y, t: performance.now(), moved: true };
+        }
+      };
+      mapCanvas.addEventListener('pointerup', mapPointerUp);
+      mapCanvas.addEventListener('pointercancel', mapPointerUp);
+      mapCanvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        const rect = mapCanvas.getBoundingClientRect();
+        zoomMapAt(e.clientX - rect.left, e.clientY - rect.top, e.deltaY < 0 ? 1.18 : 1 / 1.18);
+      }, { passive: false });
+      const mapBtn = (id, fn) => document.getElementById(id).addEventListener('click', e => { e.stopPropagation(); fn(); });
+      mapBtn('map-zoom-in', () => zoomMapAt(mapCanvas.clientWidth / 2, mapCanvas.clientHeight / 2, 1.5));
+      mapBtn('map-zoom-out', () => zoomMapAt(mapCanvas.clientWidth / 2, mapCanvas.clientHeight / 2, 1 / 1.5));
+      mapBtn('map-center', () => { mapView.x = player.x; mapView.y = player.y; clampMapView(); });
+      mapBtn('map-clear', () => { state.waypoint = null; sound.playBeep(500, 0.05); });
+      mapBtn('map-close', closeMap);
+      document.getElementById('minimap-canvas').addEventListener('click', () => openMap());
+
+      function handleMapKey(e) {
+        const step = 120 / mapView.z;
+        if (e.code === 'KeyW' || e.code === 'ArrowUp') mapView.y -= step;
+        else if (e.code === 'KeyS' || e.code === 'ArrowDown') mapView.y += step;
+        else if (e.code === 'KeyA' || e.code === 'ArrowLeft') mapView.x -= step;
+        else if (e.code === 'KeyD' || e.code === 'ArrowRight') mapView.x += step;
+        else if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomMapAt(mapCanvas.clientWidth / 2, mapCanvas.clientHeight / 2, 1.3);
+        else if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomMapAt(mapCanvas.clientWidth / 2, mapCanvas.clientHeight / 2, 1 / 1.3);
+        else if (e.code === 'Enter' || e.code === 'Space') setWaypoint(mapView.x, mapView.y);
+        else if (e.code === 'Backspace' || e.code === 'Delete') state.waypoint = null;
+        else if (e.code === 'KeyC') { mapView.x = player.x; mapView.y = player.y; }
+        clampMapView();
       }
 
       // ==================== CELULAR ====================
@@ -7368,7 +7782,8 @@
         { id: 'jobs', icon: '📟', name: 'Plantão', bg: 'linear-gradient(145deg,#fb923c,#c2410c)' },
         { id: 'camera', icon: '📷', name: 'Câmera', bg: 'linear-gradient(145deg,#94a3b8,#334155)' },
         { id: 'bank', icon: '🏦', name: 'Banco', bg: 'linear-gradient(145deg,#34d399,#047857)' },
-        { id: 'settings', icon: '⚙️', name: 'Ajustes', bg: 'linear-gradient(145deg,#64748b,#1e293b)' }
+        { id: 'settings', icon: '⚙️', name: 'Ajustes', bg: 'linear-gradient(145deg,#64748b,#1e293b)' },
+        { id: 'map', icon: '🗺️', name: 'Mapa', bg: 'linear-gradient(145deg,#a78bfa,#6d28d9)' }
       ];
       const CONTACTS = [
         { num: '5550100', label: '555-0100', name: 'Mãe', icon: '👩', desc: 'Ela sempre atende' },
@@ -7610,6 +8025,7 @@
 
       function openApp(id) {
         if (id === 'camera') { takePhoto(); return; }
+        if (id === 'map') { togglePhone(false); openMap(); return; }
         phone.screen = id;
         phone.sel = 0;
         if (id === 'messages') phone.unread = 0;
@@ -8003,6 +8419,16 @@
           if (e.code === 'Enter' || e.code === 'Space') respawnPlayer();
           return;
         }
+
+        // Mapa em tela cheia
+        if (state.mapOpen) {
+          if (e.code === 'KeyY' || e.code === 'Escape' || e.code === 'KeyP') closeMap();
+          else handleMapKey(e);
+          state.keys[e.code] = false;
+          e.preventDefault();
+          return;
+        }
+        if (e.code === 'KeyY' && state.started && !phone.open) { openMap(); state.keys[e.code] = false; return; }
 
         // Celular: tecla O abre/fecha; com ele aberto, as teclas navegam no telefone
         if (e.code === 'KeyO') { togglePhone(); state.keys[e.code] = false; return; }
@@ -8487,9 +8913,7 @@
         bindTouchHold(document.getElementById('tm-full'), 'tmFull', () => toggleFullscreen());
         document.getElementById('fullscreen-btn').addEventListener('click', () => toggleFullscreen());
         document.getElementById('rotate-ok').addEventListener('click', () => document.body.classList.add('portrait-ok'));
-        bindTouchHold(document.getElementById('tm-radar'), 'tmRad', () => {
-          state.radarZoomWide = !state.radarZoomWide;
-        });
+        bindTouchHold(document.getElementById('tm-radar'), 'tmRad', () => openMap());
         bindTouchHold(document.getElementById('tm-time'), 'tmTime', () => {
           state.timeModeIdx = (state.timeModeIdx + 1) % TIME_MODES.length;
         });

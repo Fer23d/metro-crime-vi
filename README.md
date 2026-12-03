@@ -14,6 +14,7 @@ O jogo pode ser instalado como app no celular ou no PC e funciona **sem internet
 - Polícia, bombeiros e SAMU: trabalhe de plantão atendendo chamados
 - Sirenes (com modo silencioso) e trânsito que abre caminho para emergências
 - Celular no jogo: ligue para 190, 192 e 193, contatos, SMS, câmera e ajustes
+- Mapa completo interativo: arrastar, zoom, marcar destino com rota pelas ruas
 - Banco Metro: 6 agências para depositar e sacar, com rendimento e dinheiro seguro ao morrer
 - Missões, corridas, saltos, nitro, pacotes escondidos e progresso salvo
 - Versão para celular com joystick, setas para dirigir e tela cheia
@@ -28,6 +29,7 @@ O jogo pode ser instalado como app no celular ou no PC e funciona **sem internet
 | H / J / U | Sirene / tom / sirene silenciosa |
 | N | Plantão |
 | O | Celular |
+| Y | Mapa (ou clique no radar) |
 | Tab | Controles |
 | F11 | Tela cheia |
 
