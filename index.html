@@ -101,6 +101,25 @@
       box-shadow: 0 6px 18px rgba(34, 197, 94, 0.25);
     }
     #btn-install:hover { background: rgba(22, 101, 52, 0.6); }
+    .cover-version { margin-top: 8px; font-size: 10.5px; color: #64748b; font-family: var(--font-mono); }
+    #cover-screen { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    @media (max-height: 560px) {
+      #cover-screen { align-items: flex-start; }
+      #cover-overlay { padding: 12px 18px; margin: 8px auto; max-width: 640px; }
+      .cover-badge { margin-bottom: 6px; font-size: 9.5px; }
+      .cover-title { font-size: 30px; }
+      .cover-sub { display: none; }
+      .cover-tags { margin: 8px 0 10px; gap: 4px; }
+      .cover-tag { font-size: 9.5px; padding: 3px 7px; }
+      .cover-btns { display: flex; gap: 10px; width: 100%; }
+      .cover-btns #btn-play, .cover-btns #btn-install { margin-top: 0; padding: 12px 10px; font-size: 13px; }
+    }
+    @media (max-width: 480px) {
+      #cover-overlay { padding: 18px 16px; }
+      .cover-sub { font-size: 12px; }
+    }
+    .ctrl-install { width: 100%; margin: 0 0 12px; padding: 11px; border-radius: 10px; border: 1px solid rgba(74,222,128,0.6); background: rgba(22,101,52,0.35); color: #f8fafc; font-weight: 900; font-size: 13px; cursor: pointer; }
+    body.is-app .ctrl-install { display: none; }
     body.is-app #btn-install { display: none; }
     #install-modal .modal-box { max-width: 460px; }
     #install-modal .modal-title { color: #4ade80; }
@@ -819,8 +838,11 @@
         <span class="cover-tag">📦 25 Pacotes Escondidos</span>
         <span class="cover-tag">💾 Progresso Salvo</span>
       </div>
-      <button id="btn-play">JOGAR AGORA</button>
-      <button id="btn-install">📲 BAIXAR O APP</button>
+      <div class="cover-btns" style="width:100%">
+        <button id="btn-play">JOGAR AGORA</button>
+        <button id="btn-install">📲 BAIXAR O APP</button>
+      </div>
+      <div class="cover-version" id="cover-version"></div>
     </div>
   </div>
 
@@ -1026,6 +1048,7 @@
         <div class="modal-title">CONTROLES — METRO CRIME VI</div>
         <button class="modal-close" id="close-controls">✕</button>
       </div>
+      <button class="ctrl-install" id="ctrl-install">📲 BAIXAR O APP NO CELULAR / PC</button>
       <div class="ctrl-list">
         <div class="ctrl-item"><span>Andar / Dirigir / Pilotar</span><span class="ctrl-key">W A S D / SETAS</span></div>
         <div class="ctrl-item"><span>Mirar e Atirar / Metralhadora Aérea</span><span class="ctrl-key">MOUSE + CLIQUE ESQ</span></div>
@@ -2981,13 +3004,29 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
+      const GAME_VERSION = '1.7';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • mapa interativo, banco e celular`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
       if (isStandalone()) document.body.classList.add('is-app');
       if (location.protocol.startsWith('http') && 'serviceWorker' in navigator) {
-        window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+            reg.update().catch(() => {});
+            // Verifica novas versões quando o app volta para a tela
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+          }).catch(() => {});
+          // Nova versão instalada: recarrega se ainda estiver na tela inicial, senão avisa
+          let reloaded = false;
+          const hadController = !!navigator.serviceWorker.controller;
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (reloaded || !hadController) return;
+            if (!state.started) { reloaded = true; location.reload(); }
+            else showBanner('NOVA VERSÃO DISPONÍVEL — FECHE E ABRA O JOGO', '#4ade80', 4);
+          });
+        });
       }
       window.addEventListener('beforeinstallprompt', e => {
         e.preventDefault();
@@ -3015,7 +3054,7 @@
                  step(3, 'Escolha <b>Adicionar à Tela de Início</b> e toque em <b>Adicionar</b>.') +
                  step(4, 'Abra pelo ícone <b>Metro Crime</b>: o jogo abre em tela cheia e funciona offline.');
         } else {
-          html = step(1, 'No <b>Chrome</b>, toque no menu <b>⋮</b> (três pontinhos, no canto de cima).') +
+          html = step(1, 'No <b>Chrome</b> (ou Samsung Internet / Edge), toque no menu <b>⋮</b> ou <b>☰</b>.') +
                  step(2, 'Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.') +
                  step(3, 'Confirme em <b>Instalar</b>. O ícone <b>Metro Crime</b> aparece junto dos seus apps e funciona offline.') +
                  step('💻', 'No computador: clique no ícone de instalar (🖥️⬇) na barra de endereço do Chrome ou Edge.');
@@ -3037,6 +3076,7 @@
       }
 
       document.getElementById('btn-install').addEventListener('click', e => { e.stopPropagation(); installApp(); });
+      document.getElementById('ctrl-install').addEventListener('click', () => { document.getElementById('controls-modal').classList.remove('active'); installApp(); });
       document.getElementById('close-install').addEventListener('click', () => document.getElementById('install-modal').classList.remove('active'));
       document.getElementById('install-modal').addEventListener('click', e => { if (e.target.id === 'install-modal') e.currentTarget.classList.remove('active'); });
 

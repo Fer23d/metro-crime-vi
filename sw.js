@@ -1,6 +1,6 @@
 // Service worker do Metro Crime VI: permite instalar como app e jogar offline.
 // Ao publicar uma nova versão do jogo, aumente o número em CACHE.
-const CACHE = 'metro-crime-v1';
+const CACHE = 'metro-crime-v2';
 const FILES = [
   './',
   './index.html',
@@ -12,7 +12,7 @@ const FILES = [
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
@@ -30,7 +30,8 @@ self.addEventListener('fetch', event => {
   // Página do jogo: tenta a versão mais nova na internet; sem internet usa a salva
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req)
+      // cache: 'no-store' ignora o cache HTTP do GitHub Pages (10 min) e sempre pega a versão nova
+      fetch(req, { cache: 'no-store' })
         .then(res => {
           const copy = res.clone();
           caches.open(CACHE).then(c => c.put('./index.html', copy));
