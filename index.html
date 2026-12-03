@@ -1176,6 +1176,7 @@
         <div class="ctrl-item"><span>Chamar táxi: celular → Contatos → Táxi Metro (555-0106)</span><span class="ctrl-key">O</span></div>
         <div class="ctrl-item"><span>Casa: na porta, compre ou descanse e salve</span><span class="ctrl-key">E</span></div>
         <div class="ctrl-item"><span>Garagem: pare o carro numa vaga livre da sua casa para guardar</span><span class="ctrl-key">🅿️</span></div>
+        <div class="ctrl-item"><span>Lojas de carros: Auto Popular 🚗 e Prestige Motors 🏎️ (porta da loja)</span><span class="ctrl-key">E</span></div>
         <div class="ctrl-item"><span>App Música: ↑↓ escolhe, Enter toca/pausa, ←→ troca, 1 Músicas / 2 Rádios / 3 YouTube Music (cole um link)</span><span class="ctrl-key">O → 🎵</span></div>
         <div class="ctrl-item"><span>Base Militar: bombas do B-2, foguetes do A-10 e Black Hawk, suprimentos do C-130/Chinook</span><span class="ctrl-key">X / CLIQUE DIR</span></div>
         <div class="ctrl-item"><span>Sirene On-Off / Trocar Tom / Rádio FM</span><span class="ctrl-key">H / J / B</span></div>
@@ -1248,6 +1249,8 @@
         muscle: { name: 'MUSCLE V8', w: 58, h: 27, maxSpeed: 505, accel: 475, reverse: 190, turn: 2.8, hp: 165, mass: 1.4, eng: 'muscle', colors: ['#f97316', '#1e293b', '#dc2626', '#2563eb'] },
         coupe: { name: 'CUPÊ ESPORTIVO', w: 54, h: 25, maxSpeed: 500, accel: 435, reverse: 190, turn: 3.0, hp: 135, mass: 1.15, eng: 'sport', colors: ['#06b6d4', '#ec4899', '#eab308', '#e2e8f0'] },
         sedan: { name: 'SEDAN EXECUTIVO', w: 56, h: 26, maxSpeed: 375, accel: 310, reverse: 170, turn: 2.7, hp: 145, mass: 1.3, eng: 'std', colors: ['#cbd5e1', '#475569', '#1e3a8a', '#0f172a', '#7f1d1d'] },
+        popular: { name: 'POPULAR 1.0', w: 44, h: 22, maxSpeed: 315, accel: 255, reverse: 150, turn: 3.2, hp: 105, mass: 0.9, eng: 'std', colors: ['#f8fafc', '#dc2626', '#64748b', '#1e293b', '#0ea5e9', '#a3e635'] },
+        perua: { name: 'PERUA FAMÍLIA', w: 54, h: 25, maxSpeed: 340, accel: 270, reverse: 155, turn: 2.8, hp: 130, mass: 1.15, eng: 'std', colors: ['#78716c', '#1e3a8a', '#f8fafc', '#7f1d1d', '#065f46'] },
         hatch: { name: 'HATCH COMPACTO', w: 48, h: 24, maxSpeed: 350, accel: 300, reverse: 165, turn: 3.1, hp: 120, mass: 1.0, eng: 'std', colors: ['#22c55e', '#38bdf8', '#f43f5e', '#facc15', '#f8fafc'] },
         suv: { name: 'SUV 4X4', w: 60, h: 29, maxSpeed: 392, accel: 320, reverse: 175, turn: 2.5, hp: 195, mass: 1.7, eng: 'truck', colors: ['#0f172a', '#334155', '#e2e8f0', '#14532d'] },
         pickup: { name: 'PICAPE OFF-ROAD', w: 62, h: 28, maxSpeed: 405, accel: 340, reverse: 180, turn: 2.55, hp: 205, mass: 1.75, eng: 'truck', colors: ['#b91c1c', '#1d4ed8', '#ca8a04', '#374151'] },
@@ -2126,7 +2129,9 @@
 
             let kind = 'city';
             const houseDef = HOUSES.find(hd => hd.gx === gx && hd.gy === gy);
+            const dealerDef = DEALERS.find(dd => dd.gx === gx && dd.gy === gy);
             if (houseDef) kind = 'house';
+            else if (dealerDef) kind = 'dealer';
             else if ((gx === 6 && gy === 6) || (gx === 15 && gy === 9) || (gx === 3 && gy === 14) || (gx === 12 && gy === 15)) kind = 'park';
             else if (gx === 3 && gy === 4) kind = 'hospital';
             else if (gx === 9 && gy === 4) kind = 'fire';
@@ -2138,6 +2143,11 @@
             if (kind === 'house') {
               city.blocks[city.blocks.length - 1].house = houseDef;
               buildHouseLot(houseDef, bx, by);
+              continue;
+            }
+            if (kind === 'dealer') {
+              city.blocks[city.blocks.length - 1].dealer = dealerDef;
+              buildDealerLot(dealerDef, bx, by);
               continue;
             }
 
@@ -2593,6 +2603,18 @@
         { id: 'praia', gx: 18, gy: 12, name: 'Casa de Praia', price: 120000, tier: 4, cars: ['hypercar', 'supercar', 'coupe', 'moto'] },
         { id: 'mansao', gx: 9, gy: 13, name: 'Mansão Alto Padrão', price: 250000, tier: 4, cars: ['limo', 'hypercar', 'gt', 'supercar'] }
       ];
+      const DEALERS = [
+        { id: 'popular', gx: 8, gy: 9, name: 'Auto Popular Metro', short: 'AUTO POPULAR', icon: '🚗', color: '#0ea5e9',
+          stock: [['popular', 4000], ['perua', 7500], ['hatch', 9000], ['moto', 11000], ['sedan', 14500], ['taxi', 15000], ['van', 16000], ['suv', 22000], ['pickup', 26000]] },
+        { id: 'sport', gx: 11, gy: 5, name: 'Prestige Motors', short: 'PRESTIGE MOTORS', icon: '🏎️', color: '#facc15',
+          stock: [['coupe', 48000], ['muscle', 58000], ['monster', 75000], ['supercar', 95000], ['gt', 145000], ['hypercar', 230000], ['formula', 320000]] }
+      ];
+      const PAINTS = [
+        { name: 'Cor de fábrica (aleatória)', c: null }, { name: 'Branco Pérola', c: '#f8fafc' }, { name: 'Preto Piano', c: '#111827' },
+        { name: 'Prata', c: '#94a3b8' }, { name: 'Vermelho Corsa', c: '#dc2626' }, { name: 'Azul Royal', c: '#2563eb' },
+        { name: 'Amarelo Ouro', c: '#facc15' }, { name: 'Verde Lima', c: '#84cc16' }, { name: 'Laranja Vulcão', c: '#f97316' },
+        { name: 'Roxo Neon', c: '#a855f7' }, { name: 'Rosa Choque', c: '#ec4899' }, { name: 'Ciano', c: '#22d3ee' }
+      ];
       const TAXI_STAND = { x: 5120, y: 4218, spots: [{ x: 5030, y: 4218 }, { x: 5120, y: 4218 }, { x: 5210, y: 4218 }] };
       const ownsHouse = id => state.houses.includes(id);
 
@@ -2739,6 +2761,177 @@
         ctx.fillStyle = 'rgba(250, 204, 21, 0.85)'; ctx.font = '900 14px sans-serif'; ctx.textAlign = 'center';
         ctx.fillText('PONTO DE TÁXI', st.x, st.y - 26);
         ctx.restore();
+      }
+
+      // ==================== CONCESSIONÁRIAS ====================
+      function buildDealerLot(d, bx, by) {
+        const sport = d.id === 'sport';
+        city.buildings.push({ x: bx + 30, y: by + 30, w: 380, h: 140, h25d: 0.2,
+          color: sport ? '#1e293b' : '#e2e8f0', roof: sport ? '#0f172a' : '#cbd5e1', trim: sport ? '#facc15' : '#0ea5e9',
+          arch: 'glass', windows: true, label: d.name.toUpperCase(), labelColor: sport ? '#facc15' : '#0369a1',
+          neonText: sport ? 'PRESTIGE' : null, dealer: d.id });
+        d.bx = bx; d.by = by;
+        d.door = { x: bx + 220, y: by + BLOCK_SIZE - 28 };
+        d.turn = { x: bx + 220, y: by + 262 };
+        const slots = [];
+        [by + 228, by + 330].forEach(yy => [bx + 62, bx + 134, bx + 306, bx + 378].forEach(xx => slots.push({ x: xx, y: yy })));
+        const order = [0, 1, 2, 3, 4, 7, 5, 6];
+        const list = d.stock.slice();
+        const feat = list.pop();
+        d.displays = list.map(([t, price], i) => ({ v: createVehicle(t, slots[order[i]].x, slots[order[i]].y, Math.PI / 2, null), price }));
+        d.feature = { v: createVehicle(feat[0], d.turn.x, d.turn.y, 0, null, sport ? '#facc15' : '#0ea5e9'), price: feat[1] };
+        [...d.displays, d.feature].forEach(o => { if (o.v.underglow === null && sport) o.v.underglow = '#facc15'; });
+      }
+
+      function drawDealerLot(b, ins) {
+        const d = b.dealer, sport = d.id === 'sport';
+        const x0 = b.x + ins, y0 = b.y + ins, w = b.w - ins * 2, h = b.h - ins * 2;
+        // piso do pátio
+        ctx.fillStyle = sport ? '#111827' : '#d4d4d8';
+        roundBox(ctx, x0, y0, w, h, 8); ctx.fill();
+        ctx.strokeStyle = sport ? 'rgba(250, 204, 21, 0.18)' : 'rgba(100, 116, 139, 0.25)'; ctx.lineWidth = 1;
+        for (let gx = x0 + 40; gx < x0 + w; gx += 40) { ctx.beginPath(); ctx.moveTo(gx, y0 + 175); ctx.lineTo(gx, y0 + h); ctx.stroke(); }
+        for (let gy = y0 + 175; gy < y0 + h; gy += 40) { ctx.beginPath(); ctx.moveTo(x0, gy); ctx.lineTo(x0 + w, gy); ctx.stroke(); }
+        // passarela até a porta
+        ctx.fillStyle = sport ? '#1f2937' : '#f4f4f5';
+        ctx.fillRect(d.door.x - 22, b.y + 170, 44, b.y + b.h - (b.y + 170));
+        // plataforma giratória com destaque
+        const t = state.time, T = d.turn;
+        const pg = ctx.createRadialGradient(T.x, T.y, 8, T.x, T.y, 58);
+        pg.addColorStop(0, sport ? 'rgba(250, 204, 21, 0.55)' : 'rgba(56, 189, 248, 0.5)');
+        pg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(T.x, T.y, 62, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = sport ? '#334155' : '#94a3b8'; ctx.beginPath(); ctx.arc(T.x, T.y, 46, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = sport ? '#facc15' : '#0ea5e9'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1.5;
+        for (let k = 0; k < 8; k++) { const a = t * 0.6 + k * Math.PI / 4; ctx.beginPath(); ctx.moveTo(T.x, T.y); ctx.lineTo(T.x + Math.cos(a) * 46, T.y + Math.sin(a) * 46); ctx.stroke(); }
+        d.feature.v.angle = t * 0.6;
+        // vagas de exposição
+        ctx.strokeStyle = sport ? 'rgba(250, 204, 21, 0.75)' : 'rgba(255, 255, 255, 0.95)'; ctx.lineWidth = 2;
+        const tag = (x, y, price) => {
+          const txt = `$${price.toLocaleString('pt-BR')}`;
+          ctx.font = '900 10px sans-serif';
+          const tw = ctx.measureText(txt).width + 10;
+          ctx.fillStyle = sport ? '#facc15' : '#f8fafc'; roundBox(ctx, x - tw / 2, y - 8, tw, 15, 4); ctx.fill();
+          ctx.fillStyle = sport ? '#0f172a' : '#dc2626'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(txt, x, y);
+          ctx.textBaseline = 'alphabetic';
+        };
+        d.displays.forEach(o => { ctx.strokeRect(o.v.x - 26, o.v.y - 38, 52, 76); });
+        d.displays.forEach(o => drawVehicle(o.v, 0));
+        drawVehicle(d.feature.v, 0);
+        d.displays.forEach(o => tag(o.v.x, o.v.y + 48, o.price));
+        tag(T.x, T.y + 56, d.feature.price);
+        // bandeirolas
+        const cols = sport ? ['#facc15', '#0f172a', '#dc2626'] : ['#ef4444', '#facc15', '#22c55e', '#3b82f6'];
+        const flags = (ax, ay, bx2, by2) => {
+          const len = Math.hypot(bx2 - ax, by2 - ay), n = Math.floor(len / 22);
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.6)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx2, by2); ctx.stroke();
+          for (let k = 0; k < n; k++) {
+            const f = (k + 0.5) / n, px = ax + (bx2 - ax) * f, py = ay + (by2 - ay) * f;
+            const sw = Math.sin(t * 4 + k) * 1.5;
+            ctx.fillStyle = cols[k % cols.length];
+            ctx.beginPath(); ctx.moveTo(px - 6, py); ctx.lineTo(px + 6, py); ctx.lineTo(px + sw, py + 11); ctx.closePath(); ctx.fill();
+          }
+        };
+        flags(x0 + 8, y0 + 180, x0 + 8, y0 + h - 8);
+        flags(x0 + w - 8, y0 + 180, x0 + w - 8, y0 + h - 8);
+        flags(x0 + 8, y0 + h - 8, d.door.x - 34, y0 + h - 8);
+        flags(d.door.x + 34, y0 + h - 8, x0 + w - 8, y0 + h - 8);
+        // porta / balcão de vendas
+        const pulse = 0.5 + 0.5 * Math.sin(t * 3);
+        const rgb = sport ? '250, 204, 21' : '56, 189, 248';
+        ctx.fillStyle = `rgba(${rgb}, ${0.18 + pulse * 0.14})`;
+        ctx.beginPath(); ctx.arc(d.door.x, d.door.y, 28, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = `rgba(${rgb}, 0.95)`; ctx.lineWidth = 3; ctx.stroke();
+        ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(d.icon, d.door.x, d.door.y + 1);
+        ctx.textBaseline = 'alphabetic';
+      }
+
+      function nearDealer() {
+        if (player.vehicle || player.freefall || player.parachute || taxiRiding()) return null;
+        return DEALERS.find(d => d.door && dist(player.x, player.y, d.door.x, d.door.y) < 46) || null;
+      }
+
+      function openDealer(d) {
+        togglePhone(true);
+        phone.screen = 'dealer';
+        phone.dealer = d.id;
+        phone.sel = 2;
+        renderPhone();
+        sound.playBeep(760, 0.05);
+      }
+
+      function dealerItems() {
+        const d = DEALERS.find(x => x.id === phone.dealer) || DEALERS[0];
+        const paint = PAINTS[state.paintIdx || 0];
+        const items = [
+          { icon: d.icon, title: d.name, sub: `Dinheiro $${player.money.toLocaleString('pt-BR')} • Banco $${player.bank.toLocaleString('pt-BR')}`, info: true },
+          { icon: '🎨', title: `Pintura: ${paint.name}`, sub: 'Toque para trocar a cor do carro novo', run: () => { state.paintIdx = ((state.paintIdx || 0) + 1) % PAINTS.length; } }
+        ];
+        const total = player.money + player.bank;
+        d.stock.forEach(([t, price]) => {
+          const s2 = VEHICLE_TYPES[t];
+          const kmh = Math.round(s2.maxSpeed * SPEED_TO_KMH);
+          items.push({
+            icon: t === 'moto' ? '🏍️' : t === 'formula' ? '🏁' : t === 'van' ? '🚐' : t === 'pickup' ? '🛻' : SPORT_CARS.has(t) ? '🏎️' : '🚗',
+            title: `${s2.name} — $${price.toLocaleString('pt-BR')}`,
+            sub: `${kmh} km/h • aceleração ${s2.accel} • ${total >= price ? 'toque para comprar' : 'faltam $' + (price - total).toLocaleString('pt-BR')}`,
+            run: () => buyCar(d, t, price)
+          });
+        });
+        return items;
+      }
+
+      function buyCar(d, t, price) {
+        const total = player.money + player.bank;
+        if (total < price) {
+          sound.playFail();
+          showPhoneToast(d.icon, d.name, `Esse carro custa $${price.toLocaleString('pt-BR')}. Faltam $${(price - total).toLocaleString('pt-BR')}.`);
+          return;
+        }
+        let rest = price;
+        const fromCash = Math.min(player.money, rest);
+        player.money -= fromCash; rest -= fromCash;
+        if (rest > 0) {
+          player.bank -= rest;
+          if (Array.isArray(player.bankLog)) { player.bankLog.unshift({ text: `Compra: ${VEHICLE_TYPES[t].name}`, amt: -rest, time: clockLabel() }); player.bankLog = player.bankLog.slice(0, 20); }
+        }
+        // entrega na rua em frente à loja, já com você ao volante
+        const rp = getNearestRoadPoint(d.door.x, d.door.y + 90);
+        for (let i = vehicles.length - 1; i >= 0; i--) {
+          const o = vehicles[i];
+          if (o.driver === null && !o.missionCar && !o.garageHome && !o.playerOwned && dist(o.x, o.y, rp.x, rp.y) < 80) vehicles.splice(i, 1);
+        }
+        const paint = PAINTS[state.paintIdx || 0];
+        const v = createVehicle(t, rp.x, rp.y, rp.angle, 'player', paint.c);
+        v.playerOwned = true;
+        vehicles.push(v);
+        player.vehicle = v;
+        player.x = v.x; player.y = v.y;
+        togglePhone(false);
+        state.stats.carsBought = (state.stats.carsBought || 0) + 1;
+        saveGame();
+        sound.playSuccess();
+        state.cam.shake = Math.max(state.cam.shake, 3);
+        spawnParticles(v.x, v.y, 34, d.id === 'sport' ? '#facc15' : '#38bdf8', 60, 240, 2, 5, 0.4, 1);
+        showBanner(`🔑 CARRO NOVO: ${v.name}!`, d.id === 'sport' ? '#facc15' : '#38bdf8', 3);
+        // marca no GPS a casa com vaga livre mais perto
+        let best = null, bd = Infinity;
+        HOUSES.forEach(h => {
+          if (!h.slots || !ownsHouse(h.id)) return;
+          if (ensureGarage(h).filter(Boolean).length >= h.tier) return;
+          const dd = dist(v.x, v.y, h.slots[0].x, h.slots[0].y);
+          if (dd < bd) { bd = dd; best = h; }
+        });
+        if (best) {
+          state.waypoint = { x: best.slots[0].x, y: best.slots[0].y };
+          phoneMsg(d.name, d.icon, `Parabéns pelo ${v.name}! Marquei no GPS a garagem de ${best.name}, que tem vaga livre. Pare numa vaga para guardar o carro e ele fica salvo.`);
+        } else {
+          phoneMsg(d.name, d.icon, `Parabéns pelo ${v.name}! Suas garagens estão cheias: tire um carro de uma vaga ou compre outra casa para guardar este.`);
+        }
       }
 
       function nearHouse() {
@@ -2969,6 +3162,7 @@
         L.push({ icon: '🎖️', name: 'Base Militar (portão)', x: MILBASE.x + 1345, y: MILBASE.y + MILBASE.h + 110 });
         if (city.banks[0]) L.push({ icon: '🏦', name: 'Banco Metro Centro', x: city.banks[0].x, y: city.banks[0].y });
         if (city.gunShops[0]) L.push({ icon: '🔫', name: 'Loja Arsenal', x: city.gunShops[0].x, y: city.gunShops[0].y });
+        DEALERS.forEach(d => { if (d.door) L.push({ icon: d.icon, name: d.name, x: d.door.x, y: d.door.y + 70 }); });
         if (!forJob) L.push({ icon: '🎯', name: 'Ponto de missões', x: city.missionStart.x, y: city.missionStart.y });
         return L;
       }
@@ -4181,7 +4375,7 @@
         spawnHomeAndStandVehicles();
 
         // Tráfego urbano variado
-        const civTypes = ['sedan', 'hatch', 'coupe', 'suv', 'pickup', 'muscle', 'taxi', 'taxi', 'van', 'supercar', 'gt', 'bus', 'moto', 'moto', 'limo', 'icecream', 'monster', 'hypercar'];
+        const civTypes = ['sedan', 'hatch', 'coupe', 'suv', 'pickup', 'muscle', 'taxi', 'taxi', 'van', 'supercar', 'gt', 'bus', 'popular', 'perua', 'popular', 'moto', 'moto', 'limo', 'icecream', 'monster', 'hypercar'];
         for (let i = 0; i < 70; i++) {
           const rc = city.roadCenters[randInt(1, GRID_CELLS - 5)];
           const horiz = Math.random() < 0.5;
@@ -4292,6 +4486,7 @@
 
         // Banco Metro
         { const hs = nearHouse(); if (hs) { houseInteract(hs); return; } }
+        { const dl = nearDealer(); if (dl) { openDealer(dl); return; } }
         if (nearBank()) { openBankModal(); return; }
 
         // Entrar em loja de armas ARSENAL
@@ -4334,8 +4529,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.6';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • garagens e novos carros esportivos`;
+      const GAME_VERSION = '2.7';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • lojas de carros populares e esportivos`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -4631,7 +4826,7 @@
 
         const civilCars = vehicles.reduce((n, v) => n + (v.driver === 'civil' && !v.destroyed ? 1 : 0), 0);
         if (civilCars < 50) {
-          const civTypes = ['sedan', 'hatch', 'coupe', 'suv', 'pickup', 'muscle', 'taxi', 'taxi', 'van', 'supercar', 'gt', 'bus', 'moto', 'limo', 'icecream'];
+          const civTypes = ['sedan', 'hatch', 'coupe', 'suv', 'pickup', 'muscle', 'taxi', 'taxi', 'van', 'supercar', 'gt', 'bus', 'popular', 'perua', 'popular', 'moto', 'limo', 'icecream'];
           for (let k = 0; k < 2; k++) {
             const a = rand(0, Math.PI * 2);
             const pt = getNearestRoadPoint(player.x + Math.cos(a) * rand(1000, 1500), player.y + Math.sin(a) * rand(1000, 1500));
@@ -6814,6 +7009,8 @@
             ctx.fillRect(cx - 30, cy + 100, 8, 26);
           } else if (b.kind === 'house') {
             drawHouseLot(b, ins);
+          } else if (b.kind === 'dealer') {
+            drawDealerLot(b, ins);
           } else {
             ctx.fillStyle = b.kind === 'industrial' ? textures.concrete : textures.lot;
             roundBox(ctx, b.x + ins, b.y + ins, b.w - ins * 2, b.h - ins * 2, 8);
@@ -9310,6 +9507,7 @@
         city.banks.forEach(b => drawBlip(b.x, b.y, '#22c55e', 4));
         HOUSES.forEach(h => { if (h.door) drawBlip(h.door.x, h.door.y, ownsHouse(h.id) ? '#4ade80' : '#fbbf24', ownsHouse(h.id) ? 5 : 3.4); });
         drawBlip(TAXI_STAND.x, TAXI_STAND.y, '#facc15', 3.6);
+        DEALERS.forEach(d => { if (d.door) drawBlip(d.door.x, d.door.y, d.color, 4.4); });
         if (taxiCall && taxiCall.v && !taxiRiding()) drawBlip(taxiCall.v.x, taxiCall.v.y, '#facc15', 6);
         city.payNSprays.forEach(p => drawBlip(p.x, p.y, '#c084fc', 4));
         city.helipads.forEach(h => drawBlip(h.x, h.y, h.police ? '#38bdf8' : '#e2e8f0', 4.2));
@@ -9572,6 +9770,7 @@
         city.banks.forEach(b => icon(b.x, b.y, '🏦', 'Banco ' + b.name, '#22c55e'));
         HOUSES.forEach(h => { if (h.door) icon(h.door.x, h.door.y, ownsHouse(h.id) ? '🏠' : '🏷️', ownsHouse(h.id) ? h.name : `${h.name} $${h.price.toLocaleString('pt-BR')}`, ownsHouse(h.id) ? '#4ade80' : '#fbbf24'); });
         icon(TAXI_STAND.x, TAXI_STAND.y - 40, '🚕', 'Ponto de Táxi', '#facc15');
+        DEALERS.forEach(d => { if (d.door) icon(d.door.x, d.door.y, d.icon, d.name, d.color); });
         city.gunShops.forEach(gs => icon(gs.x, gs.y, '🔫', 'Arsenal', '#facc15'));
         city.payNSprays.forEach(pn => icon(pn.x, pn.y, '🎨', "Pay 'n' Spray", '#c084fc'));
         city.helipads.forEach(h => icon(h.x, h.y, '🚁', big ? h.label || 'Heliponto' : '', h.police ? '#38bdf8' : '#e2e8f0'));
@@ -10771,6 +10970,7 @@
           });
           return items;
         }
+        if (phone.screen === 'dealer') return dealerItems();
         if (phone.screen === 'taxi') {
           const v = taxiCall && taxiCall.v;
           if (!v) return [{ icon: '🚕', title: 'Nenhum táxi esperando', sub: 'Ligue 555-0106 para chamar um', info: true }];
@@ -10927,7 +11127,7 @@
           });
           html += '</div>';
         } else {
-          const titles = { contacts: 'Contatos', emergency: 'Emergência', jobs: 'Plantão', settings: 'Ajustes', houses: 'Imóveis', taxi: 'Táxi — para onde?' };
+          const titles = { contacts: 'Contatos', emergency: 'Emergência', jobs: 'Plantão', settings: 'Ajustes', houses: 'Imóveis', taxi: 'Táxi — para onde?', dealer: (DEALERS.find(x => x.id === phone.dealer) || DEALERS[0]).name };
           html += back(titles[phone.screen] || '');
           html += '<div class="ph-list">';
           getPhoneItems().forEach((it, i) => {
@@ -11182,7 +11382,11 @@
             const nearBk = nearBank();
             const nearHs = nearHouse();
             const nearTx = nearCalledTaxi();
-            if (nearTx) {
+            const nearDl = nearDealer();
+            if (nearDl) {
+              promptEl.style.display = 'block';
+              promptEl.textContent = state.touch.enabled ? `Toque em ${nearDl.icon} LOJA para ver os carros da ${nearDl.name}` : `Pressione [E] para ver os carros da ${nearDl.name}`;
+            } else if (nearTx) {
               promptEl.style.display = 'block';
               promptEl.textContent = state.touch.enabled ? 'Toque em 🚕 TÁXI para escolher o destino' : 'Pressione [E] para entrar no seu TÁXI e escolher o destino';
             } else if (nearHs) {
@@ -11698,6 +11902,7 @@
           else if (!player.freefall && !player.parachute) {
             if (nearCalledTaxi()) mode = 'taxi';
             else if (nearHouse()) mode = 'house';
+            else if (nearDealer()) mode = 'shop';
             else if (nearBank()) mode = 'bank';
             else if (city.gunShops.some(gs => dist(player.x, player.y, gs.x, gs.y) < gs.r + 18)) mode = 'shop';
             else if (vehicles.some(o => !o.destroyed && dist(player.x, player.y, o.x, o.y) < 70)) mode = 'enter';
