@@ -1173,7 +1173,7 @@
         <div class="ctrl-item"><span>Holofote Heli / Foguetes Apache / Mísseis teleguiados do F-22 (mire até TRAVADO)</span><span class="ctrl-key">L / CLIQUE DIR ou X</span></div>
         <div class="ctrl-item"><span>Pausar o jogo (menu com mapa, salvar e som)</span><span class="ctrl-key">P / ESC</span></div>
         <div class="ctrl-item"><span>Táxi: dentro de um táxi, trabalhe como taxista (Plantão)</span><span class="ctrl-key">N</span></div>
-        <div class="ctrl-item"><span>Chamar táxi: app 🚕 Táxi ou ligue 555-0106</span><span class="ctrl-key">O</span></div>
+        <div class="ctrl-item"><span>Chamar táxi: celular → Contatos → Táxi Metro (555-0106)</span><span class="ctrl-key">O</span></div>
         <div class="ctrl-item"><span>Casa: na porta, compre ou descanse e salve</span><span class="ctrl-key">E</span></div>
         <div class="ctrl-item"><span>App Música: ↑↓ escolhe, Enter toca/pausa, ←→ troca, 1 Músicas / 2 Rádios / 3 YouTube Music (cole um link)</span><span class="ctrl-key">O → 🎵</span></div>
         <div class="ctrl-item"><span>Base Militar: bombas do B-2, foguetes do A-10 e Black Hawk, suprimentos do C-130/Chinook</span><span class="ctrl-key">X / CLIQUE DIR</span></div>
@@ -9379,8 +9379,7 @@
         { id: 'settings', icon: '⚙️', name: 'Ajustes', bg: 'linear-gradient(145deg,#64748b,#1e293b)' },
         { id: 'map', icon: '🗺️', name: 'Mapa', bg: 'linear-gradient(145deg,#a78bfa,#6d28d9)' },
         { id: 'music', icon: '🎵', name: 'Música', bg: 'linear-gradient(145deg,#f472b6,#9d174d)' },
-        { id: 'houses', icon: '🏠', name: 'Imóveis', bg: 'linear-gradient(145deg,#34d399,#047857)' },
-        { id: 'taxicall', icon: '🚕', name: 'Táxi', bg: 'linear-gradient(145deg,#fde047,#ca8a04)' }
+        { id: 'houses', icon: '🏠', name: 'Imóveis', bg: 'linear-gradient(145deg,#34d399,#047857)' }
       ];
       const CONTACTS = [
         { num: '5550100', label: '555-0100', name: 'Mãe', icon: '👩', desc: 'Ela sempre atende' },
@@ -10351,7 +10350,6 @@
       function openApp(id) {
         if (id === 'camera') { takePhoto(); return; }
         if (id === 'map') { togglePhone(false); openMap(); return; }
-        if (id === 'taxicall') { if (nearCalledTaxi()) { openTaxiMenu(); return; } startCall('5550106'); return; }
         phone.screen = id;
         phone.sel = 0;
         if (id === 'messages') phone.unread = 0;
