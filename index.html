@@ -378,6 +378,32 @@
       background: #16a34a; color: #fff; font-weight: 800; font-size: 12px; cursor: pointer;
     }
     .shop-btn:hover { background: #22c55e; }
+    /* ===== BANCO METRO ===== */
+    #bank-modal .modal-box { max-width: 480px; }
+    #bank-modal .modal-title { color: #4ade80; }
+    .bank-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .bank-card { border-radius: 14px; padding: 12px 14px; border: 1px solid rgba(255,255,255,0.12); }
+    .bank-card.cash { background: linear-gradient(145deg, rgba(250,204,21,0.16), rgba(15,23,42,0.9)); }
+    .bank-card.acct { background: linear-gradient(145deg, rgba(34,197,94,0.2), rgba(15,23,42,0.9)); }
+    .bank-card span { display: block; font-size: 10.5px; font-weight: 800; letter-spacing: 1px; color: #94a3b8; text-transform: uppercase; }
+    .bank-card b { display: block; font-family: var(--font-mono); font-size: 22px; font-weight: 900; margin-top: 3px; }
+    .bank-card.cash b { color: #fde047; } .bank-card.acct b { color: #4ade80; }
+    .bank-label { font-size: 11px; font-weight: 800; color: #94a3b8; letter-spacing: 1px; margin: 4px 0 6px; }
+    .bank-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .bank-chip { flex: 1 1 60px; padding: 9px 4px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14); background: rgba(30,41,59,0.9); color: #f8fafc; font-weight: 800; font-size: 12px; cursor: pointer; }
+    .bank-chip.sel { background: rgba(56,189,248,0.3); border-color: #7dd3fc; }
+    #bank-amount { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.18); background: #020617; color: #f8fafc; font-family: var(--font-mono); font-size: 16px; font-weight: 800; margin-bottom: 10px; user-select: text; }
+    .bank-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .bank-act { padding: 13px 8px; border: none; border-radius: 12px; font-weight: 900; font-size: 14px; color: #fff; cursor: pointer; letter-spacing: 0.5px; }
+    .bank-act.dep { background: linear-gradient(180deg, #22c55e, #15803d); }
+    .bank-act.wd { background: linear-gradient(180deg, #f59e0b, #b45309); }
+    .bank-act:active { transform: scale(0.97); }
+    .bank-log { display: flex; flex-direction: column; gap: 4px; max-height: 150px; overflow-y: auto; }
+    .bank-log div { display: flex; justify-content: space-between; font-size: 11.5px; padding: 6px 9px; border-radius: 8px; background: rgba(15,23,42,0.85); color: #cbd5e1; }
+    .bank-log .pos { color: #4ade80; font-family: var(--font-mono); font-weight: 800; }
+    .bank-log .neg { color: #fbbf24; font-family: var(--font-mono); font-weight: 800; }
+    .bank-note { font-size: 10.5px; color: #64748b; margin-top: 10px; text-align: center; }
+    #bank-mini { display: block; font-size: 10.5px; color: #4ade80; font-weight: 800; text-align: right; margin-top: 1px; opacity: 0.9; }
     .ctrl-list { display: flex; flex-direction: column; gap: 7px; }
     .ctrl-item {
       display: flex; justify-content: space-between; align-items: center;
@@ -761,6 +787,7 @@
   <!-- HUD SUPERIOR DIREITO -->
   <div id="hud-top-right">
     <div class="hud-pill" id="money-box">$1.500</div>
+    <span id="bank-mini"></span>
     <div class="hud-pill" id="wanted-stars">
       <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
     </div>
@@ -869,6 +896,36 @@
         <button class="modal-close" id="close-shop">✕</button>
       </div>
       <div class="shop-grid" id="shop-grid"></div>
+    </div>
+  </div>
+
+  <!-- MODAL BANCO METRO -->
+  <div class="modal-backdrop" id="bank-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">🏦 BANCO METRO</div>
+        <button class="modal-close" id="close-bank">✕</button>
+      </div>
+      <div class="bank-cards">
+        <div class="bank-card cash"><span>💵 Na carteira</span><b id="bank-cash">$0</b></div>
+        <div class="bank-card acct"><span>🏦 Na conta</span><b id="bank-acct">$0</b></div>
+      </div>
+      <div class="bank-label">VALOR</div>
+      <div class="bank-chips" id="bank-chips">
+        <button class="bank-chip" data-v="100">$100</button>
+        <button class="bank-chip" data-v="500">$500</button>
+        <button class="bank-chip" data-v="1000">$1.000</button>
+        <button class="bank-chip" data-v="5000">$5.000</button>
+        <button class="bank-chip" data-v="all">TUDO</button>
+      </div>
+      <input id="bank-amount" type="number" inputmode="numeric" min="1" step="1" placeholder="Digite um valor" />
+      <div class="bank-actions">
+        <button class="bank-act dep" id="bank-dep">⬇ DEPOSITAR</button>
+        <button class="bank-act wd" id="bank-wd">⬆ SACAR</button>
+      </div>
+      <div class="bank-label">EXTRATO</div>
+      <div class="bank-log" id="bank-log"></div>
+      <div class="bank-note">O dinheiro na conta fica seguro se você morrer e rende 1% a cada 3 minutos de jogo (até $300).</div>
     </div>
   </div>
 
@@ -1548,6 +1605,8 @@
         x: 4200, y: 4200, r: 10, angle: 0,
         hp: 100, maxHp: 100, armor: 50, maxArmor: 100,
         money: 1500,
+        bank: 0,
+        bankLog: [],
         weaponIdx: 1,
         ownedWeapons: [true, true, false, false, false, false, false, false],
         ammo: [999, 60, 0, 0, 0, 0, 0, 0],
@@ -1600,6 +1659,7 @@
         helipads: [],
         payNSprays: [],
         gunShops: [],
+        banks: [],
         fuelTanks: [],
         ramps: [],
         airport: { x: 180, y: AIRPORT_Y, w: AIRPORT_MAX_X - 180, h: WORLD_SIZE - AIRPORT_Y - 140 },
@@ -1793,6 +1853,12 @@
           { x: 7880, y: 5480, r: 42 }
         ];
 
+        // Agências do Banco Metro (caixas eletrônicos na calçada)
+        city.banks = [[4880, 3680], [3080, 4880], [6080, 6080], [5480, 2480], [7280, 6680], [2480, 2480]].map(([bx, by], i) => {
+          const sp = findSafeWalkableSpot(bx, by, 0, 140);
+          return { x: sp.x, y: sp.y, r: 38, name: ['CENTRO', 'OESTE', 'SUL', 'NORTE', 'LESTE', 'VILA'][i] };
+        });
+
         city.missionStart = { x: 4280, y: 4280 };
 
         // Rampas de salto (stunt jumps) espalhadas pelas avenidas
@@ -1852,6 +1918,8 @@
         try {
           localStorage.setItem(SAVE_KEY, JSON.stringify({
             money: player.money,
+            bank: player.bank,
+            bankLog: player.bankLog,
             owned: player.ownedWeapons,
             ammo: player.ammo,
             armor: player.armor,
@@ -1871,6 +1939,8 @@
           if (!raw) return false;
           const d = JSON.parse(raw);
           if (typeof d.money === 'number') player.money = Math.max(0, Math.floor(d.money));
+          if (typeof d.bank === 'number') player.bank = Math.max(0, Math.floor(d.bank));
+          if (Array.isArray(d.bankLog)) player.bankLog = d.bankLog.filter(e => e && typeof e.amt === 'number').slice(0, 20);
           if (Array.isArray(d.owned) && d.owned.length === WEAPONS.length) player.ownedWeapons = d.owned.map(Boolean);
           if (Array.isArray(d.ammo) && d.ammo.length === WEAPONS.length) player.ammo = d.ammo.map(n => Math.max(0, Number(n) || 0));
           if (typeof d.armor === 'number') player.armor = clamp(d.armor, 0, player.maxArmor);
@@ -2250,9 +2320,9 @@
         state.wastedTimer = 4.2;
         state.wantedStars = 0;
         state.wantedHeat = 0;
-        const penalty = Math.min(player.money, 250);
+        const penalty = Math.min(player.money, 250 + Math.floor(player.money * 0.2));
         player.money -= penalty;
-        document.getElementById('wasted-sub').textContent = `Você foi atendido no Hospital Central (-$${penalty})`;
+        document.getElementById('wasted-sub').textContent = `Você foi atendido no Hospital Central (-$${penalty.toLocaleString('pt-BR')} da carteira)` + ((player.bank || 0) > 0 ? ` • Sua conta no banco está segura: $${player.bank.toLocaleString('pt-BR')}` : ' • Guarde dinheiro no banco para não perder!');
         document.body.classList.add('wasted');
         document.getElementById('wasted-screen').classList.add('active');
         sound.playWasted();
@@ -2778,6 +2848,9 @@
           return;
         }
 
+        // Banco Metro
+        if (nearBank()) { openBankModal(); return; }
+
         // Entrar em loja de armas ARSENAL
         for (let i = 0; i < city.gunShops.length; i++) {
           const gs = city.gunShops[i];
@@ -2815,6 +2888,94 @@
       }
 
       // ==================== LOJA DE ARMAS ARSENAL ====================
+      // ==================== BANCO METRO ====================
+      function nearBank() {
+        if (player.vehicle || player.freefall || player.parachute) return null;
+        return city.banks.find(b => dist(player.x, player.y, b.x, b.y) < b.r + 20) || null;
+      }
+
+      let bankSel = null;
+      function bankLogAdd(text, amt) {
+        player.bankLog.unshift({ text, amt, time: clockLabel() });
+        if (player.bankLog.length > 20) player.bankLog.length = 20;
+      }
+
+      function renderBank() {
+        document.getElementById('bank-cash').textContent = `$${player.money.toLocaleString('pt-BR')}`;
+        document.getElementById('bank-acct').textContent = `$${player.bank.toLocaleString('pt-BR')}`;
+        document.querySelectorAll('.bank-chip').forEach(c => c.classList.toggle('sel', c.dataset.v === bankSel));
+        const log = document.getElementById('bank-log');
+        log.innerHTML = player.bankLog.length
+          ? player.bankLog.map(e => `<div><span>${e.time} • ${e.text}</span><span class="${e.amt >= 0 ? 'pos' : 'neg'}">${e.amt >= 0 ? '+' : '-'}$${Math.abs(e.amt).toLocaleString('pt-BR')}</span></div>`).join('')
+          : '<div><span>Nenhuma movimentação ainda.</span><span></span></div>';
+      }
+
+      function openBankModal() {
+        bankSel = null;
+        document.getElementById('bank-amount').value = '';
+        renderBank();
+        document.getElementById('bank-modal').classList.add('active');
+        sound.playBeep(880, 0.06);
+        setTimeout(() => sound.playBeep(1320, 0.06), 90);
+      }
+
+      function closeBankModal() {
+        document.getElementById('bank-modal').classList.remove('active');
+        const inp = document.getElementById('bank-amount');
+        if (document.activeElement === inp) inp.blur();
+      }
+
+      function bankAmount(isDeposit) {
+        if (bankSel === 'all') return isDeposit ? player.money : player.bank;
+        const v = Math.floor(Number(document.getElementById('bank-amount').value) || 0);
+        return v;
+      }
+
+      function bankTransact(isDeposit) {
+        let amt = bankAmount(isDeposit);
+        const max = isDeposit ? player.money : player.bank;
+        if (amt <= 0) { showBanner('ESCOLHA UM VALOR', '#f87171', 1.2); sound.playFail(); return; }
+        if (amt > max) {
+          if (max <= 0) { showBanner(isDeposit ? 'VOCÊ NÃO TEM DINHEIRO NA CARTEIRA' : 'SALDO INSUFICIENTE NA CONTA', '#f87171', 1.6); sound.playFail(); return; }
+          amt = max;
+        }
+        if (isDeposit) { player.money -= amt; player.bank += amt; bankLogAdd('Depósito', amt); }
+        else { player.bank -= amt; player.money += amt; bankLogAdd('Saque', -amt); }
+        sound.playSuccess();
+        showBanner(`${isDeposit ? 'DEPÓSITO' : 'SAQUE'} DE $${amt.toLocaleString('pt-BR')} REALIZADO`, '#4ade80', 1.6);
+        saveGame();
+        renderBank();
+      }
+
+      function updateBankInterest(dt) {
+        if (player.bank <= 0) { state.bankTimer = 0; return; }
+        state.bankTimer = (state.bankTimer || 0) + dt;
+        if (state.bankTimer >= 180) {
+          state.bankTimer = 0;
+          const gain = Math.min(300, Math.max(1, Math.floor(player.bank * 0.01)));
+          player.bank += gain;
+          bankLogAdd('Rendimento', gain);
+          phoneMsg('Banco Metro', '🏦', `Rendimento creditado: +$${gain.toLocaleString('pt-BR')}. Saldo: $${player.bank.toLocaleString('pt-BR')}.`);
+          saveGame();
+        }
+      }
+
+      document.getElementById('close-bank').addEventListener('click', closeBankModal);
+      document.getElementById('bank-modal').addEventListener('click', e => { if (e.target.id === 'bank-modal') closeBankModal(); });
+      document.querySelectorAll('.bank-chip').forEach(c => c.addEventListener('click', () => {
+        bankSel = c.dataset.v;
+        document.getElementById('bank-amount').value = bankSel === 'all' ? '' : bankSel;
+        renderBank();
+      }));
+      document.getElementById('bank-amount').addEventListener('input', () => { bankSel = null; renderBank(); });
+      document.getElementById('bank-amount').addEventListener('keydown', e => {
+        e.stopPropagation();
+        if (e.key === 'Enter') bankTransact(true);
+        if (e.key === 'Escape') closeBankModal();
+      });
+      document.getElementById('bank-dep').addEventListener('click', () => bankTransact(true));
+      document.getElementById('bank-wd').addEventListener('click', () => bankTransact(false));
+
       function openShopModal() {
         const grid = document.getElementById('shop-grid');
         grid.innerHTML = '';
@@ -2978,6 +3139,7 @@
         }
 
         updatePhone(dt);
+        if (!state.wasted && !state.paused) updateBankInterest(dt);
 
         if (state.wasted) {
           state.wastedTimer -= dt;
@@ -5159,6 +5321,21 @@
           ctx.fillText("PAY 'N' SPRAY", pns.x, pns.y + 4);
         });
 
+        city.banks.forEach(bk => {
+          if (bk.x < minX - 80 || bk.x > maxX + 80 || bk.y < minY - 80 || bk.y > maxY + 80) return;
+          const pulse = 1 + Math.sin(state.time * 3) * 0.05;
+          ctx.fillStyle = 'rgba(34, 197, 94, 0.18)';
+          ctx.beginPath(); ctx.arc(bk.x, bk.y, bk.r * pulse, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 3; ctx.stroke();
+          // Caixa eletrônico
+          ctx.fillStyle = '#0f172a'; ctx.fillRect(bk.x - 11, bk.y - 26, 22, 28);
+          ctx.fillStyle = '#16a34a'; ctx.fillRect(bk.x - 11, bk.y - 26, 22, 7);
+          ctx.fillStyle = '#7dd3fc'; ctx.fillRect(bk.x - 7, bk.y - 16, 14, 8);
+          ctx.fillStyle = '#facc15'; ctx.fillRect(bk.x - 5, bk.y - 5, 10, 2);
+          ctx.fillStyle = '#4ade80'; ctx.font = '900 11px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(state.touch.enabled ? '$ BANCO' : '$ BANCO [E]', bk.x, bk.y + 18);
+        });
+
         city.gunShops.forEach(gs => {
           if (gs.x < minX - 80 || gs.x > maxX + 80 || gs.y < minY - 80 || gs.y > maxY + 80) return;
           ctx.fillStyle = 'rgba(250, 204, 21, 0.2)';
@@ -7030,6 +7207,7 @@
         };
 
         city.gunShops.forEach(g => drawBlip(g.x, g.y, '#facc15', 4));
+        city.banks.forEach(b => drawBlip(b.x, b.y, '#22c55e', 4));
         city.payNSprays.forEach(p => drawBlip(p.x, p.y, '#c084fc', 4));
         city.helipads.forEach(h => drawBlip(h.x, h.y, h.police ? '#38bdf8' : '#e2e8f0', 4.2));
         city.ramps.forEach(r => { if (!state.stuntsDone.includes(r.id)) drawBlip(r.x, r.y, '#f97316', 3.2); });
@@ -7452,7 +7630,10 @@
           html += `<button class="ph-callbtn ph-red" data-act="hang" style="margin-top:8px">📵</button></div>`;
         } else if (phone.screen === 'bank') {
           html += back('Banco Metro');
-          html += `<div style="text-align:center;font-size:11px;opacity:.8">Saldo disponível</div><div class="ph-money">$${player.money.toLocaleString('pt-BR')}</div>`;
+          html += `<div style="text-align:center;font-size:11px;opacity:.8">Saldo na conta</div><div class="ph-money">$${player.bank.toLocaleString('pt-BR')}</div>`;
+          html += `<div style="text-align:center;font-size:12px;margin-bottom:6px">💵 Carteira: <b style="color:#fde047">$${player.money.toLocaleString('pt-BR')}</b></div>`;
+          const nb = city.banks.reduce((a, b) => (dist(player.x, player.y, b.x, b.y) < dist(player.x, player.y, a.x, a.y) ? b : a), city.banks[0]);
+          html += `<div style="text-align:center;font-size:10.5px;opacity:.8">Agência mais perto: ${nb.name} (${Math.round(dist(player.x, player.y, nb.x, nb.y) / 10)}m) • verde $ no radar</div>`;
           const cells = [
             ['Missões', state.stats.missions], ['Abates', state.stats.kills], ['Destroços', state.stats.wrecks],
             ['Pacotes', `${state.packagesFoundIds.length}/${TOTAL_PACKAGES}`], ['Saltos', `${state.stuntsDone.length}/${city.ramps.length}`], ['Maior salto', `${state.stats.bestJump}m`],
@@ -7587,6 +7768,11 @@
       // ==================== ATUALIZAÇÃO DO HUD ====================
       function updateHUD() {
         document.getElementById('money-box').textContent = `$${player.money.toLocaleString('pt-BR')}`;
+        {
+          const bm = document.getElementById('bank-mini');
+          const txt = player.bank > 0 ? `🏦 $${player.bank.toLocaleString('pt-BR')}` : '';
+          if (bm.textContent !== txt) bm.textContent = txt;
+        }
 
         const stars = document.querySelectorAll('#wanted-stars .star');
         stars.forEach((s, idx) => {
@@ -7641,7 +7827,11 @@
           } else {
             const nearShop = city.gunShops.find(gs => dist(player.x, player.y, gs.x, gs.y) < gs.r + 18);
             const nearVeh = vehicles.find(v => !v.destroyed && dist(player.x, player.y, v.x, v.y) < 70);
-            if (nearShop) {
+            const nearBk = nearBank();
+            if (nearBk) {
+              promptEl.style.display = 'block';
+              promptEl.textContent = state.touch.enabled ? `Toque em 🏦 BANCO — Agência ${nearBk.name}` : `Pressione [E] para usar o Banco Metro (Agência ${nearBk.name})`;
+            } else if (nearShop) {
               promptEl.style.display = 'block';
               promptEl.textContent = state.touch.enabled ? 'Toque em AÇÃO para abrir a Loja ARSENAL' : 'Pressione [E] para abrir a Loja ARSENAL';
             } else if (nearVeh) {
@@ -7736,6 +7926,7 @@
         if (e.code === 'Escape') {
           document.getElementById('shop-modal').classList.remove('active');
           document.getElementById('controls-modal').classList.remove('active');
+          closeBankModal();
           return;
         }
         if (e.code === 'KeyP') {
@@ -8062,13 +8253,14 @@
           let mode = 'idle';
           if (v) mode = 'exit';
           else if (!player.freefall && !player.parachute) {
-            if (city.gunShops.some(gs => dist(player.x, player.y, gs.x, gs.y) < gs.r + 18)) mode = 'shop';
+            if (nearBank()) mode = 'bank';
+            else if (city.gunShops.some(gs => dist(player.x, player.y, gs.x, gs.y) < gs.r + 18)) mode = 'shop';
             else if (vehicles.some(o => !o.destroyed && dist(player.x, player.y, o.x, o.y) < 70)) mode = 'enter';
           }
           if (enterBtn.dataset.mode !== mode) {
             enterBtn.dataset.mode = mode;
-            enterBtn.innerHTML = mode === 'exit' ? '<span class="ti">🚶</span>SAIR' : mode === 'shop' ? '<span class="ti">🛒</span>LOJA' : '<span class="ti">🚗</span>ENTRAR';
-            enterBtn.classList.toggle('ready', mode === 'enter' || mode === 'shop');
+            enterBtn.innerHTML = mode === 'exit' ? '<span class="ti">🚶</span>SAIR' : mode === 'shop' ? '<span class="ti">🛒</span>LOJA' : mode === 'bank' ? '<span class="ti">🏦</span>BANCO' : '<span class="ti">🚗</span>ENTRAR';
+            enterBtn.classList.toggle('ready', mode === 'enter' || mode === 'shop' || mode === 'bank');
           }
           const wb = document.getElementById('tb-weapon');
           if (wb) wb.style.display = v && !v.aircraft ? 'none' : '';

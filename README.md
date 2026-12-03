@@ -9,6 +9,7 @@ Jogo de ação em mundo aberto 2.5D feito em um único arquivo HTML (Canvas 2D +
 - Polícia, bombeiros e SAMU: trabalhe de plantão atendendo chamados
 - Sirenes (com modo silencioso) e trânsito que abre caminho para emergências
 - Celular no jogo: ligue para 190, 192 e 193, contatos, SMS, câmera e ajustes
+- Banco Metro: 6 agências para depositar e sacar, com rendimento e dinheiro seguro ao morrer
 - Missões, corridas, saltos, nitro, pacotes escondidos e progresso salvo
 - Versão para celular com joystick, setas para dirigir e tela cheia
 
