@@ -1057,7 +1057,7 @@
         <div class="ctrl-item"><span>Subir / Abaixar Helicóptero ou Avião</span><span class="ctrl-key">ESPAÇO / SHIFT ou CTRL</span></div>
         <div class="ctrl-item"><span>Strafe Lateral (Helicóptero)</span><span class="ctrl-key">Q / C</span></div>
         <div class="ctrl-item"><span>Águia Policial: Rapel BOPE / Reforço / Caso</span><span class="ctrl-key">G / V / N</span></div>
-        <div class="ctrl-item"><span>Holofote Heli / Foguetes Apache &amp; F-22</span><span class="ctrl-key">L / CLIQUE DIR ou X</span></div>
+        <div class="ctrl-item"><span>Holofote Heli / Foguetes Apache / Mísseis teleguiados do F-22 (mire até TRAVADO)</span><span class="ctrl-key">L / CLIQUE DIR ou X</span></div>
         <div class="ctrl-item"><span>Sirene On-Off / Trocar Tom / Rádio FM</span><span class="ctrl-key">H / J / B</span></div>
         <div class="ctrl-item"><span>Zoom Minimapa / Horário / Clima / Som</span><span class="ctrl-key">Z / T / R / M</span></div>
         <div class="ctrl-item"><span>Trocar Arma / Pausa</span><span class="ctrl-key">1-8 ou SCROLL / P</span></div>
@@ -1116,7 +1116,7 @@
 
       const VEHICLE_TYPES = {
         supercar: { name: 'SUPERCARRO VICE GT', w: 56, h: 26, maxSpeed: 560, accel: 480, reverse: 210, turn: 3.1, hp: 140, mass: 1.2, eng: 'sport', colors: ['#ef4444', '#facc15', '#38bdf8', '#a855f7', '#f8fafc'] },
-        formula: { name: 'FÓRMULA GP-1', w: 60, h: 26, maxSpeed: 615, accel: 540, reverse: 190, turn: 3.65, hp: 115, mass: 0.95, eng: 'sport', colors: ['#dc2626', '#0284c7', '#facc15', '#10b981'] },
+        formula: { name: 'FÓRMULA GP-1', w: 66, h: 30, maxSpeed: 690, accel: 640, reverse: 190, turn: 3.4, hp: 160, mass: 0.95, eng: 'sport', colors: ['#dc2626', '#0284c7', '#facc15', '#10b981', '#f97316', '#e2e8f0'] },
         limo: { name: 'LIMUSINE PRESIDENCIAL', w: 92, h: 27, maxSpeed: 345, accel: 265, reverse: 150, turn: 2.0, hp: 230, mass: 2.3, eng: 'std', colors: ['#f8fafc', '#0f172a'] },
         monster: { name: 'MONSTER TRUCK 4X4', w: 66, h: 36, maxSpeed: 410, accel: 365, reverse: 185, turn: 2.65, hp: 310, mass: 2.6, eng: 'truck', colors: ['#ef4444', '#2563eb', '#16a34a', '#f97316'] },
         icecream: { name: 'FURGÃO DE SORVETE', w: 64, h: 30, maxSpeed: 315, accel: 255, reverse: 145, turn: 2.35, hp: 195, mass: 1.85, eng: 'truck', colors: ['#fbcfe8', '#bae6fd'] },
@@ -1750,6 +1750,7 @@
       let peds = [];
       let fires = [];
       let bullets = [];
+      let missiles = [];
       let particles = [];
       let skidMarks = [];
       let shells = [];
@@ -2616,6 +2617,128 @@
         if (owner === 'player' && weapon.id > 0) addWanted(4);
       }
 
+      // ==================== MÍSSEIS TELEGUIADOS (CAÇA F-22) ====================
+      function findMissileTarget(src) {
+        let best = null, bestScore = Infinity;
+        const consider = (t, bonus) => {
+          const d = dist(src.x, src.y, t.x, t.y);
+          if (d < 120 || d > 1600) return;
+          const diff = Math.abs(normAngle(Math.atan2(t.y - src.y, t.x - src.x) - src.angle));
+          if (diff > 0.55) return;
+          const score = d + diff * 900 - bonus;
+          if (score < bestScore) { bestScore = score; best = t; }
+        };
+        for (let i = 0; i < vehicles.length; i++) {
+          const o = vehicles[i];
+          if (o === src || o.destroyed || o.driver === 'player') continue;
+          const air = !!o.aircraft;
+          const hostile = o.driver === 'ai_cop' || o.driver === 'ai_heli_cop' || o.driver === 'suspect' || (mission && mission.targetCar === o);
+          if (!o.driver && !hostile) continue;
+          consider(o, (air ? 500 : 0) + (hostile ? 300 : 0));
+        }
+        for (let i = 0; i < peds.length; i++) {
+          const p = peds[i];
+          if (p.dead || !(p.role === 'rival' || p.role === 'swat' || p.missionTarget || (p.role === 'police' && state.wantedStars > 0))) continue;
+          consider(p, 100);
+        }
+        return best;
+      }
+
+      function launchMissile(v, target) {
+        v.missileSide = -(v.missileSide || 1);
+        const side = v.missileSide * 26;
+        const px = v.x - Math.sin(v.angle) * side, py = v.y + Math.cos(v.angle) * side;
+        missiles.push({ x: px, y: py, angle: v.angle, speed: Math.abs(v.speed) + 260, target, life: 4.2, alt: v.altitude, trail: 0 });
+        sound.playWhoosh();
+        sound.playBeep(320, 0.12);
+        addWanted(10);
+      }
+
+      function updateMissiles(dt) {
+        for (let i = missiles.length - 1; i >= 0; i--) {
+          const m = missiles[i];
+          m.life -= dt;
+          m.speed = Math.min(1650, m.speed + 1300 * dt);
+          const t = m.target;
+          if (t && !t.dead && !t.destroyed) {
+            const want = Math.atan2(t.y - m.y, t.x - m.x);
+            const diff = normAngle(want - m.angle);
+            const maxTurn = 3.4 * dt;
+            m.angle = normAngle(m.angle + clamp(diff, -maxTurn, maxTurn));
+            m.alt = lerp(m.alt, t.altitude || 0, dt * 3);
+          } else {
+            m.alt = Math.max(0, m.alt - 60 * dt);
+          }
+          const px = m.x, py = m.y;
+          m.x += Math.cos(m.angle) * m.speed * dt;
+          m.y += Math.sin(m.angle) * m.speed * dt;
+          m.trail -= dt;
+          if (m.trail <= 0) {
+            m.trail = 0.016;
+            spawnParticles(px, py, 1, Math.random() < 0.5 ? '#e2e8f0' : '#94a3b8', 6, 22, 3, 7, 0.4, 0.9);
+            if (Math.random() < 0.6) spawnParticles(px, py, 1, '#fb923c', 10, 40, 1.5, 3, 0.05, 0.12);
+          }
+          let boom = m.life <= 0;
+          if (t && !t.dead && !t.destroyed && dist(m.x, m.y, t.x, t.y) < (t.r || 20) + 22) boom = true;
+          if (!boom && m.alt < 30 && pointInBuilding(m.x, m.y, 0)) boom = true;
+          if (!boom) {
+            for (let j = 0; j < vehicles.length && !boom; j++) {
+              const o = vehicles[j];
+              if (o.destroyed || o.driver === 'player') continue;
+              if (Math.abs((o.altitude || 0) - m.alt) < 120 && dist(m.x, m.y, o.x, o.y) < (o.r || 22)) boom = true;
+            }
+          }
+          if (boom) {
+            explode(m.x, m.y, 150, 340, true);
+            if (t && t.aircraft && !t.destroyed && dist(m.x, m.y, t.x, t.y) < 120) damageVehicle(t, 400);
+            missiles.splice(i, 1);
+          }
+        }
+      }
+
+      function drawMissiles() {
+        missiles.forEach(m => {
+          ctx.save();
+          ctx.translate(m.x, m.y);
+          ctx.rotate(m.angle);
+          const fl = 10 + Math.random() * 8;
+          const fg = ctx.createLinearGradient(-8, 0, -8 - fl, 0);
+          fg.addColorStop(0, '#fff7ed'); fg.addColorStop(0.35, '#f97316'); fg.addColorStop(1, 'rgba(249,115,22,0)');
+          ctx.fillStyle = fg;
+          ctx.beginPath(); ctx.moveTo(-8, -2.5); ctx.lineTo(-8 - fl, 0); ctx.lineTo(-8, 2.5); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#e2e8f0';
+          roundBox(ctx, -8, -2, 16, 4, 2); ctx.fill();
+          ctx.fillStyle = '#ef4444'; ctx.fillRect(5, -2, 3, 4);
+          ctx.fillStyle = '#64748b';
+          ctx.beginPath(); ctx.moveTo(-8, -2); ctx.lineTo(-11, -5); ctx.lineTo(-5, -2); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(-8, 2); ctx.lineTo(-11, 5); ctx.lineTo(-5, 2); ctx.closePath(); ctx.fill();
+          ctx.restore();
+        });
+        // Indicador de trava do caça
+        const v = player.vehicle;
+        if (v && v.armed === 'f22' && v.lockTarget && !v.lockTarget.destroyed && !v.lockTarget.dead) {
+          const t = v.lockTarget;
+          const locked = v.lockTime > 0.45;
+          const r = Math.max(22, (t.w || 20) * 0.7) + (locked ? 0 : (1 - Math.min(1, v.lockTime / 0.45)) * 30);
+          ctx.save();
+          ctx.strokeStyle = locked ? '#ef4444' : '#facc15';
+          ctx.lineWidth = 2.5;
+          ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 10;
+          ctx.translate(t.x, t.y);
+          const c = r * 0.45;
+          [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => {
+            ctx.beginPath();
+            ctx.moveTo(sx * r, sy * (r - c)); ctx.lineTo(sx * r, sy * r); ctx.lineTo(sx * (r - c), sy * r);
+            ctx.stroke();
+          });
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = locked ? '#ef4444' : '#facc15';
+          ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(locked ? 'TRAVADO' : 'TRAVANDO...', 0, -r - 6);
+          ctx.restore();
+        }
+      }
+
       // ==================== CORPO DE BOMBEIROS & OPERAÇÕES POLICIAIS ====================
       function dispatchFireTruck(fx, fy) {
         const activeTrucks = vehicles.filter(v => v.type === 'firetruck' && v.driver === 'ai_fire' && !v.destroyed);
@@ -2827,7 +2950,7 @@
       function spawnInitialWorld() {
         vehicles = []; peds = []; fires = []; bullets = []; particles = []; skidMarks = [];
         shells = []; footprints = []; decals = []; shockwaves = []; flashes = [];
-        pickups = []; floatingTexts = []; aiHeli = null; mission = null;
+        pickups = []; floatingTexts = []; aiHeli = null; mission = null; missiles = [];
         state.wantedStars = 0; state.wantedHeat = 0;
 
         const ap = city.airport;
@@ -3004,8 +3127,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '1.7';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • mapa interativo, banco e celular`;
+      const GAME_VERSION = '1.8';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • novo Fórmula 1 e mísseis teleguiados no F-22`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -3332,6 +3455,7 @@
         }
 
         updatePhone(dt);
+        updateMissiles(dt);
         if (!state.wasted && !state.paused) updateBankInterest(dt);
         if (state.waypoint && dist(player.x, player.y, state.waypoint.x, state.waypoint.y) < (player.vehicle ? 110 : 60)) {
           state.waypoint = null;
@@ -3735,9 +3859,15 @@
                   fireWeapon(v.x, v.y, v.angle, { id: 4, dmg: 38, range: 850, speed: 1850, spread: 0.04, pellets: 1 }, 'player', v.altitude);
                   v.fireCooldown = 0.075;
                 }
+                // Trava de alvo do míssil (cone à frente do caça)
+                v.lockTarget = findMissileTarget(v);
+                v.lockTime = v.lockTarget && v.lockTarget === v.prevLock ? (v.lockTime || 0) + dt : 0;
+                v.prevLock = v.lockTarget;
+                if (v.lockTarget && v.lockTime > 0.45 && !v.lockBeeped) { v.lockBeeped = true; sound.playBeep(1650, 0.08); }
+                if (!v.lockTarget || v.lockTime === 0) v.lockBeeped = false;
                 if ((state.mouse.rightDown || state.keys['KeyX'] || state.touch.buttons['rocket']) && v.rocketCooldown <= 0) {
-                  fireWeapon(v.x, v.y, v.angle, { id: 6, dmg: 250, range: 980, speed: 1200, spread: 0.015, pellets: 1, explosive: true }, 'player', v.altitude);
-                  v.rocketCooldown = 0.55;
+                  launchMissile(v, v.lockTime > 0.45 ? v.lockTarget : null);
+                  v.rocketCooldown = 0.7;
                 }
               }
             } else {
@@ -3833,9 +3963,10 @@
             const effMax = boosting ? v.maxSpeed * 1.35 : v.maxSpeed;
             const effAccel = boosting ? v.accel * 1.9 : v.accel;
 
+            const isF1 = v.type === 'formula';
             let newFwd = fwdSpeed;
-            if (throttle > 0) newFwd = fwdSpeed > effMax ? fwdSpeed - 240 * dt : Math.min(effMax, fwdSpeed + effAccel * dt);
-            else if (throttle < 0) newFwd = Math.max(-v.reverse, fwdSpeed - (fwdSpeed > 0 ? v.accel * 1.45 : v.accel * 0.85) * dt);
+            if (throttle > 0) newFwd = fwdSpeed > effMax ? fwdSpeed - 240 * dt : Math.min(effMax, fwdSpeed + effAccel * (isF1 ? clamp(1.25 - fwdSpeed / effMax * 0.5, 0.75, 1.25) : 1) * dt);
+            else if (throttle < 0) newFwd = Math.max(-v.reverse, fwdSpeed - (fwdSpeed > 0 ? v.accel * (isF1 ? 2.3 : 1.45) : v.accel * 0.85) * dt);
             else newFwd *= Math.pow(0.24, dt);
 
             if (handbrake) newFwd *= Math.pow(0.18, dt);
@@ -3853,12 +3984,18 @@
 
             const steerDir = newFwd >= -5 ? 1 : -1;
             const speedFactor = clamp(Math.abs(newFwd) / 140, 0, 1);
-            v.angle = normAngle(v.angle + steer * v.turn * speedFactor * steerDir * dt);
+            let steerUse = steer;
+            if (isF1) {
+              // Direção progressiva: suave nas setas do celular e mais estável em alta velocidade
+              v.steerSmooth = lerp(v.steerSmooth || 0, steer, Math.min(1, dt * 9));
+              steerUse = v.steerSmooth * clamp(1.2 - Math.abs(newFwd) / v.maxSpeed * 0.5, 0.72, 1.2);
+            }
+            v.angle = normAngle(v.angle + steerUse * v.turn * speedFactor * steerDir * dt);
             if (v.type === 'moto') {
               v.lean = lerp(v.lean || 0, steer * speedFactor, dt * 10);
             }
 
-            const grip = handbrake ? 0.08 : (v.type === 'moto' ? 0.0008 : 0.0025);
+            const grip = handbrake ? (isF1 ? 0.2 : 0.08) : (v.type === 'moto' ? 0.0008 : isF1 ? 0.00025 : 0.0025);
             const newLat = latSpeed * Math.pow(grip, dt);
 
             const nfx = Math.cos(v.angle), nfy = Math.sin(v.angle);
@@ -6087,6 +6224,7 @@
         });
         ctx.globalAlpha = 1;
         drawTouchAim();
+        drawMissiles();
 
         ctx.restore();
 
@@ -6825,6 +6963,101 @@
             ctx.fillStyle = '#22c55e';
             ctx.beginPath(); ctx.arc(-hw * 0.15, hh - 2, 2.8, 0, Math.PI * 2); ctx.fill();
           }
+        } else if (v.type === 'formula') {
+          // ==================== FÓRMULA GP-1 (monoposto com rodas expostas) ====================
+          const body = v.destroyed ? '#1e293b' : v.color;
+          const dark = '#0b0f19';
+          const accent = v.destroyed ? '#334155' : (v.color === '#facc15' || v.color === '#e2e8f0' ? '#0f172a' : '#f8fafc');
+          const wheel = (x, y, w, h, steerA) => {
+            ctx.save(); ctx.translate(x, y); if (steerA) ctx.rotate(steerA);
+            ctx.fillStyle = '#05070c'; roundBox(ctx, -w / 2, -h / 2, w, h, 2.5); ctx.fill();
+            ctx.fillStyle = '#1f2937'; ctx.fillRect(-w / 2 + 1, -h / 2 + 1, w - 2, 1.4);
+            ctx.fillStyle = v.boosting ? '#38bdf8' : '#facc15'; ctx.fillRect(-1.2, -h / 2, 2.4, h);
+            ctx.restore();
+          };
+          // Rodas traseiras (largas) e dianteiras (esterçam)
+          wheel(-hw + 11, -hh + 3, 15, 8, 0);
+          wheel(-hw + 11, hh - 3, 15, 8, 0);
+          wheel(hw - 15, -hh + 4, 12, 6.5, steerVis);
+          wheel(hw - 15, hh - 4, 12, 6.5, steerVis);
+          // Suspensão (braços)
+          ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(hw - 15, -hh + 6); ctx.lineTo(hw - 24, -4); ctx.moveTo(hw - 15, hh - 6); ctx.lineTo(hw - 24, 4);
+          ctx.moveTo(-hw + 11, -hh + 6); ctx.lineTo(-hw + 20, -5); ctx.moveTo(-hw + 11, hh - 6); ctx.lineTo(-hw + 20, 5);
+          ctx.stroke();
+          // Asa dianteira com placas laterais
+          ctx.fillStyle = dark;
+          roundBox(ctx, hw - 6, -hh + 1, 6, v.h - 2, 2); ctx.fill();
+          ctx.fillStyle = body;
+          ctx.fillRect(hw - 5, -hh + 2, 3, v.h - 4);
+          ctx.fillStyle = accent;
+          ctx.fillRect(hw - 6, -hh + 1, 6, 2); ctx.fillRect(hw - 6, hh - 3, 6, 2);
+          // Assoalho
+          ctx.fillStyle = dark;
+          ctx.beginPath();
+          ctx.moveTo(hw - 26, -6); ctx.lineTo(-hw + 18, -hh + 7); ctx.lineTo(-hw + 18, hh - 7); ctx.lineTo(hw - 26, 6);
+          ctx.closePath(); ctx.fill();
+          // Sidepods
+          ctx.fillStyle = body;
+          ctx.beginPath();
+          ctx.moveTo(4, -hh + 8); ctx.quadraticCurveTo(-6, -hh + 6.5, -hw + 22, -6); ctx.lineTo(-hw + 22, -3); ctx.lineTo(4, -4);
+          ctx.closePath(); ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(4, hh - 8); ctx.quadraticCurveTo(-6, hh - 6.5, -hw + 22, 6); ctx.lineTo(-hw + 22, 3); ctx.lineTo(4, 4);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = dark;
+          ctx.fillRect(2, -hh + 8, 3, 4); ctx.fillRect(2, hh - 12, 3, 4);
+          // Monocoque e bico
+          const g = ctx.createLinearGradient(0, -6, 0, 6);
+          g.addColorStop(0, body); g.addColorStop(0.5, v.destroyed ? '#334155' : '#ffffff'); g.addColorStop(0.56, body); g.addColorStop(1, body);
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(hw - 3, -1.6); ctx.lineTo(hw - 3, 1.6);
+          ctx.lineTo(hw - 24, 4.2); ctx.lineTo(-hw + 14, 4.5);
+          ctx.lineTo(-hw + 10, 2); ctx.lineTo(-hw + 10, -2);
+          ctx.lineTo(-hw + 14, -4.5); ctx.lineTo(hw - 24, -4.2);
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1; ctx.stroke();
+          // Faixa central da pintura
+          ctx.fillStyle = accent;
+          ctx.fillRect(hw - 22, -0.8, 16, 1.6);
+          // Cobertura do motor e entrada de ar
+          ctx.fillStyle = v.destroyed ? '#1e293b' : body;
+          roundBox(ctx, -hw + 14, -3.4, 18, 6.8, 3); ctx.fill();
+          ctx.fillStyle = dark;
+          roundBox(ctx, -3, -2.6, 5, 5.2, 2); ctx.fill();
+          // Cockpit, halo e capacete
+          ctx.fillStyle = '#020617';
+          roundBox(ctx, 2, -3.6, 11, 7.2, 3); ctx.fill();
+          ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(14, 0); ctx.quadraticCurveTo(9, -5, 3, -3.2); ctx.moveTo(14, 0); ctx.quadraticCurveTo(9, 5, 3, 3.2); ctx.stroke();
+          ctx.fillStyle = v.driver === 'player' ? '#f43f5e' : '#facc15';
+          ctx.beginPath(); ctx.arc(6.5, 0, 3.4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0f172a'; ctx.fillRect(8, -1.8, 1.6, 3.6);
+          // Número
+          ctx.fillStyle = accent; ctx.font = '900 6px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('1', hw - 14, 0.4);
+          ctx.textBaseline = 'alphabetic';
+          // Asa traseira com DRS
+          ctx.fillStyle = dark;
+          roundBox(ctx, -hw - 1, -hh + 2, 7, v.h - 4, 2); ctx.fill();
+          ctx.fillStyle = body;
+          ctx.fillRect(-hw, -hh + 3, 2.5, v.h - 6);
+          if (v.boosting) { ctx.fillStyle = '#38bdf8'; ctx.fillRect(-hw + 3, -hh + 3, 2, v.h - 6); }
+          // Luz de chuva traseira (pisca) e escape
+          const blink = Math.floor(state.time * 5) % 2 === 0;
+          ctx.fillStyle = v.braking || blink ? '#ff1e42' : '#7f1d1d';
+          if (v.braking) { ctx.shadowColor = '#ff1e42'; ctx.shadowBlur = 10; }
+          ctx.fillRect(-hw - 2.5, -1.5, 2.5, 3);
+          ctx.shadowBlur = 0;
+          if (v.boosting && !v.destroyed) {
+            const fl = 6 + Math.random() * 7;
+            const fg = ctx.createLinearGradient(-hw - 2, 0, -hw - 2 - fl, 0);
+            fg.addColorStop(0, '#e0f2fe'); fg.addColorStop(0.4, '#38bdf8'); fg.addColorStop(1, 'rgba(56,189,248,0)');
+            ctx.fillStyle = fg;
+            ctx.beginPath(); ctx.moveTo(-hw - 2, -2); ctx.lineTo(-hw - 2 - fl, 0); ctx.lineTo(-hw - 2, 2); ctx.closePath(); ctx.fill();
+          }
         } else if (v.type === 'moto') {
           const lean = v.lean || 0;
           ctx.save();
@@ -7216,32 +7449,6 @@
             ctx.fillStyle = '#dc2626';
             ctx.fillRect(-13, -2.5, 16, 5);
             ctx.fillRect(-7.5, -8, 5, 16);
-          } else if (v.type === 'formula') {
-            // Carro de Fórmula GP-1 com asas dianteira/traseira, cockpit aberto e pneus largos
-            ctx.fillStyle = '#090d16';
-            ctx.fillRect(-hw + 4, -hh - 4, 14, 6);
-            ctx.fillRect(-hw + 4, hh - 2, 14, 6);
-            ctx.fillRect(hw - 18, -hh - 3, 12, 5);
-            ctx.fillRect(hw - 18, hh - 2, 12, 5);
-
-            // Asa dianteira e traseira
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(hw - 4, -hh - 2, 6, v.h + 4);
-            ctx.fillRect(-hw, -hh - 1, 7, v.h + 2);
-
-            // Monocoque afilado
-            ctx.fillStyle = v.destroyed ? '#1e293b' : v.color;
-            ctx.beginPath();
-            ctx.moveTo(hw, -3); ctx.lineTo(hw, 3);
-            ctx.lineTo(4, hh * 0.72); ctx.lineTo(-hw + 6, hh * 0.55);
-            ctx.lineTo(-hw + 6, -hh * 0.55); ctx.lineTo(4, -hh * 0.72);
-            ctx.closePath(); ctx.fill();
-
-            // Halo e capacete do piloto
-            ctx.fillStyle = '#020617';
-            ctx.beginPath(); ctx.arc(-2, 0, 5.5, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#facc15';
-            ctx.beginPath(); ctx.arc(-1, 0, 3.8, 0, Math.PI * 2); ctx.fill();
           } else if (v.type === 'limo') {
             // Limusine Presidencial alongada com teto solar e vidros fumê
             ctx.fillStyle = '#020617';
@@ -8922,7 +9129,7 @@
           makeBtn('ABAIXAR ▼', 't-btn-brake', 'altDown');
           makeBtn('SUBIR ▲', 't-btn-gas', 'altUp');
         } else if (ctxKey === 'plane') {
-          makeBtn('FOGUETE', 't-btn-gold', 'rocket');
+          makeBtn(v && v.armed === 'f22' ? 'MÍSSIL' : 'FOGUETE', 't-btn-gold', 'rocket');
           makeBtn('ATIRAR', 't-btn-fire', 'fire');
           makeBtn('SUBIR ▲', 't-btn-alt', 'altUp');
           makeBtn('ABAIXAR ▼', 't-btn-alt', 'altDown');
