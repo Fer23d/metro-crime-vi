@@ -831,7 +831,7 @@
     .ph-stat b { display: block; font-size: 16px; font-family: var(--font-mono); color: #facc15; }
     .ph-stat span { font-size: 9px; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.8px; }
     .mu-now { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; flex-shrink: 0; }
-    .mu-art { width: 74px; height: 74px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px; flex-shrink: 0;
+    .mu-art { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px; flex-shrink: 0;
       box-shadow: 0 6px 18px rgba(0,0,0,0.5), inset 0 0 0 5px rgba(0,0,0,0.3), inset 0 0 0 22px rgba(255,255,255,0.07); }
     .mu-art.spin { animation: muSpin 4s linear infinite; }
     @keyframes muSpin { to { transform: rotate(360deg); } }
@@ -854,6 +854,21 @@
     .mu-volbar div { height: 100%; background: #f0abfc; }
     .mu-list .ph-item { padding: 6px 9px; }
     .ph-item.mu-cur b { color: #f0abfc; }
+    .mu-tabs { display: flex; gap: 6px; margin-bottom: 7px; flex-shrink: 0; }
+    .mu-tabs button { flex: 1; border: none; border-radius: 10px; padding: 6px 0; font-size: 12px; font-weight: 800; color: #fff; background: rgba(255,255,255,0.12); cursor: pointer; }
+    .mu-tabs button.on { background: #f0abfc; color: #3b0764; }
+    .mu-chips { display: flex; gap: 5px; overflow-x: auto; margin-bottom: 7px; flex-shrink: 0; padding-bottom: 2px; scrollbar-width: none; }
+    .mu-chips::-webkit-scrollbar { display: none; }
+    .mu-chips button { flex-shrink: 0; border: 1px solid rgba(255,255,255,0.25); border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 700; color: #fff; background: rgba(15,23,42,0.5); cursor: pointer; }
+    .mu-chips button.on { background: #fff; color: #1e1b4b; }
+    .mu-live { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; margin: 2px 0 6px; flex-shrink: 0; }
+    .mu-live i { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; animation: muBlink 1.2s infinite; }
+    @keyframes muBlink { 50% { opacity: 0.25; } }
+    .mu-sec { font-size: 11px; font-weight: 800; opacity: 0.7; letter-spacing: 1px; margin: 4px 2px 0; flex-shrink: 0; }
+    .mu-add { justify-content: center; font-weight: 800; color: #f0abfc; border-style: dashed !important; }
+    .mu-del { margin-left: auto; background: none; border: none; font-size: 14px; cursor: pointer; opacity: 0.7; padding: 2px 4px; }
+    .mu-list .ph-item > div { min-width: 0; }
+    .mu-list .ph-item b, .mu-list .ph-item small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ph-homebar { position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%); width: 100px; height: 5px; border-radius: 5px; background: rgba(255,255,255,0.75); cursor: pointer; }
     #phone-toast {
       position: fixed; right: 24px; top: 150px; z-index: 75; display: flex; gap: 10px; align-items: flex-start;
@@ -1137,7 +1152,7 @@
         <div class="ctrl-item"><span>Águia Policial: Rapel BOPE / Reforço / Caso</span><span class="ctrl-key">G / V / N</span></div>
         <div class="ctrl-item"><span>Holofote Heli / Foguetes Apache / Mísseis teleguiados do F-22 (mire até TRAVADO)</span><span class="ctrl-key">L / CLIQUE DIR ou X</span></div>
         <div class="ctrl-item"><span>Pausar o jogo (menu com mapa, salvar e som)</span><span class="ctrl-key">P / ESC</span></div>
-        <div class="ctrl-item"><span>App Música no celular: ↑↓ escolhe, Enter toca/pausa, ←→ troca de faixa</span><span class="ctrl-key">O → 🎵</span></div>
+        <div class="ctrl-item"><span>App Música: ↑↓ escolhe, Enter toca/pausa, ←→ troca, 1 Músicas / 2 Rádios (adicione MP3 do aparelho ou ouça rádios ao vivo)</span><span class="ctrl-key">O → 🎵</span></div>
         <div class="ctrl-item"><span>Base Militar: bombas do B-2, foguetes do A-10 e Black Hawk, suprimentos do C-130/Chinook</span><span class="ctrl-key">X / CLIQUE DIR</span></div>
         <div class="ctrl-item"><span>Sirene On-Off / Trocar Tom / Rádio FM</span><span class="ctrl-key">H / J / B</span></div>
         <div class="ctrl-item"><span>Zoom Minimapa / Horário / Clima / Som</span><span class="ctrl-key">Z / T / R / M</span></div>
@@ -3577,8 +3592,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.2';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • app de música no celular`;
+      const GAME_VERSION = '2.3';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • suas músicas e rádios ao vivo no celular`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -9016,7 +9031,7 @@
         if (!ctx || !music.master) return;
         music.master.gain.setTargetAtTime(music.playing && !sound.muted ? music.vol * 0.9 : 0, ctx.currentTime, 0.05);
         if (music.amb) music.amb.g.gain.setTargetAtTime(music.playing ? music.amb.base : 0, ctx.currentTime, 0.1);
-        if (!music.playing || !music.song || ctx.state !== 'running') return;
+        if (!music.playing || music.src !== 'synth' || !music.song || ctx.state !== 'running') return;
         if (music.nextTime < ctx.currentTime - 0.2) music.nextTime = ctx.currentTime + 0.05;
         const song = music.song;
         let guard = 0;
@@ -9029,53 +9044,310 @@
         }
       }
 
-      function musicLoad(i, announce = true) {
-        if (!musicEnsure()) return;
-        music.idx = (i + MUSIC_TRACKS.length) % MUSIC_TRACKS.length;
-        music.sel = music.idx;
-        music.song = musicCompile(music.idx);
-        music.step = 0;
-        music.nextTime = sound.ctx.currentTime + 0.08;
-        music.playing = true;
-        musicAmbient();
-        if (!music.timer) music.timer = setInterval(musicTick, 25);
-        const t = MUSIC_TRACKS[music.idx];
+      // ---------- Fontes reais: arquivos do aparelho e rádios ao vivo ----------
+      Object.assign(music, { files: [], tab: 'songs', src: null, radio: null, radioState: '', radioCat: 'top', radioLists: {}, rsel: 0 });
+      const RADIO_WORLD = [
+        { name: 'Radio Paradise', url: 'https://stream.radioparadise.com/aac-128', tags: 'rock, pop, eclético' },
+        { name: 'Radio Paradise Mellow', url: 'https://stream.radioparadise.com/mellow-128', tags: 'relax, acústico' },
+        { name: 'Radio Paradise Rock', url: 'https://stream.radioparadise.com/rock-128', tags: 'rock' },
+        { name: 'Radio Paradise Global', url: 'https://stream.radioparadise.com/global-128', tags: 'world music' },
+        { name: 'I Love Radio', url: 'https://streams.ilovemusic.de/iloveradio1.mp3', tags: 'hits, pop' },
+        { name: 'I Love 2 Dance', url: 'https://streams.ilovemusic.de/iloveradio2.mp3', tags: 'dance, eletrônica' },
+        { name: 'laut.fm Synthwave', url: 'https://stream.laut.fm/synthwave', tags: 'synthwave, retrô' },
+        { name: 'laut.fm Lo-fi', url: 'https://stream.laut.fm/lofi', tags: 'lo-fi, relax' },
+        { name: 'laut.fm Hip-Hop', url: 'https://stream.laut.fm/hiphop', tags: 'hip-hop, rap' },
+        { name: 'laut.fm Trap', url: 'https://stream.laut.fm/trap', tags: 'trap' },
+        { name: 'laut.fm Rock', url: 'https://stream.laut.fm/rock', tags: 'rock' },
+        { name: 'laut.fm Metal', url: 'https://stream.laut.fm/metal', tags: 'metal' },
+        { name: 'laut.fm Anos 80', url: 'https://stream.laut.fm/80s', tags: 'anos 80' },
+        { name: 'laut.fm Eurodance', url: 'https://stream.laut.fm/eurodance', tags: 'eurodance, anos 90' },
+        { name: 'laut.fm Techno', url: 'https://stream.laut.fm/techno', tags: 'techno' },
+        { name: 'laut.fm Reggae', url: 'https://stream.laut.fm/reggae', tags: 'reggae' },
+        { name: 'laut.fm Jazz', url: 'https://stream.laut.fm/jazz', tags: 'jazz' },
+        { name: 'Smooth Jazz Lounge', url: 'https://radio4.vip-radios.fm:18060/stream-128kmp3-SmoothJazzLounge', tags: 'smooth jazz' }
+      ];
+      const RADIO_CATS = [
+        { id: 'top', name: '🇧🇷 Mais ouvidas', q: 'countrycode=BR' },
+        { id: 'pop', name: 'Pop', q: 'countrycode=BR&tag=pop' },
+        { id: 'funk', name: 'Funk', q: 'countrycode=BR&tag=funk' },
+        { id: 'sert', name: 'Sertanejo', q: 'countrycode=BR&tag=sertanejo' },
+        { id: 'rock', name: 'Rock', q: 'countrycode=BR&tag=rock' },
+        { id: 'gosp', name: 'Gospel', q: 'countrycode=BR&tag=gospel' },
+        { id: 'elec', name: 'Eletrônica', q: 'tag=electronic' },
+        { id: 'hip', name: 'Hip-hop', q: 'tag=hip-hop' },
+        { id: 'world', name: '🌎 Mundo', fixed: RADIO_WORLD }
+      ];
+      const radioList = () => {
+        const cat = RADIO_CATS.find(c => c.id === music.radioCat) || RADIO_CATS[0];
+        return cat.fixed || music.radioLists[cat.id];
+      };
+      async function radioFetch(catId) {
+        const cat = RADIO_CATS.find(c => c.id === catId);
+        if (!cat || cat.fixed || Array.isArray(music.radioLists[catId]) || music.radioLists[catId] === 'loading') return;
+        music.radioLists[catId] = 'loading';
+        for (const host of ['de1', 'de2', 'fi1']) {
+          try {
+            const r = await fetch(`https://${host}.api.radio-browser.info/json/stations/search?${cat.q}&hidebroken=true&is_https=true&order=clickcount&reverse=true&limit=50`);
+            if (!r.ok) continue;
+            const data = await r.json();
+            const seen = new Set();
+            music.radioLists[catId] = data
+              .filter(x => x.url_resolved && x.url_resolved.startsWith('https://') && !seen.has(x.name.trim().toLowerCase()) && seen.add(x.name.trim().toLowerCase()))
+              .slice(0, 40)
+              .map(x => ({ name: x.name.trim().slice(0, 48), url: x.url_resolved, tags: (x.tags || '').split(',').filter(Boolean).slice(0, 2).join(', ') || (x.state || 'rádio') }));
+            if (phone.open && phone.screen === 'music') renderPhone();
+            return;
+          } catch (e) { /* tenta o próximo servidor */ }
+        }
+        music.radioLists[catId] = 'error';
         if (phone.open && phone.screen === 'music') renderPhone();
-        else if (announce) showPhoneToast('🎵', 'Tocando agora', `${t.title} — ${t.artist}`);
+      }
+
+      const musicItems = () => MUSIC_TRACKS.map((t, i) => ({ kind: 'synth', i, t, title: t.title, artist: t.artist, art: t.art, bg: t.bg, sub: `${t.artist} • ${MUSIC_STYLES[t.style].name} • ${fmtTime(musicLen(t))}`, meta: `${MUSIC_STYLES[t.style].name} • ${t.bpm} BPM` }))
+        .concat(music.files.map(f => ({ kind: 'file', f, title: f.name, artist: 'Minhas músicas', art: '🎧', bg: 'linear-gradient(135deg,#0ea5e9,#6366f1)', sub: 'Do seu aparelho' + (f.dur ? ` • ${fmtTime(f.dur)}` : ''), meta: 'Arquivo do aparelho' })));
+      function musicNow() {
+        if (music.src === 'radio' && music.radio) return { title: music.radio.name, artist: 'Rádio ao vivo', art: '📻', bg: 'linear-gradient(135deg,#ef4444,#7c3aed)', meta: `${music.radio.tags || 'rádio'} • ${music.radioState || ''}` };
+        return musicItems()[music.idx] || musicItems()[0];
+      }
+
+      // ---------- Arquivos do aparelho (ficam guardados no navegador) ----------
+      function musicDb() {
+        return new Promise((res, rej) => {
+          if (!window.indexedDB) { rej(new Error('sem indexedDB')); return; }
+          const r = indexedDB.open('metroCrimeVI_music', 1);
+          r.onupgradeneeded = () => r.result.createObjectStore('files', { keyPath: 'id', autoIncrement: true });
+          r.onsuccess = () => res(r.result);
+          r.onerror = () => rej(r.error);
+        });
+      }
+      function musicDbReq(mode, fn) {
+        return musicDb().then(db => new Promise((res, rej) => {
+          const tx = db.transaction('files', mode);
+          const q = fn(tx.objectStore('files'));
+          q.onsuccess = () => res(q.result);
+          q.onerror = () => rej(q.error);
+        }));
+      }
+      const cleanName = n => n.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_]+/g, ' ').trim().slice(0, 60) || 'Música';
+      musicDbReq('readonly', st => st.getAll()).then(rows => {
+        (rows || []).forEach(r => { if (r && r.blob) music.files.push({ id: r.id, name: r.name, url: URL.createObjectURL(r.blob) }); });
+        if (phone.open && phone.screen === 'music') renderPhone();
+      }).catch(() => { /* sem armazenamento */ });
+
+      const musicFileInput = document.createElement('input');
+      musicFileInput.type = 'file'; musicFileInput.accept = 'audio/*,.mp3,.m4a,.aac,.ogg,.wav,.flac,.opus'; musicFileInput.multiple = true;
+      musicFileInput.style.display = 'none';
+      document.body.appendChild(musicFileInput);
+      musicFileInput.addEventListener('change', async () => {
+        const list = [...(musicFileInput.files || [])].filter(f => f.type.startsWith('audio/') || /\.(mp3|m4a|aac|ogg|wav|flac|opus)$/i.test(f.name));
+        musicFileInput.value = '';
+        if (!list.length) return;
+        let saved = 0;
+        const firstNew = MUSIC_TRACKS.length + music.files.length;
+        for (const f of list) {
+          const entry = { id: null, name: cleanName(f.name), url: URL.createObjectURL(f) };
+          music.files.push(entry);
+          try { entry.id = await musicDbReq('readwrite', st => st.add({ name: entry.name, blob: f })); saved++; } catch (e) { /* toca só nesta sessão */ }
+        }
+        music.tab = 'songs';
+        music.sel = firstNew;
+        showPhoneToast('🎧', 'Minhas músicas', `${list.length} música(s) adicionada(s)` + (saved < list.length ? ' (algumas só nesta sessão)' : ''));
+        if (phone.open && phone.screen === 'music') renderPhone();
+      });
+      function musicRemoveFile(k) {
+        const f = music.files[k];
+        if (!f) return;
+        const idx = MUSIC_TRACKS.length + k;
+        if (music.src === 'file') {
+          if (music.idx === idx) { musicStopAll(); music.src = null; music.idx = 0; }
+          else if (music.idx > idx) music.idx--;
+        }
+        music.files.splice(k, 1);
+        try { URL.revokeObjectURL(f.url); } catch (e) { /* ok */ }
+        if (f.id != null) musicDbReq('readwrite', st => st.delete(f.id)).catch(() => { /* ok */ });
+        music.sel = clamp(music.sel, 0, musicItems().length - 1);
+      }
+
+      function musicFileEl() {
+        if (!music.fileEl) {
+          const a = new Audio();
+          a.preload = 'auto';
+          a.addEventListener('ended', () => { if (music.src === 'file') musicEnded(); });
+          a.addEventListener('loadedmetadata', () => {
+            const f = music.files.find(x => x.url === a.src);
+            if (f && Number.isFinite(a.duration)) f.dur = a.duration;
+          });
+          a.addEventListener('error', () => { if (music.src === 'file' && a.getAttribute('src')) showPhoneToast('🎧', 'Minhas músicas', 'Este arquivo não pôde ser tocado.'); });
+          music.fileEl = a;
+          if (musicEnsure()) {
+            try { sound.ctx.createMediaElementSource(a).connect(music.master); } catch (e) { /* toca direto */ }
+          }
+        }
+        return music.fileEl;
+      }
+      function musicRadioEl() {
+        if (!music.radioEl) {
+          const a = new Audio();
+          a.preload = 'none';
+          const upd = st => { if (music.src !== 'radio') return; music.radioState = st; if (phone.open && phone.screen === 'music') renderPhone(); };
+          a.addEventListener('playing', () => upd('ao vivo'));
+          a.addEventListener('waiting', () => upd('carregando...'));
+          a.addEventListener('error', () => {
+            if (music.src !== 'radio' || !a.getAttribute('src')) return;
+            music.playing = false;
+            upd('indisponível');
+            showPhoneToast('📻', 'Rádio', 'Esta rádio não respondeu agora. Tente outra.');
+          });
+          music.radioEl = a;
+        }
+        return music.radioEl;
+      }
+      function musicStopAll() {
+        music.playing = false;
+        music.song = null;
+        if (music.amb) { try { music.amb.src.stop(); } catch (e) { /* ok */ } music.amb = null; }
+        if (music.fileEl) music.fileEl.pause();
+        if (music.radioEl) { music.radioEl.pause(); music.radioEl.removeAttribute('src'); try { music.radioEl.load(); } catch (e) { /* ok */ } }
+      }
+      function musicAnnounce(announce) {
+        if (!music.timer) music.timer = setInterval(musicTick, 25);
+        const n = musicNow();
+        if (phone.open && phone.screen === 'music') renderPhone();
+        else if (announce && n) showPhoneToast(music.src === 'radio' ? '📻' : '🎵', 'Tocando agora', `${n.title} — ${n.artist}`);
+      }
+
+      function musicLoad(i, announce = true) {
+        const items = musicItems();
+        if (!items.length || !musicEnsure()) return;
+        musicStopAll();
+        music.idx = (i + items.length) % items.length;
+        music.sel = music.idx;
+        const it = items[music.idx];
+        if (it.kind === 'synth') {
+          music.src = 'synth';
+          music.song = musicCompile(it.i);
+          music.step = 0;
+          music.nextTime = sound.ctx.currentTime + 0.08;
+          music.playing = true;
+          musicAmbient();
+        } else {
+          music.src = 'file';
+          const a = musicFileEl();
+          a.src = it.f.url;
+          music.playing = true;
+          a.play().catch(() => { /* aguarda o próximo toque */ });
+        }
+        musicAnnounce(announce);
+      }
+      function musicRadioPlay(st, announce = true) {
+        if (!st) return;
+        musicEnsure();
+        musicStopAll();
+        music.src = 'radio';
+        music.radio = st;
+        music.radioState = 'conectando...';
+        music.playing = true;
+        const a = musicRadioEl();
+        a.volume = music.vol; a.muted = sound.muted;
+        a.src = st.url;
+        a.play().catch(err => {
+          if (err && err.name === 'AbortError') return;
+          if (music.src === 'radio' && music.radio === st) { music.playing = false; music.radioState = 'indisponível'; if (phone.open && phone.screen === 'music') renderPhone(); }
+        });
+        musicAnnounce(announce);
       }
       function musicToggle() {
-        if (!music.song) { musicLoad(music.sel, false); return; }
+        if (!music.src) {
+          if (music.tab === 'radio') { const l = radioList(); if (Array.isArray(l) && l.length) musicRadioPlay(l[clamp(music.rsel, 0, l.length - 1)], false); }
+          else musicLoad(music.sel, false);
+          return;
+        }
         if (!musicEnsure()) return;
         music.playing = !music.playing;
-        if (music.playing) music.nextTime = sound.ctx.currentTime + 0.06;
+        if (music.src === 'synth') {
+          if (!music.song) { musicLoad(music.idx, false); return; }
+          if (music.playing) music.nextTime = sound.ctx.currentTime + 0.06;
+        } else if (music.src === 'file') {
+          if (music.playing) musicFileEl().play().catch(() => { /* ok */ }); else musicFileEl().pause();
+        } else if (music.src === 'radio') {
+          if (music.playing) musicRadioPlay(music.radio, false); else { musicRadioEl().pause(); music.radioState = 'pausada'; }
+        }
       }
       function musicNext() {
-        const n = MUSIC_TRACKS.length;
+        if (music.src === 'radio') {
+          const l = radioList();
+          if (!Array.isArray(l) || !l.length) return;
+          const cur = l.indexOf(music.radio);
+          music.rsel = (cur + 1) % l.length;
+          musicRadioPlay(l[music.rsel]);
+          return;
+        }
+        const n = musicItems().length;
         let ni = (music.idx + 1) % n;
         if (music.shuffle && n > 1) { do { ni = randInt(0, n - 1); } while (ni === music.idx); }
         musicLoad(ni);
       }
       function musicPrev() {
-        if (music.song && music.step > 48) { music.step = 0; return; }
+        if (music.src === 'radio') {
+          const l = radioList();
+          if (!Array.isArray(l) || !l.length) return;
+          const cur = Math.max(0, l.indexOf(music.radio));
+          music.rsel = (cur - 1 + l.length) % l.length;
+          musicRadioPlay(l[music.rsel]);
+          return;
+        }
+        if (music.src === 'synth' && music.song && music.step > 48) { music.step = 0; return; }
+        if (music.src === 'file' && music.fileEl && music.fileEl.currentTime > 3) { music.fileEl.currentTime = 0; return; }
         musicLoad(music.idx - 1);
       }
       function musicEnded() {
-        if (music.repeat === 'one') { music.step = 0; return; }
+        if (music.repeat === 'one') {
+          if (music.src === 'file') { music.fileEl.currentTime = 0; music.fileEl.play().catch(() => { /* ok */ }); }
+          else music.step = 0;
+          return;
+        }
         musicNext();
       }
+      function musicPos() {
+        if (music.src === 'radio') return null;
+        if (music.src === 'file' && music.fileEl) {
+          const d = music.fileEl.duration;
+          return { el: music.fileEl.currentTime || 0, total: Number.isFinite(d) ? d : 0 };
+        }
+        const it = musicItems()[music.idx];
+        if (!it || it.kind !== 'synth') return { el: 0, total: 0 };
+        const total = musicLen(it.t);
+        return { el: music.song ? Math.min(total, music.step * music.song.stepDur) : 0, total };
+      }
+      function musicGamePause(on) {
+        if (!music.playing) return;
+        if (music.src === 'file' && music.fileEl) { if (on) music.fileEl.pause(); else music.fileEl.play().catch(() => { /* ok */ }); }
+        if (music.src === 'radio' && music.radioEl) { if (on) music.radioEl.pause(); else musicRadioPlay(music.radio, false); }
+      }
       function musicUi() {
+        if (music.radioEl) { music.radioEl.volume = music.vol; music.radioEl.muted = sound.muted; }
         if (!phone.open || phone.screen !== 'music') return;
+        const pos = musicPos();
         const bar = document.getElementById('mu-bar');
-        if (!bar) return;
-        const t = MUSIC_TRACKS[music.idx], total = musicLen(t);
-        const el = music.song ? Math.min(total, music.step * music.song.stepDur) : 0;
-        bar.style.width = `${(el / total * 100).toFixed(1)}%`;
-        document.getElementById('mu-el').textContent = fmtTime(el);
+        if (bar && pos) {
+          bar.style.width = `${pos.total ? (pos.el / pos.total * 100).toFixed(1) : 0}%`;
+          const el = document.getElementById('mu-el'); if (el) el.textContent = fmtTime(pos.el);
+          const tt = document.getElementById('mu-tt'); if (tt) tt.textContent = fmtTime(pos.total);
+        }
         const viz = document.getElementById('mu-viz');
-        if (viz && music.analyser) {
+        if (!viz) return;
+        const on = music.playing && !sound.muted;
+        if (music.src === 'radio') {
+          const now = performance.now() / 1000;
+          const live = on && music.radioState === 'ao vivo';
+          for (let k = 0; k < viz.children.length; k++) {
+            const v = live ? Math.abs(Math.sin(now * (3 + k * 0.37) + k * 1.7) * Math.sin(now * 1.3 + k)) * (1 - k / 30) : 0;
+            viz.children[k].style.height = `${8 + v * 88}%`;
+          }
+        } else if (music.analyser) {
           music.analyser.getByteFrequencyData(music.viz);
           for (let k = 0; k < viz.children.length; k++) {
-            const v = music.playing && !sound.muted ? music.viz[Math.min(music.viz.length - 1, 1 + k)] / 255 : 0;
+            const v = on ? music.viz[Math.min(music.viz.length - 1, 1 + k)] / 255 : 0;
             viz.children[k].style.height = `${8 + v * 92}%`;
           }
         }
@@ -9427,20 +9699,44 @@
           ];
           html += '<div class="ph-stats">' + cells.map(([k, v]) => `<div class="ph-stat"><b>${escHtml(v)}</b><span>${k}</span></div>`).join('') + '</div>';
         } else if (phone.screen === 'music') {
-          const t = MUSIC_TRACKS[music.idx], total = musicLen(t);
-          const el = music.song ? Math.min(total, music.step * music.song.stepDur) : 0;
+          const n = musicNow();
+          const pos = musicPos();
           html += back('Música');
-          html += `<div class="mu-now"><div class="mu-art ${music.playing ? 'spin' : ''}" style="background:${t.bg}">${t.art}</div><div class="mu-meta"><b>${escHtml(t.title)}</b><span>${escHtml(t.artist)}</span><small>${MUSIC_STYLES[t.style].name} • ${t.bpm} BPM</small></div></div>`;
+          html += `<div class="mu-now"><div class="mu-art ${music.playing ? 'spin' : ''}" style="background:${n.bg}">${n.art}</div><div class="mu-meta"><b>${escHtml(n.title)}</b><span>${escHtml(n.artist)}</span><small>${escHtml(n.meta || '')}</small></div></div>`;
           html += `<div class="mu-viz" id="mu-viz">${'<i></i>'.repeat(18)}</div>`;
-          html += `<div class="mu-prog" data-act="mseek"><div class="mu-bar" id="mu-bar" style="width:${(el / total * 100).toFixed(1)}%"></div></div>`;
-          html += `<div class="mu-times"><span id="mu-el">${fmtTime(el)}</span><span>${fmtTime(total)}</span></div>`;
-          html += `<div class="mu-ctrl"><button data-act="mshuf" class="${music.shuffle ? 'on' : ''}" title="Aleatório">🔀</button><button data-act="mprev" title="Anterior">⏮</button><button class="mu-play" data-act="mplay" title="Tocar/Pausar">${music.playing ? '⏸' : '▶'}</button><button data-act="mnext" title="Próxima">⏭</button><button data-act="mrep" class="${music.repeat === 'one' ? 'on' : ''}" title="Repetir">${music.repeat === 'one' ? '🔂' : '🔁'}</button></div>`;
+          if (pos) {
+            html += `<div class="mu-prog" data-act="mseek"><div class="mu-bar" id="mu-bar" style="width:${pos.total ? (pos.el / pos.total * 100).toFixed(1) : 0}%"></div></div>`;
+            html += `<div class="mu-times"><span id="mu-el">${fmtTime(pos.el)}</span><span id="mu-tt">${fmtTime(pos.total)}</span></div>`;
+          } else {
+            html += `<div class="mu-live"><i></i>AO VIVO${music.radioState && music.radioState !== 'ao vivo' ? ' • ' + escHtml(music.radioState) : ''}</div>`;
+          }
+          const radioSrc = music.src === 'radio';
+          html += `<div class="mu-ctrl"><button data-act="mshuf" class="${music.shuffle ? 'on' : ''}" title="Aleatório" ${radioSrc ? 'style="visibility:hidden"' : ''}>🔀</button><button data-act="mprev" title="Anterior">⏮</button><button class="mu-play" data-act="mplay" title="Tocar/Pausar">${music.playing ? '⏸' : '▶'}</button><button data-act="mnext" title="Próxima">⏭</button><button data-act="mrep" class="${music.repeat === 'one' ? 'on' : ''}" title="Repetir" ${radioSrc ? 'style="visibility:hidden"' : ''}>${music.repeat === 'one' ? '🔂' : '🔁'}</button></div>`;
           html += `<div class="mu-vol"><button data-act="mvol" data-val="-1">🔉</button><div class="mu-volbar"><div style="width:${Math.round(music.vol * 100)}%"></div></div><button data-act="mvol" data-val="1">🔊</button></div>`;
-          html += '<div class="ph-list mu-list">';
-          MUSIC_TRACKS.forEach((tr, i) => {
-            html += `<div class="ph-item ${i === music.sel ? 'sel' : ''} ${i === music.idx && music.song ? 'mu-cur' : ''}" data-act="mtrack" data-val="${i}"><span class="ic">${i === music.idx && music.playing ? '🔊' : tr.art}</span><div><b>${escHtml(tr.title)}</b><small>${escHtml(tr.artist)} • ${MUSIC_STYLES[tr.style].name} • ${fmtTime(musicLen(tr))}</small></div></div>`;
-          });
-          html += '</div>';
+          html += `<div class="mu-tabs"><button data-act="mtab" data-val="songs" class="${music.tab === 'songs' ? 'on' : ''}">🎵 Músicas</button><button data-act="mtab" data-val="radio" class="${music.tab === 'radio' ? 'on' : ''}">📻 Rádios</button></div>`;
+          if (music.tab === 'radio') {
+            html += '<div class="mu-chips">' + RADIO_CATS.map(c => `<button data-act="mcat" data-val="${c.id}" class="${c.id === music.radioCat ? 'on' : ''}">${c.name}</button>`).join('') + '</div>';
+            html += '<div class="ph-list mu-list">';
+            const l = radioList();
+            if (l === 'loading' || l === undefined) html += '<div class="ph-item info"><span class="ic">⏳</span><div><b>Procurando rádios...</b><small>Precisa de internet</small></div></div>';
+            else if (l === 'error') html += '<div class="ph-item info" data-act="mretry"><span class="ic">📡</span><div><b>Sem conexão</b><small>Toque para tentar de novo</small></div></div>';
+            else if (!l.length) html += '<div class="ph-item info"><span class="ic">🔇</span><div><b>Nenhuma rádio encontrada</b><small>Tente outra categoria</small></div></div>';
+            else l.forEach((r, i) => {
+              const cur = radioSrc && music.radio === r;
+              html += `<div class="ph-item ${i === music.rsel ? 'sel' : ''} ${cur ? 'mu-cur' : ''}" data-act="mradio" data-val="${i}"><span class="ic">${cur && music.playing ? '🔊' : '📻'}</span><div><b>${escHtml(r.name)}</b><small>${escHtml(r.tags || 'rádio')}</small></div></div>`;
+            });
+            html += '</div>';
+          } else {
+            html += '<div class="ph-list mu-list">';
+            musicItems().forEach((tr, i) => {
+              if (i === MUSIC_TRACKS.length) html += '<div class="mu-sec">MINHAS MÚSICAS</div>';
+              const cur = music.src !== 'radio' && music.src && i === music.idx;
+              html += `<div class="ph-item ${i === music.sel ? 'sel' : ''} ${cur ? 'mu-cur' : ''}" data-act="mtrack" data-val="${i}"><span class="ic">${cur && music.playing ? '🔊' : tr.art}</span><div><b>${escHtml(tr.title)}</b><small>${escHtml(tr.sub)}</small></div>${tr.kind === 'file' ? `<button class="mu-del" data-act="mdel" data-val="${i - MUSIC_TRACKS.length}" title="Remover">🗑</button>` : ''}</div>`;
+            });
+            if (!music.files.length) html += '<div class="mu-sec">MINHAS MÚSICAS</div>';
+            html += `<div class="ph-item mu-add" data-act="madd">➕ Adicionar músicas do aparelho</div>`;
+            html += '</div>';
+          }
         } else if (phone.screen === 'messages') {
           html += back('Mensagens');
           html += '<div class="ph-list">';
@@ -9517,11 +9813,27 @@
           return true;
         }
         if (phone.screen === 'music') {
-          const n = MUSIC_TRACKS.length;
-          if (up || down) { music.sel = (music.sel + (up ? -1 : 1) + n) % n; renderPhone(); return true; }
+          const radioTab = music.tab === 'radio';
+          const l = radioTab ? radioList() : musicItems();
+          const n = Array.isArray(l) ? l.length : 0;
+          if ((up || down) && n) {
+            if (radioTab) music.rsel = (music.rsel + (up ? -1 : 1) + n) % n;
+            else music.sel = (music.sel + (up ? -1 : 1) + n) % n;
+            renderPhone();
+            setTimeout(() => { const el = document.querySelector('.mu-list .ph-item.sel'); if (el) el.scrollIntoView({ block: 'nearest' }); }, 0);
+            return true;
+          }
           if (left) { musicPrev(); renderPhone(); return true; }
           if (right) { musicNext(); renderPhone(); return true; }
-          if (enter) { if (music.sel === music.idx && music.song) musicToggle(); else musicLoad(music.sel, false); renderPhone(); return true; }
+          if (digit === '1' || digit === '2') { music.tab = digit === '1' ? 'songs' : 'radio'; if (music.tab === 'radio') radioFetch(music.radioCat); renderPhone(); return true; }
+          if (enter) {
+            if (radioTab) {
+              if (n) { const r = l[clamp(music.rsel, 0, n - 1)]; if (music.src === 'radio' && music.radio === r) musicToggle(); else musicRadioPlay(r, false); }
+            } else if (music.src && music.src !== 'radio' && music.sel === music.idx) musicToggle();
+            else musicLoad(music.sel, false);
+            renderPhone();
+            return true;
+          }
           if (back) { phoneBack(); return true; }
           return !!digit;
         }
@@ -9558,16 +9870,27 @@
         else if (act === 'mshuf') { music.shuffle = !music.shuffle; saveMusicPrefs(); renderPhone(); }
         else if (act === 'mrep') { music.repeat = music.repeat === 'one' ? 'all' : 'one'; saveMusicPrefs(); renderPhone(); }
         else if (act === 'mvol') { music.vol = clamp(Math.round((music.vol + Number(val) * 0.1) * 10) / 10, 0, 1); saveMusicPrefs(); renderPhone(); }
+        else if (act === 'mtab') { music.tab = val === 'radio' ? 'radio' : 'songs'; if (music.tab === 'radio') radioFetch(music.radioCat); renderPhone(); }
+        else if (act === 'mcat') { music.radioCat = val; music.rsel = 0; radioFetch(val); renderPhone(); }
+        else if (act === 'mretry') { delete music.radioLists[music.radioCat]; radioFetch(music.radioCat); renderPhone(); }
+        else if (act === 'mradio') {
+          const l = radioList();
+          const r = Array.isArray(l) ? l[Number(val)] : null;
+          if (r) { music.rsel = Number(val); if (music.src === 'radio' && music.radio === r) musicToggle(); else musicRadioPlay(r, false); renderPhone(); }
+        }
+        else if (act === 'madd') { musicFileInput.click(); }
+        else if (act === 'mdel') { e.stopPropagation(); musicRemoveFile(Number(val)); renderPhone(); }
         else if (act === 'mtrack') {
           const i = Number(val);
           music.sel = i;
-          if (i === music.idx && music.song) musicToggle(); else musicLoad(i, false);
+          if (music.src && music.src !== 'radio' && i === music.idx) musicToggle(); else musicLoad(i, false);
           renderPhone();
         }
-        else if (act === 'mseek' && music.song) {
+        else if (act === 'mseek') {
           const r = t.getBoundingClientRect();
           const f = clamp((e.clientX - r.left) / Math.max(1, r.width), 0, 0.999);
-          music.step = Math.floor(f * music.song.bars * 16);
+          if (music.src === 'synth' && music.song) music.step = Math.floor(f * music.song.bars * 16);
+          else if (music.src === 'file' && music.fileEl && Number.isFinite(music.fileEl.duration)) music.fileEl.currentTime = f * music.fileEl.duration;
           musicUi();
         }
       });
@@ -9705,7 +10028,7 @@
           const elRadio = document.getElementById('radio-badge');
           if (elRadio) {
             elRadio.style.display = 'block';
-            elRadio.textContent = music.playing ? `🎵 ${MUSIC_TRACKS[music.idx].title} — ${MUSIC_TRACKS[music.idx].artist}` : `RÁDIO: ${RADIO_STATIONS[state.radioIdx].name} [B]`;
+            elRadio.textContent = music.playing ? `${music.src === 'radio' ? '📻' : '🎵'} ${musicNow().title} — ${musicNow().artist}` : `RÁDIO: ${RADIO_STATIONS[state.radioIdx].name} [B]`;
           }
 
           const showNitro = !isAir && v.type !== 'tank';
@@ -9741,9 +10064,11 @@
           Object.keys(state.touch.buttons).forEach(k => { state.touch.buttons[k] = false; });
           renderPauseMenu();
           try { if (sound.ctx && sound.ctx.state === 'running') sound.ctx.suspend(); } catch (err) { /* sem áudio */ }
+          musicGamePause(true);
         } else {
           document.getElementById('controls-modal').classList.remove('active');
           try { if (sound.ctx && sound.ctx.state === 'suspended') sound.ctx.resume(); } catch (err) { /* sem áudio */ }
+          musicGamePause(false);
         }
       }
 
