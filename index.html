@@ -857,6 +857,23 @@
     .mu-tabs { display: flex; gap: 6px; margin-bottom: 7px; flex-shrink: 0; }
     .mu-tabs button { flex: 1; border: none; border-radius: 10px; padding: 6px 0; font-size: 12px; font-weight: 800; color: #fff; background: rgba(255,255,255,0.12); cursor: pointer; }
     .mu-tabs button.on { background: #f0abfc; color: #3b0764; }
+    .mu-tabs button.yt.on { background: #ef4444; color: #fff; }
+    .yt-slot { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #000; flex-shrink: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 11px; line-height: 1.4; padding: 10px; color: #cbd5e1; margin-bottom: 4px; box-shadow: 0 6px 16px rgba(0,0,0,0.45); }
+    .yt-slot b { color: #fff; font-size: 12px; }
+    .yt-title { font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+    .yt-sub { font-size: 10px; opacity: 0.7; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+    .yt-row { display: flex; gap: 5px; margin-bottom: 5px; flex-shrink: 0; }
+    .yt-in { flex: 1; min-width: 0; border-radius: 10px; border: 1px solid rgba(255,255,255,0.3); background: rgba(15,23,42,0.7); color: #fff; font-size: 11px; padding: 7px 8px; outline: none; user-select: text; -webkit-user-select: text; }
+    .yt-in:focus { border-color: #f87171; }
+    .yt-row button { border: none; border-radius: 10px; background: #ef4444; color: #fff; font-weight: 800; font-size: 12px; padding: 0 9px; cursor: pointer; }
+    .yt-row button.alt { background: rgba(255,255,255,0.16); }
+    .yt-open { font-size: 10px; color: #fca5a5; text-align: center; margin-bottom: 5px; flex-shrink: 0; text-decoration: none; font-weight: 700; }
+    #yt-wrap { position: fixed; z-index: 71; display: none; background: #000; border-radius: 12px; overflow: hidden; }
+    #yt-wrap iframe { width: 100%; height: 100%; display: block; border: 0; }
+    #yt-wrap.mini { z-index: 57; left: 14px; top: 104px; width: 200px; height: 113px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); border: 2px solid #ef4444; }
+    #yt-x { display: none; position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(0,0,0,0.75); color: #fff; font-size: 12px; cursor: pointer; z-index: 2; }
+    #yt-wrap.mini #yt-x { display: block; }
+    body.touch-active #yt-wrap.mini { top: 64px; left: 50%; transform: translateX(-50%); width: 160px; height: 90px; }
     .mu-chips { display: flex; gap: 5px; overflow-x: auto; margin-bottom: 7px; flex-shrink: 0; padding-bottom: 2px; scrollbar-width: none; }
     .mu-chips::-webkit-scrollbar { display: none; }
     .mu-chips button { flex-shrink: 0; border: 1px solid rgba(255,255,255,0.25); border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 700; color: #fff; background: rgba(15,23,42,0.5); cursor: pointer; }
@@ -1152,7 +1169,7 @@
         <div class="ctrl-item"><span>Águia Policial: Rapel BOPE / Reforço / Caso</span><span class="ctrl-key">G / V / N</span></div>
         <div class="ctrl-item"><span>Holofote Heli / Foguetes Apache / Mísseis teleguiados do F-22 (mire até TRAVADO)</span><span class="ctrl-key">L / CLIQUE DIR ou X</span></div>
         <div class="ctrl-item"><span>Pausar o jogo (menu com mapa, salvar e som)</span><span class="ctrl-key">P / ESC</span></div>
-        <div class="ctrl-item"><span>App Música: ↑↓ escolhe, Enter toca/pausa, ←→ troca, 1 Músicas / 2 Rádios (adicione MP3 do aparelho ou ouça rádios ao vivo)</span><span class="ctrl-key">O → 🎵</span></div>
+        <div class="ctrl-item"><span>App Música: ↑↓ escolhe, Enter toca/pausa, ←→ troca, 1 Músicas / 2 Rádios / 3 YouTube Music (cole um link)</span><span class="ctrl-key">O → 🎵</span></div>
         <div class="ctrl-item"><span>Base Militar: bombas do B-2, foguetes do A-10 e Black Hawk, suprimentos do C-130/Chinook</span><span class="ctrl-key">X / CLIQUE DIR</span></div>
         <div class="ctrl-item"><span>Sirene On-Off / Trocar Tom / Rádio FM</span><span class="ctrl-key">H / J / B</span></div>
         <div class="ctrl-item"><span>Zoom Minimapa / Horário / Clima / Som</span><span class="ctrl-key">Z / T / R / M</span></div>
@@ -3592,8 +3609,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.3';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • suas músicas e rádios ao vivo no celular`;
+      const GAME_VERSION = '2.4';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • YouTube Music no celular do jogo`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -9106,6 +9123,10 @@
       const musicItems = () => MUSIC_TRACKS.map((t, i) => ({ kind: 'synth', i, t, title: t.title, artist: t.artist, art: t.art, bg: t.bg, sub: `${t.artist} • ${MUSIC_STYLES[t.style].name} • ${fmtTime(musicLen(t))}`, meta: `${MUSIC_STYLES[t.style].name} • ${t.bpm} BPM` }))
         .concat(music.files.map(f => ({ kind: 'file', f, title: f.name, artist: 'Minhas músicas', art: '🎧', bg: 'linear-gradient(135deg,#0ea5e9,#6366f1)', sub: 'Do seu aparelho' + (f.dur ? ` • ${fmtTime(f.dur)}` : ''), meta: 'Arquivo do aparelho' })));
       function musicNow() {
+        if (music.src === 'yt') {
+          const inf = music.ytInfo || { title: 'YouTube Music', author: 'YouTube' };
+          return { title: inf.title, artist: inf.author, art: '▶️', bg: 'linear-gradient(135deg,#ef4444,#7f1d1d)', meta: music.ytCur && music.ytCur.list ? 'Playlist do YouTube Music' : 'YouTube Music' };
+        }
         if (music.src === 'radio' && music.radio) return { title: music.radio.name, artist: 'Rádio ao vivo', art: '📻', bg: 'linear-gradient(135deg,#ef4444,#7c3aed)', meta: `${music.radio.tags || 'rádio'} • ${music.radioState || ''}` };
         return musicItems()[music.idx] || musicItems()[0];
       }
@@ -9202,12 +9223,157 @@
         }
         return music.radioEl;
       }
+
+      // ---------- YouTube / YouTube Music (player oficial incorporado) ----------
+      Object.assign(music, { yt: null, ytReady: false, ytQueue: null, ytInfo: null, ytDraft: '', ytCur: null, ytVol: -1, ytMuted: null, ytWrap: null });
+      music.ytSaved = (() => { try { const a = JSON.parse(localStorage.getItem('metroCrimeVI_yt') || '[]'); return Array.isArray(a) ? a.filter(x => x && (x.v || x.list)).slice(0, 60) : []; } catch (e) { return []; } })();
+      const saveYt = () => { try { localStorage.setItem('metroCrimeVI_yt', JSON.stringify(music.ytSaved)); } catch (e) { /* ok */ } };
+      function ytParse(raw) {
+        const u = (raw || '').trim();
+        if (!u) return null;
+        if (/^[\w-]{11}$/.test(u)) return { v: u, list: null };
+        let url;
+        try { url = new URL(/^https?:\/\//i.test(u) ? u : 'https://' + u); } catch (e) { return null; }
+        if (!/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/i.test(url.hostname)) return null;
+        let v = url.searchParams.get('v');
+        let list = url.searchParams.get('list');
+        if (!v && /youtu\.be$/i.test(url.hostname)) v = url.pathname.slice(1).split('/')[0];
+        if (!v) { const m = url.pathname.match(/\/(shorts|embed|live|v)\/([\w-]{11})/); if (m) v = m[2]; }
+        if (v && !/^[\w-]{11}$/.test(v)) v = null;
+        if (list && !/^[\w-]+$/.test(list)) list = null;
+        if (v && list && /^RD/.test(list)) list = null; // mixes automáticos não tocam fora do YouTube
+        if (!v && !list) return null;
+        return { v, list: v ? null : list };
+      }
+      function ytApi() {
+        if (ytApi.p) return ytApi.p;
+        ytApi.p = new Promise((res, rej) => {
+          if (window.YT && window.YT.Player) { res(); return; }
+          const prev = window.onYouTubeIframeAPIReady;
+          window.onYouTubeIframeAPIReady = () => { if (typeof prev === 'function') prev(); res(); };
+          const sc = document.createElement('script');
+          sc.src = 'https://www.youtube.com/iframe_api';
+          sc.onerror = () => { ytApi.p = null; rej(new Error('sem internet')); };
+          document.head.appendChild(sc);
+        });
+        return ytApi.p;
+      }
+      function ytEnsure() {
+        if (music.yt) return Promise.resolve(music.yt);
+        if (!music.ytWrap) {
+          const w = document.createElement('div');
+          w.id = 'yt-wrap';
+          w.innerHTML = '<button id="yt-x" title="Fechar">✕</button><div id="yt-player"></div>';
+          document.body.appendChild(w);
+          w.querySelector('#yt-x').addEventListener('click', () => { musicStopAll(); music.src = null; ytLayout(); if (phone.open && phone.screen === 'music') renderPhone(); });
+          music.ytWrap = w;
+        }
+        return ytApi().then(() => new Promise(res => {
+          music.yt = new YT.Player('yt-player', {
+            width: '100%', height: '100%',
+            playerVars: { playsinline: 1, rel: 0, modestbranding: 1, autoplay: 1, origin: location.origin },
+            events: {
+              onReady: () => { music.ytReady = true; music.ytVol = -1; music.ytMuted = null; res(music.yt); },
+              onStateChange: ytState,
+              onError: ytError
+            }
+          });
+        }));
+      }
+      function ytState(ev) {
+        if (music.src !== 'yt') return;
+        const S = YT.PlayerState;
+        if (ev.data === S.PLAYING) {
+          music.playing = true;
+          const d = music.yt.getVideoData ? music.yt.getVideoData() : null;
+          if (d && d.title) {
+            music.ytInfo = { title: d.title, author: (d.author || 'YouTube').replace(/ - Topic$/, '') };
+            const cur = music.ytCur;
+            if (cur && !cur.list) { cur.title = d.title; cur.author = music.ytInfo.author; saveYt(); }
+            else if (cur && cur.list && !cur.title) { cur.title = `Playlist • ${music.ytInfo.author}`; saveYt(); }
+          }
+          if (phone.open && phone.screen === 'music') renderPhone();
+        } else if (ev.data === S.PAUSED) {
+          if (!state.paused) { music.playing = false; if (phone.open && phone.screen === 'music') renderPhone(); }
+        } else if (ev.data === S.ENDED) {
+          musicEnded();
+        }
+      }
+      function ytError(ev) {
+        if (music.src !== 'yt') return;
+        const msg = ev.data === 101 || ev.data === 150 || ev.data === 153 ? 'Esta música não permite tocar fora do YouTube. Tente outra.' : ev.data === 2 ? 'Link inválido.' : 'Não foi possível tocar este vídeo.';
+        music.playing = false;
+        showPhoneToast('▶️', 'YouTube', msg);
+        if (phone.open && phone.screen === 'music') renderPhone();
+      }
+      function ytPlay(item, announce = false) {
+        if (!item) return;
+        musicStopAll();
+        music.src = 'yt';
+        music.playing = true;
+        music.ytCur = item;
+        music.ytInfo = item.title ? { title: item.title, author: item.author || 'YouTube' } : { title: 'Carregando...', author: 'YouTube Music' };
+        ytLayout();
+        ytEnsure().then(pl => {
+          if (music.src !== 'yt' || music.ytCur !== item) return;
+          if (item.list) pl.loadPlaylist({ list: item.list, listType: 'playlist', index: 0 });
+          else pl.loadVideoById(item.v);
+          music.ytVol = -1;
+        }).catch(() => {
+          music.playing = false;
+          showPhoneToast('▶️', 'YouTube', 'Sem conexão com o YouTube agora.');
+          if (phone.open && phone.screen === 'music') renderPhone();
+        });
+        musicAnnounce(announce);
+      }
+      function ytGo(raw) {
+        const r = ytParse(raw);
+        if (!r) { showPhoneToast('▶️', 'YouTube', 'Cole um link do YouTube ou YouTube Music.'); return; }
+        let item = music.ytSaved.find(x => (x.v || null) === r.v && (x.list || null) === r.list);
+        if (!item) { item = { v: r.v, list: r.list, title: '', author: '' }; music.ytSaved.unshift(item); saveYt(); }
+        music.ytDraft = '';
+        ytPlay(item);
+        renderPhone();
+      }
+      function ytStep(dir) {
+        const pl = music.yt;
+        if (music.ytCur && music.ytCur.list && pl && pl.getPlaylist && pl.getPlaylist()) {
+          const idx = pl.getPlaylistIndex(), len = pl.getPlaylist().length;
+          if (dir > 0 && idx < len - 1) { pl.nextVideo(); return; }
+          if (dir < 0 && idx > 0) { pl.previousVideo(); return; }
+        }
+        if (dir < 0 && pl && pl.getCurrentTime && pl.getCurrentTime() > 3) { pl.seekTo(0, true); return; }
+        const L = music.ytSaved;
+        if (!L.length) return;
+        let i = L.indexOf(music.ytCur);
+        if (music.shuffle && dir > 0 && L.length > 1) { let ni; do { ni = randInt(0, L.length - 1); } while (ni === i); i = ni; }
+        else i = (i + dir + L.length) % L.length;
+        ytPlay(L[i], true);
+      }
+      function ytLayout() {
+        const w = music.ytWrap;
+        if (!w) return;
+        if (music.src !== 'yt') { if (w.style.display !== 'none') w.style.display = 'none'; return; }
+        w.style.display = 'block';
+        const slot = phone.open && phone.screen === 'music' ? document.getElementById('yt-slot') : null;
+        if (slot) {
+          const r = slot.getBoundingClientRect();
+          w.classList.remove('mini');
+          w.style.left = `${r.left}px`; w.style.top = `${r.top}px`; w.style.width = `${r.width}px`; w.style.height = `${r.height}px`;
+        } else if (!w.classList.contains('mini')) {
+          w.classList.add('mini');
+          w.style.left = w.style.top = w.style.width = w.style.height = '';
+        }
+      }
+
       function musicStopAll() {
         music.playing = false;
         music.song = null;
         if (music.amb) { try { music.amb.src.stop(); } catch (e) { /* ok */ } music.amb = null; }
         if (music.fileEl) music.fileEl.pause();
         if (music.radioEl) { music.radioEl.pause(); music.radioEl.removeAttribute('src'); try { music.radioEl.load(); } catch (e) { /* ok */ } }
+        if (music.yt && music.ytReady) { try { music.yt.stopVideo(); } catch (e) { /* ok */ } }
+        if (music.ytWrap) music.ytWrap.style.display = 'none';
       }
       function musicAnnounce(announce) {
         if (!music.timer) music.timer = setInterval(musicTick, 25);
@@ -9245,6 +9411,7 @@
         musicStopAll();
         music.src = 'radio';
         music.radio = st;
+        music.ytCur = null;
         music.radioState = 'conectando...';
         music.playing = true;
         const a = musicRadioEl();
@@ -9271,9 +9438,12 @@
           if (music.playing) musicFileEl().play().catch(() => { /* ok */ }); else musicFileEl().pause();
         } else if (music.src === 'radio') {
           if (music.playing) musicRadioPlay(music.radio, false); else { musicRadioEl().pause(); music.radioState = 'pausada'; }
+        } else if (music.src === 'yt' && music.yt && music.ytReady) {
+          if (music.playing) music.yt.playVideo(); else music.yt.pauseVideo();
         }
       }
       function musicNext() {
+        if (music.src === 'yt') { ytStep(1); return; }
         if (music.src === 'radio') {
           const l = radioList();
           if (!Array.isArray(l) || !l.length) return;
@@ -9288,6 +9458,7 @@
         musicLoad(ni);
       }
       function musicPrev() {
+        if (music.src === 'yt') { ytStep(-1); return; }
         if (music.src === 'radio') {
           const l = radioList();
           if (!Array.isArray(l) || !l.length) return;
@@ -9302,6 +9473,7 @@
       }
       function musicEnded() {
         if (music.repeat === 'one') {
+          if (music.src === 'yt') { if (music.yt) { music.yt.seekTo(0, true); music.yt.playVideo(); } return; }
           if (music.src === 'file') { music.fileEl.currentTime = 0; music.fileEl.play().catch(() => { /* ok */ }); }
           else music.step = 0;
           return;
@@ -9310,6 +9482,11 @@
       }
       function musicPos() {
         if (music.src === 'radio') return null;
+        if (music.src === 'yt') {
+          const pl = music.yt;
+          if (!pl || !music.ytReady || !pl.getDuration) return { el: 0, total: 0 };
+          return { el: pl.getCurrentTime() || 0, total: pl.getDuration() || 0 };
+        }
         if (music.src === 'file' && music.fileEl) {
           const d = music.fileEl.duration;
           return { el: music.fileEl.currentTime || 0, total: Number.isFinite(d) ? d : 0 };
@@ -9323,9 +9500,16 @@
         if (!music.playing) return;
         if (music.src === 'file' && music.fileEl) { if (on) music.fileEl.pause(); else music.fileEl.play().catch(() => { /* ok */ }); }
         if (music.src === 'radio' && music.radioEl) { if (on) music.radioEl.pause(); else musicRadioPlay(music.radio, false); }
+        if (music.src === 'yt' && music.yt && music.ytReady) { if (on) music.yt.pauseVideo(); else music.yt.playVideo(); }
       }
       function musicUi() {
         if (music.radioEl) { music.radioEl.volume = music.vol; music.radioEl.muted = sound.muted; }
+        if (music.yt && music.ytReady && music.src === 'yt') {
+          const vv = Math.round(music.vol * 100);
+          if (vv !== music.ytVol) { music.yt.setVolume(vv); music.ytVol = vv; }
+          if (sound.muted !== music.ytMuted) { if (sound.muted) music.yt.mute(); else music.yt.unMute(); music.ytMuted = sound.muted; }
+        }
+        ytLayout();
         if (!phone.open || phone.screen !== 'music') return;
         const pos = musicPos();
         const bar = document.getElementById('mu-bar');
@@ -9337,9 +9521,9 @@
         const viz = document.getElementById('mu-viz');
         if (!viz) return;
         const on = music.playing && !sound.muted;
-        if (music.src === 'radio') {
+        if (music.src === 'radio' || music.src === 'yt') {
           const now = performance.now() / 1000;
-          const live = on && music.radioState === 'ao vivo';
+          const live = on && (music.src === 'yt' || music.radioState === 'ao vivo');
           for (let k = 0; k < viz.children.length; k++) {
             const v = live ? Math.abs(Math.sin(now * (3 + k * 0.37) + k * 1.7) * Math.sin(now * 1.3 + k)) * (1 - k / 30) : 0;
             viz.children[k].style.height = `${8 + v * 88}%`;
@@ -9702,8 +9886,13 @@
           const n = musicNow();
           const pos = musicPos();
           html += back('Música');
-          html += `<div class="mu-now"><div class="mu-art ${music.playing ? 'spin' : ''}" style="background:${n.bg}">${n.art}</div><div class="mu-meta"><b>${escHtml(n.title)}</b><span>${escHtml(n.artist)}</span><small>${escHtml(n.meta || '')}</small></div></div>`;
-          html += `<div class="mu-viz" id="mu-viz">${'<i></i>'.repeat(18)}</div>`;
+          const ytTab = music.tab === 'yt';
+          if (ytTab) {
+            const inf = music.src === 'yt' ? musicNow() : null;
+            html += `<div class="yt-slot" id="yt-slot">${inf ? '' : '<div><b>▶️ YouTube Music</b><br>Cole abaixo o link de uma música, álbum ou playlist e toque ▶</div>'}</div>`;
+            html += `<div class="yt-title">${escHtml(inf ? inf.title : 'Nada tocando')}</div><div class="yt-sub">${escHtml(inf ? inf.artist : 'YouTube Music')}</div>`;
+          } else html += `<div class="mu-now"><div class="mu-art ${music.playing ? 'spin' : ''}" style="background:${n.bg}">${n.art}</div><div class="mu-meta"><b>${escHtml(n.title)}</b><span>${escHtml(n.artist)}</span><small>${escHtml(n.meta || '')}</small></div></div>`;
+          if (!ytTab) html += `<div class="mu-viz" id="mu-viz">${'<i></i>'.repeat(18)}</div>`;
           if (pos) {
             html += `<div class="mu-prog" data-act="mseek"><div class="mu-bar" id="mu-bar" style="width:${pos.total ? (pos.el / pos.total * 100).toFixed(1) : 0}%"></div></div>`;
             html += `<div class="mu-times"><span id="mu-el">${fmtTime(pos.el)}</span><span id="mu-tt">${fmtTime(pos.total)}</span></div>`;
@@ -9713,8 +9902,35 @@
           const radioSrc = music.src === 'radio';
           html += `<div class="mu-ctrl"><button data-act="mshuf" class="${music.shuffle ? 'on' : ''}" title="Aleatório" ${radioSrc ? 'style="visibility:hidden"' : ''}>🔀</button><button data-act="mprev" title="Anterior">⏮</button><button class="mu-play" data-act="mplay" title="Tocar/Pausar">${music.playing ? '⏸' : '▶'}</button><button data-act="mnext" title="Próxima">⏭</button><button data-act="mrep" class="${music.repeat === 'one' ? 'on' : ''}" title="Repetir" ${radioSrc ? 'style="visibility:hidden"' : ''}>${music.repeat === 'one' ? '🔂' : '🔁'}</button></div>`;
           html += `<div class="mu-vol"><button data-act="mvol" data-val="-1">🔉</button><div class="mu-volbar"><div style="width:${Math.round(music.vol * 100)}%"></div></div><button data-act="mvol" data-val="1">🔊</button></div>`;
-          html += `<div class="mu-tabs"><button data-act="mtab" data-val="songs" class="${music.tab === 'songs' ? 'on' : ''}">🎵 Músicas</button><button data-act="mtab" data-val="radio" class="${music.tab === 'radio' ? 'on' : ''}">📻 Rádios</button></div>`;
-          if (music.tab === 'radio') {
+          html += `<div class="mu-tabs"><button data-act="mtab" data-val="songs" class="${music.tab === 'songs' ? 'on' : ''}">🎵 Músicas</button><button data-act="mtab" data-val="radio" class="${music.tab === 'radio' ? 'on' : ''}">📻 Rádios</button><button data-act="mtab" data-val="yt" class="yt ${ytTab ? 'on' : ''}">▶️ YouTube</button></div>`;
+          if (ytTab) {
+            html += `<div class="yt-row"><input class="yt-in" id="yt-in" type="url" inputmode="url" autocomplete="off" placeholder="Cole o link do YouTube Music" value="${escHtml(music.ytDraft)}"><button data-act="ytgo" title="Tocar">▶</button><button class="alt" data-act="ytpaste" title="Colar">📋</button></div>`;
+            html += '<a class="yt-open" href="https://music.youtube.com" target="_blank" rel="noopener">Abrir o YouTube Music para copiar um link ↗</a>';
+            html += '<div class="ph-list mu-list">';
+            if (!music.ytSaved.length) html += '<div class="ph-item info"><span class="ic">💡</span><div><b>Como usar</b><small>No YouTube Music: Compartilhar → Copiar link</small></div></div>';
+            music.ytSaved.forEach((it, i) => {
+              const cur = music.src === 'yt' && music.ytCur === it;
+              html += `<div class="ph-item ${cur ? 'mu-cur sel' : ''}" data-act="ytitem" data-val="${i}"><span class="ic">${cur && music.playing ? '🔊' : it.list ? '💿' : '▶️'}</span><div><b>${escHtml(it.title || (it.list ? 'Playlist / álbum' : 'Música do YouTube'))}</b><small>${escHtml(it.author || (it.list ? 'Playlist' : 'YouTube Music'))}</small></div><button class="mu-del" data-act="ytdel" data-val="${i}" title="Remover">🗑</button></div>`;
+            });
+            html += '</div>';
+            const ytFocus = document.activeElement && document.activeElement.id === 'yt-in';
+            setTimeout(() => {
+              const inp = document.getElementById('yt-in');
+              if (!inp) return;
+              if (ytFocus) inp.focus();
+              if (!inp.dataset.bound) {
+                inp.dataset.bound = '1';
+                inp.addEventListener('input', () => { music.ytDraft = inp.value; });
+                inp.addEventListener('keyup', e => e.stopPropagation());
+                inp.addEventListener('keydown', e => {
+                  e.stopPropagation();
+                  if (e.key === 'Enter') { e.preventDefault(); ytGo(inp.value); }
+                  if (e.key === 'Escape') inp.blur();
+                });
+              }
+              ytLayout();
+            }, 0);
+          } else if (music.tab === 'radio') {
             html += '<div class="mu-chips">' + RADIO_CATS.map(c => `<button data-act="mcat" data-val="${c.id}" class="${c.id === music.radioCat ? 'on' : ''}">${c.name}</button>`).join('') + '</div>';
             html += '<div class="ph-list mu-list">';
             const l = radioList();
@@ -9814,6 +10030,7 @@
         }
         if (phone.screen === 'music') {
           const radioTab = music.tab === 'radio';
+          if (music.tab === 'yt' && (up || down)) return true;
           const l = radioTab ? radioList() : musicItems();
           const n = Array.isArray(l) ? l.length : 0;
           if ((up || down) && n) {
@@ -9825,7 +10042,8 @@
           }
           if (left) { musicPrev(); renderPhone(); return true; }
           if (right) { musicNext(); renderPhone(); return true; }
-          if (digit === '1' || digit === '2') { music.tab = digit === '1' ? 'songs' : 'radio'; if (music.tab === 'radio') radioFetch(music.radioCat); renderPhone(); return true; }
+          if (digit === '1' || digit === '2' || digit === '3') { music.tab = digit === '1' ? 'songs' : digit === '2' ? 'radio' : 'yt'; if (music.tab === 'radio') radioFetch(music.radioCat); renderPhone(); return true; }
+          if (music.tab === 'yt' && enter) { musicToggle(); renderPhone(); return true; }
           if (enter) {
             if (radioTab) {
               if (n) { const r = l[clamp(music.rsel, 0, n - 1)]; if (music.src === 'radio' && music.radio === r) musicToggle(); else musicRadioPlay(r, false); }
@@ -9870,7 +10088,21 @@
         else if (act === 'mshuf') { music.shuffle = !music.shuffle; saveMusicPrefs(); renderPhone(); }
         else if (act === 'mrep') { music.repeat = music.repeat === 'one' ? 'all' : 'one'; saveMusicPrefs(); renderPhone(); }
         else if (act === 'mvol') { music.vol = clamp(Math.round((music.vol + Number(val) * 0.1) * 10) / 10, 0, 1); saveMusicPrefs(); renderPhone(); }
-        else if (act === 'mtab') { music.tab = val === 'radio' ? 'radio' : 'songs'; if (music.tab === 'radio') radioFetch(music.radioCat); renderPhone(); }
+        else if (act === 'ytgo') { const inp = document.getElementById('yt-in'); ytGo(inp ? inp.value : music.ytDraft); }
+        else if (act === 'ytpaste') {
+          const inp = document.getElementById('yt-in');
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            navigator.clipboard.readText().then(txt => { music.ytDraft = (txt || '').trim(); if (ytParse(music.ytDraft)) ytGo(music.ytDraft); else { renderPhone(); showPhoneToast('▶️', 'YouTube', 'A área de transferência não tem um link do YouTube.'); } })
+              .catch(() => { if (inp) inp.focus(); showPhoneToast('▶️', 'YouTube', 'Segure no campo e escolha Colar.'); });
+          } else if (inp) inp.focus();
+        }
+        else if (act === 'ytitem') { const it = music.ytSaved[Number(val)]; if (it) { if (music.src === 'yt' && music.ytCur === it) musicToggle(); else ytPlay(it); renderPhone(); } }
+        else if (act === 'ytdel') {
+          e.stopPropagation();
+          const it = music.ytSaved[Number(val)];
+          if (it) { if (music.src === 'yt' && music.ytCur === it) { musicStopAll(); music.src = null; } music.ytSaved.splice(Number(val), 1); saveYt(); renderPhone(); }
+        }
+        else if (act === 'mtab') { music.tab = val === 'radio' ? 'radio' : val === 'yt' ? 'yt' : 'songs'; if (music.tab === 'radio') radioFetch(music.radioCat); renderPhone(); }
         else if (act === 'mcat') { music.radioCat = val; music.rsel = 0; radioFetch(val); renderPhone(); }
         else if (act === 'mretry') { delete music.radioLists[music.radioCat]; radioFetch(music.radioCat); renderPhone(); }
         else if (act === 'mradio') {
@@ -9891,6 +10123,7 @@
           const f = clamp((e.clientX - r.left) / Math.max(1, r.width), 0, 0.999);
           if (music.src === 'synth' && music.song) music.step = Math.floor(f * music.song.bars * 16);
           else if (music.src === 'file' && music.fileEl && Number.isFinite(music.fileEl.duration)) music.fileEl.currentTime = f * music.fileEl.duration;
+          else if (music.src === 'yt' && music.yt && music.ytReady && music.yt.getDuration()) music.yt.seekTo(f * music.yt.getDuration(), true);
           musicUi();
         }
       });
@@ -10028,7 +10261,7 @@
           const elRadio = document.getElementById('radio-badge');
           if (elRadio) {
             elRadio.style.display = 'block';
-            elRadio.textContent = music.playing ? `${music.src === 'radio' ? '📻' : '🎵'} ${musicNow().title} — ${musicNow().artist}` : `RÁDIO: ${RADIO_STATIONS[state.radioIdx].name} [B]`;
+            elRadio.textContent = music.playing ? `${music.src === 'radio' ? '📻' : music.src === 'yt' ? '▶️' : '🎵'} ${musicNow().title} — ${musicNow().artist}` : `RÁDIO: ${RADIO_STATIONS[state.radioIdx].name} [B]`;
           }
 
           const showNitro = !isAir && v.type !== 'tank';
