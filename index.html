@@ -1545,7 +1545,7 @@
             set(A.tail.frequency, 70 + r * 50, 0.2);
             set(A.tailG.gain, (chinook ? 0.02 : 0.05) * r, 0.2);
             set(A.windG.gain, 0.05 * r + thr * 0.07, 0.2);
-            set(A.heli.gain, vol * (0.1 + 0.42 * r), 0.12);
+            set(A.heli.gain, vol * (0.07 + 0.3 * r), 0.12);
           } else {
             set(A.heli.gain, 0, 0.1);
             const p = 0.22 + 0.78 * thr;
@@ -1576,7 +1576,7 @@
               const ab = boost && (fighter || type === 'plane_a10');
               set(A.abG.gain, ab ? 0.2 + Math.random() * 0.14 : 0, ab ? 0.03 : 0.2);
             }
-            set(A.plane.gain, vol * 0.95, 0.12);
+            set(A.plane.gain, vol * 0.42, 0.12);
           }
         }
 
@@ -4529,8 +4529,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.7';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • lojas de carros populares e esportivos`;
+      const GAME_VERSION = '2.7.1';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • lojas de carros e sons de aeronaves ajustados`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
