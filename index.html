@@ -1175,6 +1175,7 @@
         <div class="ctrl-item"><span>Táxi: dentro de um táxi, trabalhe como taxista (Plantão)</span><span class="ctrl-key">N</span></div>
         <div class="ctrl-item"><span>Chamar táxi: celular → Contatos → Táxi Metro (555-0106)</span><span class="ctrl-key">O</span></div>
         <div class="ctrl-item"><span>Casa: na porta, compre ou descanse e salve</span><span class="ctrl-key">E</span></div>
+        <div class="ctrl-item"><span>Garagem: pare o carro numa vaga livre da sua casa para guardar</span><span class="ctrl-key">🅿️</span></div>
         <div class="ctrl-item"><span>App Música: ↑↓ escolhe, Enter toca/pausa, ←→ troca, 1 Músicas / 2 Rádios / 3 YouTube Music (cole um link)</span><span class="ctrl-key">O → 🎵</span></div>
         <div class="ctrl-item"><span>Base Militar: bombas do B-2, foguetes do A-10 e Black Hawk, suprimentos do C-130/Chinook</span><span class="ctrl-key">X / CLIQUE DIR</span></div>
         <div class="ctrl-item"><span>Sirene On-Off / Trocar Tom / Rádio FM</span><span class="ctrl-key">H / J / B</span></div>
@@ -1237,13 +1238,15 @@
       ];
 
       const VEHICLE_TYPES = {
-        supercar: { name: 'SUPERCARRO VICE GT', w: 56, h: 26, maxSpeed: 560, accel: 480, reverse: 210, turn: 3.1, hp: 140, mass: 1.2, eng: 'sport', colors: ['#ef4444', '#facc15', '#38bdf8', '#a855f7', '#f8fafc'] },
+        supercar: { name: 'SUPERCARRO VICE GT', w: 56, h: 26, maxSpeed: 595, accel: 515, reverse: 210, turn: 3.15, hp: 145, mass: 1.2, eng: 'sport', colors: ['#ef4444', '#facc15', '#38bdf8', '#a855f7', '#f8fafc'] },
+        hypercar: { name: 'HIPERCARRO ZENITH R', w: 58, h: 26, maxSpeed: 650, accel: 565, reverse: 220, turn: 3.2, hp: 150, mass: 1.15, eng: 'sport', colors: ['#f8fafc', '#facc15', '#22d3ee', '#84cc16', '#f97316'] },
+        gt: { name: 'GT3 RS DE PISTA', w: 57, h: 26, maxSpeed: 610, accel: 530, reverse: 210, turn: 3.35, hp: 155, mass: 1.1, eng: 'sport', colors: ['#16a34a', '#f8fafc', '#2563eb', '#dc2626'] },
         formula: { name: 'FÓRMULA GP-1', w: 66, h: 30, maxSpeed: 690, accel: 640, reverse: 190, turn: 3.4, hp: 160, mass: 0.95, eng: 'sport', colors: ['#dc2626', '#0284c7', '#facc15', '#10b981', '#f97316', '#e2e8f0'] },
         limo: { name: 'LIMUSINE PRESIDENCIAL', w: 92, h: 27, maxSpeed: 345, accel: 265, reverse: 150, turn: 2.0, hp: 230, mass: 2.3, eng: 'std', colors: ['#f8fafc', '#0f172a'] },
         monster: { name: 'MONSTER TRUCK 4X4', w: 66, h: 36, maxSpeed: 410, accel: 365, reverse: 185, turn: 2.65, hp: 310, mass: 2.6, eng: 'truck', colors: ['#ef4444', '#2563eb', '#16a34a', '#f97316'] },
         icecream: { name: 'FURGÃO DE SORVETE', w: 64, h: 30, maxSpeed: 315, accel: 255, reverse: 145, turn: 2.35, hp: 195, mass: 1.85, eng: 'truck', colors: ['#fbcfe8', '#bae6fd'] },
-        muscle: { name: 'MUSCLE V8', w: 58, h: 27, maxSpeed: 468, accel: 420, reverse: 190, turn: 2.8, hp: 165, mass: 1.4, eng: 'muscle', colors: ['#f97316', '#1e293b', '#dc2626', '#2563eb'] },
-        coupe: { name: 'CUPÊ ESPORTIVO', w: 54, h: 25, maxSpeed: 455, accel: 390, reverse: 190, turn: 3.0, hp: 135, mass: 1.15, eng: 'sport', colors: ['#06b6d4', '#ec4899', '#eab308', '#e2e8f0'] },
+        muscle: { name: 'MUSCLE V8', w: 58, h: 27, maxSpeed: 505, accel: 475, reverse: 190, turn: 2.8, hp: 165, mass: 1.4, eng: 'muscle', colors: ['#f97316', '#1e293b', '#dc2626', '#2563eb'] },
+        coupe: { name: 'CUPÊ ESPORTIVO', w: 54, h: 25, maxSpeed: 500, accel: 435, reverse: 190, turn: 3.0, hp: 135, mass: 1.15, eng: 'sport', colors: ['#06b6d4', '#ec4899', '#eab308', '#e2e8f0'] },
         sedan: { name: 'SEDAN EXECUTIVO', w: 56, h: 26, maxSpeed: 375, accel: 310, reverse: 170, turn: 2.7, hp: 145, mass: 1.3, eng: 'std', colors: ['#cbd5e1', '#475569', '#1e3a8a', '#0f172a', '#7f1d1d'] },
         hatch: { name: 'HATCH COMPACTO', w: 48, h: 24, maxSpeed: 350, accel: 300, reverse: 165, turn: 3.1, hp: 120, mass: 1.0, eng: 'std', colors: ['#22c55e', '#38bdf8', '#f43f5e', '#facc15', '#f8fafc'] },
         suv: { name: 'SUV 4X4', w: 60, h: 29, maxSpeed: 392, accel: 320, reverse: 175, turn: 2.5, hp: 195, mass: 1.7, eng: 'truck', colors: ['#0f172a', '#334155', '#e2e8f0', '#14532d'] },
@@ -1274,6 +1277,7 @@
         plane_c130: { name: 'CARGUEIRO C-130 HÉRCULES', w: 122, h: 152, hitR: 46, maxSpeed: 520, accel: 240, reverse: 80, turn: 1.5, hp: 900, mass: 6.0, eng: 'plane', aircraft: 'plane', takeoffSpeed: 230, armed: 'cargo', colors: ['#56613f'] }
       };
 
+      const SPORT_CARS = new Set(['supercar', 'hypercar', 'gt', 'coupe', 'muscle']);
       const JOBS = {
         police: { name: 'POLÍCIA MILITAR', short: 'POLÍCIA', color: '#38bdf8' },
         fire: { name: 'CORPO DE BOMBEIROS', short: 'BOMBEIROS', color: '#f97316' },
@@ -1357,7 +1361,7 @@
           this.engineOsc = this.ctx.createOscillator();
           this.engineOsc.type = 'sawtooth';
           this.engineOsc.frequency.value = 55;
-          const engFilter = this.ctx.createBiquadFilter();
+          const engFilter = this.engFilter = this.ctx.createBiquadFilter();
           engFilter.type = 'lowpass';
           engFilter.frequency.value = 210;
           this.engineGain = this.ctx.createGain();
@@ -1443,6 +1447,23 @@
             if (this.radioGain) this.radioGain.gain.value = 0;
           }
           return this.muted;
+        }
+
+        playBackfire() {
+          if (!this.ctx || this.muted || !this.noiseBuf) return;
+          const c = this.ctx, t0 = c.currentTime;
+          const pops = Math.random() < 0.6 ? 2 : 1;
+          for (let k = 0; k < pops; k++) {
+            const t = t0 + k * (0.06 + Math.random() * 0.05);
+            const src = c.createBufferSource(); src.buffer = this.noiseBuf;
+            const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600 + Math.random() * 500;
+            const g = c.createGain();
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(0.32, t + 0.004);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+            src.connect(f).connect(g).connect(c.destination);
+            src.start(t, Math.random() * 1.5); src.stop(t + 0.14);
+          }
         }
 
         initAir() {
@@ -1567,8 +1588,20 @@
             this.rotorGain.gain.setTargetAtTime(0, now, 0.08);
             const base = vehClass === 'moto' ? 78 : vehClass === 'plane' ? 95 : vehClass === 'heavy' ? 42 : 52;
             const span = vehClass === 'moto' ? 145 : vehClass === 'plane' ? 170 : 105;
-            this.engineOsc.frequency.setTargetAtTime(base + speedRatio * span, now, 0.06);
-            this.engineGain.gain.setTargetAtTime(vehClass === 'plane' ? 0 : 0.045 + speedRatio * 0.045, now, 0.06);
+            if (vehClass === 'sport' || vehClass === 'muscle') {
+              // Câmbio de 6 marchas: a rotação sobe e cai a cada troca
+              const muscle = vehClass === 'muscle';
+              const gp = clamp(speedRatio, 0, 1.4) * 6;
+              const gear = Math.min(5, Math.floor(gp));
+              const within = Math.min(1.25, gp - gear);
+              this.engineOsc.frequency.setTargetAtTime((muscle ? 44 : 66) + within * (muscle ? 72 : 118) + gear * (muscle ? 6 : 11), now, 0.035);
+              this.engFilter.frequency.setTargetAtTime((muscle ? 300 : 480) + speedRatio * (muscle ? 650 : 1500), now, 0.08);
+              this.engineGain.gain.setTargetAtTime((muscle ? 0.07 : 0.058) + speedRatio * 0.04, now, 0.06);
+            } else {
+              this.engFilter.frequency.setTargetAtTime(210, now, 0.1);
+              this.engineOsc.frequency.setTargetAtTime(base + speedRatio * span, now, 0.06);
+              this.engineGain.gain.setTargetAtTime(vehClass === 'plane' ? 0 : 0.045 + speedRatio * 0.045, now, 0.06);
+            }
           } else {
             this.engineGain.gain.setTargetAtTime(0, now, 0.08);
             this.rotorGain.gain.setTargetAtTime(0, now, 0.08);
@@ -1938,6 +1971,7 @@
         job: null,
         jobXp: { police: 0, fire: 0, ems: 0, taxi: 0 },
         houses: [],
+        garages: {},
         activeEmergencies: [],
         saveTimer: 0,
         spawnTimer: 0,
@@ -2341,7 +2375,8 @@
             stats: state.stats,
             cases: state.policeCasesDone,
             jobXp: state.jobXp,
-            houses: state.houses
+            houses: state.houses,
+            garages: state.garages
           }));
         } catch (e) { /* armazenamento indisponível */ }
       }
@@ -2367,6 +2402,13 @@
           }
           player.ownedWeapons[0] = true;
           if (Array.isArray(d.houses)) state.houses = d.houses.filter(id => HOUSES.some(h => h.id === id));
+          if (d.garages && typeof d.garages === 'object') {
+            Object.keys(d.garages).forEach(id => {
+              const hh = HOUSES.find(h => h.id === id);
+              if (!hh || !Array.isArray(d.garages[id])) return;
+              state.garages[id] = d.garages[id].slice(0, hh.tier).map(c => (c && VEHICLE_TYPES[c.type] ? { type: c.type, color: typeof c.color === 'string' ? c.color : null } : null));
+            });
+          }
           return true;
         } catch (e) {
           return false;
@@ -2541,15 +2583,15 @@
 
       // ==================== CASAS (IMÓVEIS) ====================
       const HOUSES = [
-        { id: 'centro', gx: 7, gy: 6, name: 'Apartamento Centro', price: 0, tier: 1, car: 'hatch' },
-        { id: 'vila', gx: 5, gy: 11, name: 'Casa da Vila', price: 15000, tier: 1, car: 'sedan' },
-        { id: 'porto', gx: 13, gy: 12, name: 'Casa do Porto', price: 28000, tier: 2, car: 'pickup' },
-        { id: 'jardins', gx: 10, gy: 7, name: 'Sobrado Jardins', price: 35000, tier: 2, car: 'suv' },
-        { id: 'oeste', gx: 2, gy: 9, name: 'Chácara Oeste', price: 45000, tier: 2, car: 'muscle' },
-        { id: 'loft', gx: 17, gy: 5, name: 'Loft Leste', price: 60000, tier: 3, car: 'coupe' },
-        { id: 'cobertura', gx: 14, gy: 16, name: 'Cobertura Sul', price: 80000, tier: 3, car: 'supercar' },
-        { id: 'praia', gx: 18, gy: 12, name: 'Casa de Praia', price: 120000, tier: 4, car: 'supercar' },
-        { id: 'mansao', gx: 9, gy: 13, name: 'Mansão Alto Padrão', price: 250000, tier: 4, car: 'limo' }
+        { id: 'centro', gx: 7, gy: 6, name: 'Apartamento Centro', price: 0, tier: 1, cars: ['hatch'] },
+        { id: 'vila', gx: 5, gy: 11, name: 'Casa da Vila', price: 15000, tier: 1, cars: ['sedan'] },
+        { id: 'porto', gx: 13, gy: 12, name: 'Casa do Porto', price: 28000, tier: 2, cars: ['pickup', 'moto'] },
+        { id: 'jardins', gx: 10, gy: 7, name: 'Sobrado Jardins', price: 35000, tier: 2, cars: ['suv', 'coupe'] },
+        { id: 'oeste', gx: 2, gy: 9, name: 'Chácara Oeste', price: 45000, tier: 2, cars: ['muscle', 'pickup'] },
+        { id: 'loft', gx: 17, gy: 5, name: 'Loft Leste', price: 60000, tier: 3, cars: ['coupe', 'supercar', 'moto'] },
+        { id: 'cobertura', gx: 14, gy: 16, name: 'Cobertura Sul', price: 80000, tier: 3, cars: ['gt', 'supercar', 'moto'] },
+        { id: 'praia', gx: 18, gy: 12, name: 'Casa de Praia', price: 120000, tier: 4, cars: ['hypercar', 'supercar', 'coupe', 'moto'] },
+        { id: 'mansao', gx: 9, gy: 13, name: 'Mansão Alto Padrão', price: 250000, tier: 4, cars: ['limo', 'hypercar', 'gt', 'supercar'] }
       ];
       const TAXI_STAND = { x: 5120, y: 4218, spots: [{ x: 5030, y: 4218 }, { x: 5120, y: 4218 }, { x: 5210, y: 4218 }] };
       const ownsHouse = id => state.houses.includes(id);
@@ -2560,15 +2602,40 @@
           { c: '#f1f5f9', r: '#475569', t: '#cbd5e1', arch: 'modern' },
           { c: '#cbd5e1', r: '#1e293b', t: '#38bdf8', arch: 'modern' },
           { c: '#fafaf9', r: '#b45309', t: '#facc15', arch: 'modern' }][h.tier];
-        const w = h.tier >= 3 ? 290 : 250, hh = h.tier >= 3 ? 220 : 190;
-        city.buildings.push({ x: bx + 50, y: by + 50, w, h: hh, h25d: h.tier === 3 ? 0.36 : 0.13 + h.tier * 0.03, color: pal.c, roof: pal.r, trim: pal.t, arch: pal.arch, label: h.name.toUpperCase(), labelColor: '#fde68a', house: h.id });
+        const w = h.tier >= 3 ? 210 : 190, hh = h.tier >= 3 ? 210 : 180;
+        city.buildings.push({ x: bx + 40, y: by + 40, w, h: hh, h25d: h.tier === 3 ? 0.36 : 0.13 + h.tier * 0.03, color: pal.c, roof: pal.r, trim: pal.t, arch: pal.arch, label: h.name.toUpperCase(), labelColor: '#fde68a', house: h.id });
+        // garagem com um portão por vaga
+        const gx0 = bx + 262, gy0 = by + 40, gw = 164, gh = 96;
+        city.buildings.push({ x: gx0, y: gy0, w: gw, h: gh, h25d: 0.17, color: tint(pal.c, 0.92), roof: tint(pal.r, 0.85), trim: pal.t, arch: 'concrete', label: 'GARAGEM', labelColor: '#e2e8f0', house: h.id, garage: true });
         h.bx = bx; h.by = by;
-        h.bodyBottom = by + 50 + hh;
-        h.door = { x: bx + 250, y: by + BLOCK_SIZE - 28 };
-        h.carSpot = { x: bx + 385, y: by + 355 };
-        h.pool = h.tier >= 4 ? { x: bx + 40, y: by + 300, w: 150, h: 80 } : null;
-        [[bx + 400, by + 60, 20], [bx + 400, by + 165, 18]].forEach(([tx, ty, r]) => city.trees.push({ x: tx, y: ty, r, palm: h.id === 'praia' }));
-        if (!h.pool) city.trees.push({ x: bx + 90, y: by + 340, r: 22, palm: false });
+        h.bodyBottom = by + 40 + hh;
+        h.garageRect = { x: gx0, y: gy0, w: gw, h: gh };
+        h.door = { x: bx + 215, y: by + BLOCK_SIZE - 28 };
+        const n = h.tier;
+        h.slots = [];
+        for (let k = 0; k < n; k++) h.slots.push({ x: gx0 + gw / n * (k + 0.5), y: gy0 + gh + 52 });
+        h.slotCars = new Array(n).fill(null);
+        h.doorAnim = new Array(n).fill(0);
+        h.carSpot = h.slots[0];
+        h.pool = h.tier >= 4 ? { x: bx + 34, y: by + 296, w: 150, h: 80 } : null;
+        if (!h.pool) {
+          city.trees.push({ x: bx + 70, y: by + 300, r: 20, palm: false });
+          city.trees.push({ x: bx + 140, y: by + 372, r: 17, palm: false });
+        } else {
+          city.trees.push({ x: bx + 205, y: by + 290, r: 14, palm: h.id === 'praia' });
+        }
+      }
+
+      function ensureGarage(h) {
+        let G = state.garages[h.id];
+        if (!Array.isArray(G) || G.length !== h.tier) {
+          const old = Array.isArray(G) ? G : null;
+          G = new Array(h.tier).fill(null);
+          if (old) old.slice(0, h.tier).forEach((c, k) => { G[k] = c; });
+          else h.cars.slice(0, h.tier).forEach((t, k) => { G[k] = { type: t, color: null }; });
+          state.garages[h.id] = G;
+        }
+        return G;
       }
 
       function drawHouseLot(b, ins) {
@@ -2579,8 +2646,22 @@
         ctx.strokeStyle = '#14532d'; ctx.lineWidth = 7;
         roundBox(ctx, b.x + ins + 5, b.y + ins + 5, b.w - ins * 2 - 10, b.h - ins * 2 - 10, 8);
         ctx.stroke();
+        // pátio da garagem até a rua
+        const gr = h.garageRect;
         ctx.fillStyle = textures.concrete;
-        ctx.fillRect(h.carSpot.x - 36, h.carSpot.y - 60, 72, b.y + b.h - (h.carSpot.y - 60));
+        ctx.fillRect(gr.x - 4, gr.y + gr.h, gr.w + 8, b.y + b.h - (gr.y + gr.h));
+        // vagas pintadas
+        const n = h.slots.length, sw = gr.w / n;
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.8)'; ctx.lineWidth = 2.5;
+        for (let k = 0; k <= n; k++) {
+          const lx = gr.x + sw * k;
+          ctx.beginPath(); ctx.moveTo(lx, gr.y + gr.h + 8); ctx.lineTo(lx, gr.y + gr.h + 92); ctx.stroke();
+        }
+        ctx.font = '800 11px sans-serif'; ctx.textAlign = 'center';
+        h.slots.forEach((sp, k) => {
+          ctx.fillStyle = 'rgba(248, 250, 252, 0.55)';
+          ctx.fillText(`P${k + 1}`, sp.x, gr.y + gr.h + 104);
+        });
         ctx.fillStyle = '#d6b77f';
         ctx.fillRect(h.door.x - 16, h.bodyBottom - 4, 32, b.y + b.h - h.bodyBottom + 4);
         if (h.pool) {
@@ -2603,7 +2684,7 @@
         ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(owned ? '🏠' : '🏷️', h.door.x, h.door.y + 1);
         if (!owned) {
-          const sx = h.door.x - 150, sy = h.door.y - 40;
+          const sx = h.door.x - 160, sy = h.door.y - 40;
           ctx.fillStyle = '#78350f'; ctx.fillRect(sx + 44, sy + 30, 6, 26);
           ctx.fillStyle = '#fff'; roundBox(ctx, sx, sy, 96, 36, 5); ctx.fill();
           ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 3; ctx.stroke();
@@ -2611,6 +2692,42 @@
           ctx.fillStyle = '#0f172a'; ctx.font = '800 11px sans-serif'; ctx.fillText(`$${h.price.toLocaleString('pt-BR')}`, sx + 48, sy + 26);
         }
         ctx.textBaseline = 'alphabetic';
+      }
+
+      // Portões basculantes na parede frontal da garagem (abrem quando você chega de carro)
+      function drawGarageDoors(b, ox, oy) {
+        const h = HOUSES.find(x => x.id === b.house);
+        if (!h || !h.slots) return;
+        const n = h.slots.length, sw = b.w / n, base = b.y + b.h, f = 0.8;
+        const P = (x, ff) => [x + ox * ff, base + oy * ff];
+        const quad = (x0, x1, f0, f1) => {
+          const a = P(x0, f0), bb = P(x1, f0), c = P(x1, f1), d = P(x0, f1);
+          ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(bb[0], bb[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); ctx.fill();
+        };
+        if (oy < 0) {
+          // câmera ao sul: parede frontal fica entre o chão e o telhado
+          ctx.fillStyle = b.color; quad(b.x, b.x + b.w, 0, 1);
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.18)'; quad(b.x, b.x + b.w, 0, 1);
+        }
+        for (let k = 0; k < n; k++) {
+          const x0 = b.x + sw * k + 6, x1 = b.x + sw * (k + 1) - 6;
+          const near = player.vehicle && !player.vehicle.aircraft && dist(player.x, player.y, h.slots[k].x, h.slots[k].y) < 190;
+          h.doorAnim[k] = lerp(h.doorAnim[k] || 0, near ? 1 : 0, 0.12);
+          const a = h.doorAnim[k];
+          ctx.fillStyle = '#0b1120';
+          quad(x0, x1, 0, f);
+          if (a < 0.97) {
+            ctx.fillStyle = '#cbd5e1';
+            quad(x0, x1, a * f, f);
+            ctx.fillStyle = 'rgba(71, 85, 105, 0.55)';
+            for (let s2 = 1; s2 < 5; s2++) {
+              const ff = a * f + (f - a * f) * (s2 / 5);
+              quad(x0, x1, ff - 0.012, ff + 0.012);
+            }
+          }
+          ctx.fillStyle = '#facc15';
+          quad(x0 - 2, x0, 0, f); quad(x1, x1 + 2, 0, f);
+        }
       }
 
       function drawTaxiStand() {
@@ -2658,7 +2775,8 @@
         state.cam.shake = Math.max(state.cam.shake, 4);
         spawnParticles(h.door.x, h.door.y, 30, '#facc15', 60, 240, 2, 5, 0.4, 1);
         showBanner(`🏠 PARABÉNS! VOCÊ COMPROU: ${h.name.toUpperCase()}`, '#facc15', 3.2);
-        phoneMsg('Imobiliária Metro', '🏠', `${h.name} agora é sua! Entre pela porta para descansar e salvar. Seu carro (${VEHICLE_TYPES[h.car].name}) fica na garagem.`);
+        { const G = ensureGarage(h); G.forEach((c, k) => { if (c && !h.slotCars[k] && VEHICLE_TYPES[c.type]) garageCarFor(h, k, G); }); }
+        phoneMsg('Imobiliária Metro', '🏠', `${h.name} agora é sua! Na porta você descansa e salva. A garagem tem ${h.tier} vaga(s) e já vem com: ${h.cars.slice(0, h.tier).map(t => VEHICLE_TYPES[t].name).join(', ')}. Pare qualquer carro numa vaga livre para guardá-lo.`);
       }
 
       function grantStarterHouse() {
@@ -2668,16 +2786,51 @@
         }
       }
 
+      function garageCarFor(h, k, G) {
+        const sp = h.slots[k];
+        const v = createVehicle(G[k].type, sp.x, sp.y, Math.PI / 2, null, G[k].color || null);
+        v.garageHome = h.id; v.garageSlot = k;
+        vehicles.push(v);
+        h.slotCars[k] = v;
+        if (!G[k].color) G[k].color = v.color;
+      }
       function updateHomesAndStands() {
-        const free = (x, y) => !vehicles.some(v => !v.destroyed && dist(v.x, v.y, x, y) < 70);
+        const free = (x, y, r = 70) => !vehicles.some(v => !v.destroyed && dist(v.x, v.y, x, y) < r);
+        let changed = false;
         HOUSES.forEach(h => {
-          if (!h.carSpot || !ownsHouse(h.id)) return;
-          const d = dist(player.x, player.y, h.carSpot.x, h.carSpot.y);
-          if (d > 1600 || d < 700 || !free(h.carSpot.x, h.carSpot.y)) return;
-          const v = createVehicle(h.car, h.carSpot.x, h.carSpot.y, Math.PI / 2, null);
-          v.homeCar = h.id;
-          vehicles.push(v);
+          if (!h.slots || !ownsHouse(h.id)) return;
+          const G = ensureGarage(h);
+          const dP = dist(player.x, player.y, h.slots[0].x, h.slots[0].y);
+          h.slots.forEach((sp, k) => {
+            let car = h.slotCars[k];
+            if (car && (car.destroyed || !vehicles.includes(car))) {
+              if (car.destroyed && G[k]) { G[k] = null; changed = true; }
+              h.slotCars[k] = null; car = null;
+            }
+            if (car) {
+              const d = dist(car.x, car.y, sp.x, sp.y);
+              if (d > 140 || (d > 36 && car.driver !== 'player' && Math.abs(car.speed) < 25)) {
+                // o carro saiu da vaga: a vaga fica livre
+                car.garageHome = null; h.slotCars[k] = null; G[k] = null; car = null; changed = true;
+              }
+            }
+            if (!car) {
+              const pv = vehicles.find(v => !v.destroyed && !v.aircraft && !v.scripted && v.playerOwned && !v.garageHome && dist(v.x, v.y, sp.x, sp.y) < 36 && Math.abs(v.speed) < 25 && (v.driver === null || v.driver === 'player'));
+              if (pv) {
+                G[k] = { type: pv.type, color: pv.color };
+                pv.garageHome = h.id; pv.garageSlot = k;
+                h.slotCars[k] = pv;
+                pv.hp = pv.maxHp; pv.burning = false;
+                changed = true;
+                sound.playSuccess();
+                showBanner(`🅿️ ${pv.name} GUARDADO NA GARAGEM — VAGA P${k + 1} (REPARADO)`, '#4ade80', 2.8);
+              } else if (G[k] && dP > 700 && dP < 1700 && free(sp.x, sp.y, 40)) {
+                garageCarFor(h, k, G);
+              }
+            }
+          });
         });
+        if (changed) saveGame();
         TAXI_STAND.spots.forEach(sp => {
           const d = dist(player.x, player.y, sp.x, sp.y);
           if (d > 1700 || d < 750 || !free(sp.x, sp.y)) return;
@@ -2685,8 +2838,22 @@
         });
       }
       function spawnHomeAndStandVehicles() {
-        HOUSES.forEach(h => { if (h.carSpot && ownsHouse(h.id)) { const v = createVehicle(h.car, h.carSpot.x, h.carSpot.y, Math.PI / 2, null); v.homeCar = h.id; vehicles.push(v); } });
+        HOUSES.forEach(h => {
+          if (!h.slots || !ownsHouse(h.id)) return;
+          const G = ensureGarage(h);
+          h.slotCars = new Array(h.slots.length).fill(null);
+          G.forEach((c, k) => { if (c && VEHICLE_TYPES[c.type]) garageCarFor(h, k, G); });
+        });
         TAXI_STAND.spots.forEach(sp => vehicles.push(createVehicle('taxi', sp.x, sp.y, 0, null)));
+      }
+      function garageNear() {
+        const v = player.vehicle;
+        if (!v || v.aircraft) return null;
+        for (const h of HOUSES) {
+          if (!h.slots || !ownsHouse(h.id)) continue;
+          if (dist(v.x, v.y, h.slots[0].x, h.slots[0].y) < 230) return h;
+        }
+        return null;
       }
 
       // ==================== TÁXI: ROTAS PELAS RUAS ====================
@@ -2978,7 +3145,7 @@
           armed: s.armed || null, emergency: s.emergency || null,
           sirenOn: !!s.emergency && driver !== null && driver !== 'player',
           color: forcedColor || s.colors[randInt(0, s.colors.length - 1)],
-          underglow: (typeKey === 'supercar' || typeKey === 'moto') ? underglowPalette[randInt(0, underglowPalette.length - 1)] : null,
+          underglow: (typeKey === 'supercar' || typeKey === 'hypercar' || typeKey === 'moto') ? underglowPalette[randInt(0, underglowPalette.length - 1)] : null,
           driver, aiDir: angle, aiTurnCooldown: 0, aiTarget: null,
           fireStationPos: null, fireCrewSpawned: false, fireCrewReturning: false,
           stuckTimer: 0, reverseTimer: 0, reverseSteer: 1,
@@ -3888,7 +4055,7 @@
             targets: []
           };
         } else if (t === 'car_theft') {
-          const exotics = ['supercar', 'formula', 'monster', 'limo'];
+          const exotics = ['supercar', 'hypercar', 'gt', 'formula', 'monster', 'limo'];
           const pick = exotics[randInt(0, exotics.length - 1)];
           const car = createVehicle(pick, pt.x, pt.y, pt.angle, null);
           car.missionCar = true;
@@ -4014,7 +4181,7 @@
         spawnHomeAndStandVehicles();
 
         // Tráfego urbano variado
-        const civTypes = ['sedan', 'hatch', 'coupe', 'suv', 'pickup', 'muscle', 'taxi', 'taxi', 'van', 'supercar', 'bus', 'moto', 'moto', 'limo', 'icecream', 'monster'];
+        const civTypes = ['sedan', 'hatch', 'coupe', 'suv', 'pickup', 'muscle', 'taxi', 'taxi', 'van', 'supercar', 'gt', 'bus', 'moto', 'moto', 'limo', 'icecream', 'monster', 'hypercar'];
         for (let i = 0; i < 70; i++) {
           const rc = city.roadCenters[randInt(1, GRID_CELLS - 5)];
           const horiz = Math.random() < 0.5;
@@ -4155,6 +4322,7 @@
             addWanted(25);
           }
           bestV.driver = 'player';
+          bestV.playerOwned = true;
           bestV.delivered = false;
           player.vehicle = bestV;
           if (bestV.aircraft) player.hasParachute = true;
@@ -4166,8 +4334,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.5';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • táxi, casas e novos sons de aviões`;
+      const GAME_VERSION = '2.6';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • garagens e novos carros esportivos`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -4463,7 +4631,7 @@
 
         const civilCars = vehicles.reduce((n, v) => n + (v.driver === 'civil' && !v.destroyed ? 1 : 0), 0);
         if (civilCars < 50) {
-          const civTypes = ['sedan', 'hatch', 'coupe', 'suv', 'pickup', 'muscle', 'taxi', 'taxi', 'van', 'supercar', 'bus', 'moto', 'limo', 'icecream'];
+          const civTypes = ['sedan', 'hatch', 'coupe', 'suv', 'pickup', 'muscle', 'taxi', 'taxi', 'van', 'supercar', 'gt', 'bus', 'moto', 'limo', 'icecream'];
           for (let k = 0; k < 2; k++) {
             const a = rand(0, Math.PI * 2);
             const pt = getNearestRoadPoint(player.x + Math.cos(a) * rand(1000, 1500), player.y + Math.sin(a) * rand(1000, 1500));
@@ -5049,13 +5217,27 @@
             } else {
               player.nitro = Math.min(100, player.nitro + 7 * dt);
             }
-            const effMax = boosting ? v.maxSpeed * 1.35 : v.maxSpeed;
+            const isSportCar = SPORT_CARS.has(v.type);
+            const effMax = boosting ? v.maxSpeed * (isSportCar ? 1.42 : 1.35) : v.maxSpeed;
             const effAccel = boosting ? v.accel * 1.9 : v.accel;
 
             const isF1 = v.type === 'formula';
             let newFwd = fwdSpeed;
-            if (throttle > 0) newFwd = fwdSpeed > effMax ? fwdSpeed - 240 * dt : Math.min(effMax, fwdSpeed + effAccel * (isF1 ? clamp(1.25 - fwdSpeed / effMax * 0.5, 0.75, 1.25) : 1) * dt);
-            else if (throttle < 0) newFwd = Math.max(-v.reverse, fwdSpeed - (fwdSpeed > 0 ? v.accel * (isF1 ? 2.3 : 1.45) : v.accel * 0.85) * dt);
+            // Curva de torque: muscle forte na arrancada, esportivos fortes em toda a faixa
+            const accCurve = isF1 ? clamp(1.25 - fwdSpeed / effMax * 0.5, 0.75, 1.25)
+              : v.type === 'muscle' ? clamp(1.4 - fwdSpeed / effMax * 0.65, 0.78, 1.4)
+              : isSportCar ? clamp(1.18 - fwdSpeed / effMax * 0.3, 0.88, 1.18) : 1;
+            if (throttle > 0) newFwd = fwdSpeed > effMax ? fwdSpeed - 240 * dt : Math.min(effMax, fwdSpeed + effAccel * accCurve * dt);
+            else if (throttle < 0) newFwd = Math.max(-v.reverse, fwdSpeed - (fwdSpeed > 0 ? v.accel * (isF1 ? 2.3 : isSportCar ? 1.85 : 1.45) : v.accel * 0.85) * dt);
+            // Estouro no escapamento ao tirar o pé em alta rotação
+            if (isSportCar) {
+              if ((v.prevThrottle || 0) > 0 && throttle <= 0 && fwdSpeed > v.maxSpeed * 0.45) {
+                sound.playBackfire();
+                const exX = v.x - Math.cos(v.angle) * (v.w * 0.56), exY = v.y - Math.sin(v.angle) * (v.w * 0.56);
+                spawnParticles(exX, exY, 5, Math.random() < 0.5 ? '#f97316' : '#fde047', 30, 120, 2, 5, 0.06, 0.18);
+              }
+              v.prevThrottle = throttle;
+            }
             else newFwd *= Math.pow(0.24, dt);
 
             if (handbrake) newFwd *= Math.pow(0.18, dt);
@@ -5072,9 +5254,9 @@
             }
 
             const steerDir = newFwd >= -5 ? 1 : -1;
-            const speedFactor = clamp(Math.abs(newFwd) / 140, 0, 1);
+            const speedFactor = clamp(Math.abs(newFwd) / (isSportCar ? 110 : 140), 0, 1);
             let steerUse = steer;
-            if (isF1) {
+            if (isF1 || isSportCar) {
               // Direção progressiva: suave nas setas do celular e mais estável em alta velocidade
               v.steerSmooth = lerp(v.steerSmooth || 0, steer, Math.min(1, dt * 9));
               steerUse = v.steerSmooth * clamp(1.2 - Math.abs(newFwd) / v.maxSpeed * 0.5, 0.72, 1.2);
@@ -5084,7 +5266,8 @@
               v.lean = lerp(v.lean || 0, steer * speedFactor, dt * 10);
             }
 
-            const grip = handbrake ? (isF1 ? 0.2 : 0.08) : (v.type === 'moto' ? 0.0008 : isF1 ? 0.00025 : 0.0025);
+            const SPORT_GRIP = { supercar: 0.0011, hypercar: 0.0007, gt: 0.0005, coupe: 0.0014, muscle: 0.0042 };
+            const grip = handbrake ? (isF1 ? 0.2 : v.type === 'muscle' ? 0.2 : isSportCar ? 0.13 : 0.08) : (v.type === 'moto' ? 0.0008 : isF1 ? 0.00025 : (SPORT_GRIP[v.type] || 0.0025));
             const newLat = latSpeed * Math.pow(grip, dt);
 
             const nfx = Math.cos(v.angle), nfy = Math.sin(v.angle);
@@ -7119,6 +7302,7 @@
             ctx.closePath(); ctx.fill();
             ctx.fillStyle = 'rgba(0, 0, 0, 0.3)'; ctx.fill();
           }
+          if (b.garage && Math.abs(oy) > 2) drawGarageDoors(b, ox, oy);
 
           const tiers = b.h25d > 0.34 ? 4 : b.h25d > 0.22 ? 3 : 2;
           for (let t = 1; t < tiers; t++) {
@@ -7712,6 +7896,163 @@
       }
 
       // ==================== RENDERIZAÇÃO DE VEÍCULOS, MOTOS E AERONAVES ====================
+      // ==================== ESPORTIVOS: CARROCERIA E DETALHES ====================
+      function sportNose(t) { return t === 'hypercar' ? 0.48 : t === 'gt' ? 0.62 : t === 'coupe' ? 0.7 : 0.56; }
+      function drawSportBody(v, hw, hh, col) {
+        const t = v.type, dead = v.destroyed;
+        // pneus traseiros mais largos
+        ctx.fillStyle = '#090d16';
+        const rw = t === 'muscle' ? 14 : 12.5;
+        ctx.fillRect(-hw + 6, -hh - 3, rw, 5.4);
+        ctx.fillRect(-hw + 6, hh - 2.4, rw, 5.4);
+        ctx.beginPath();
+        if (t === 'muscle') {
+          roundBox(ctx, -hw, -hh, v.w, v.h, 5);
+        } else {
+          const n = sportNose(t);
+          const hip = t === 'gt' || t === 'hypercar' ? 1.2 : 0.6;
+          ctx.moveTo(hw, -hh * n);
+          ctx.quadraticCurveTo(hw - 1, -hh, hw - 10, -hh);
+          ctx.lineTo(-hw * 0.2, -hh);
+          ctx.quadraticCurveTo(-hw * 0.55, -hh - hip, -hw + 6, -hh - hip);
+          ctx.quadraticCurveTo(-hw, -hh - hip, -hw, -hh + 5);
+          ctx.lineTo(-hw, hh - 5);
+          ctx.quadraticCurveTo(-hw, hh + hip, -hw + 6, hh + hip);
+          ctx.quadraticCurveTo(-hw * 0.55, hh + hip, -hw * 0.2, hh);
+          ctx.lineTo(hw - 10, hh);
+          ctx.quadraticCurveTo(hw - 1, hh, hw, hh * n);
+          ctx.closePath();
+        }
+        const g = ctx.createLinearGradient(0, -hh, 0, hh);
+        g.addColorStop(0, dead ? '#1e293b' : tint(col, 1.28));
+        g.addColorStop(0.45, dead ? '#1e293b' : col);
+        g.addColorStop(1, dead ? '#0f172a' : tint(col, 0.66));
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
+      function drawSportDetails(v, hw, hh, nightLevel) {
+        const t = v.type, dead = v.destroyed, H = v.h;
+        const glass = (x, y, w, h, r) => {
+          const gg = ctx.createLinearGradient(x, y, x + w, y + h);
+          gg.addColorStop(0, '#1e293b'); gg.addColorStop(0.5, '#0b1120'); gg.addColorStop(1, '#334155');
+          ctx.fillStyle = gg; roundBox(ctx, x, y, w, h, r); ctx.fill();
+        };
+        // saias laterais e splitter de carbono
+        ctx.fillStyle = 'rgba(9, 13, 22, 0.85)';
+        if (t !== 'muscle') {
+          ctx.fillRect(-hw * 0.6, -hh + 0.2, hw * 1.1, 1.6);
+          ctx.fillRect(-hw * 0.6, hh - 1.8, hw * 1.1, 1.6);
+          ctx.fillRect(hw - 2.2, -hh * sportNose(t) + 1, 2.2, H * sportNose(t) - 2);
+        }
+        if (t === 'supercar') {
+          glass(hw * 0.06, -hh + 4, hw * 0.46, H - 8, 6);
+          glass(-hw * 0.5, -hh + 5.5, hw * 0.5, H - 11, 4);
+          // grelhas do motor V12
+          ctx.strokeStyle = '#090d16'; ctx.lineWidth = 1.4;
+          for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(-hw * 0.9 + k * 3.4, -hh + 6); ctx.lineTo(-hw * 0.9 + k * 3.4, hh - 6); ctx.stroke(); }
+          // entradas de ar laterais
+          ctx.fillStyle = '#090d16';
+          ctx.beginPath(); ctx.moveTo(-2, -hh + 0.5); ctx.lineTo(-13, -hh + 5); ctx.lineTo(-13, -hh + 0.5); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(-2, hh - 0.5); ctx.lineTo(-13, hh - 5); ctx.lineTo(-13, hh - 0.5); ctx.closePath(); ctx.fill();
+          // aerofólio de carbono com placas laterais
+          ctx.fillStyle = '#111827'; ctx.fillRect(-hw + 0.5, -hh + 1, 5, H - 2);
+          ctx.fillStyle = '#475569'; ctx.fillRect(-hw, -hh, 6, 2); ctx.fillRect(-hw, hh - 2, 6, 2);
+        } else if (t === 'hypercar') {
+          // duas cores: cockpit-bolha preto e barbatana central
+          ctx.fillStyle = dead ? '#0f172a' : '#0b1120';
+          ctx.beginPath(); ctx.ellipse(hw * 0.05, 0, hw * 0.5, hh * 0.68, 0, 0, Math.PI * 2); ctx.fill();
+          glass(hw * 0.12, -hh * 0.5, hw * 0.34, hh, 6);
+          ctx.strokeStyle = dead ? '#1e293b' : tint(v.color, 0.75); ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(-hw * 0.45, 0); ctx.lineTo(-hw + 6, 0); ctx.stroke();
+          // asa ativa: sobe ao frear ou em alta velocidade
+          const up = v.braking || Math.abs(v.speed) > v.maxSpeed * 0.7;
+          ctx.fillStyle = '#111827';
+          ctx.fillRect(-hw - (up ? 3 : 0), -hh + 1.5, up ? 6.5 : 4, H - 3);
+          if (up) { ctx.fillStyle = '#334155'; ctx.fillRect(-hw - 3, -hh + 1, 6.5, 1.6); ctx.fillRect(-hw - 3, hh - 2.6, 6.5, 1.6); }
+          // dutos dianteiros
+          ctx.fillStyle = '#090d16';
+          ctx.fillRect(hw * 0.58, -hh * 0.42, 5, 3); ctx.fillRect(hw * 0.58, hh * 0.42 - 3, 5, 3);
+        } else if (t === 'gt') {
+          // pintura de corrida: faixas largas + número
+          const stripe = v.color === '#f8fafc' ? '#dc2626' : '#f8fafc';
+          if (!dead) {
+            ctx.fillStyle = stripe;
+            ctx.fillRect(-hw + 2, -3.6, v.w - 4, 2.6);
+            ctx.fillRect(-hw + 2, 1, v.w - 4, 2.6);
+          }
+          glass(hw * 0.06, -hh + 4.5, hw * 0.42, H - 9, 5);
+          ctx.strokeStyle = 'rgba(148,163,184,0.7)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(hw * 0.08, -hh + 5); ctx.lineTo(hw * 0.46, hh - 5); ctx.moveTo(hw * 0.08, hh - 5); ctx.lineTo(hw * 0.46, -hh + 5); ctx.stroke();
+          if (!dead) {
+            ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(hw * 0.68, 0, 5.2, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#0f172a'; ctx.font = '900 6px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.save(); ctx.translate(hw * 0.68, 0); ctx.rotate(Math.PI / 2); ctx.fillText('23', 0, 0.5); ctx.restore();
+            ctx.textBaseline = 'alphabetic';
+          }
+          // canards dianteiros
+          ctx.fillStyle = '#090d16';
+          ctx.beginPath(); ctx.moveTo(hw - 3, -hh + 2); ctx.lineTo(hw - 9, -hh - 2); ctx.lineTo(hw - 10, -hh + 2); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(hw - 3, hh - 2); ctx.lineTo(hw - 9, hh + 2); ctx.lineTo(hw - 10, hh - 2); ctx.closePath(); ctx.fill();
+          // asa traseira enorme sobre pilares
+          ctx.fillStyle = '#334155'; ctx.fillRect(-hw + 4, -6, 3, 2); ctx.fillRect(-hw + 4, 4, 3, 2);
+          ctx.fillStyle = '#111827'; ctx.fillRect(-hw - 4, -hh - 2.5, 6, H + 5);
+          ctx.fillStyle = '#475569'; ctx.fillRect(-hw - 4.5, -hh - 3, 7, 2); ctx.fillRect(-hw - 4.5, hh + 1, 7, 2);
+        } else if (t === 'coupe') {
+          glass(hw * 0.12, -hh + 3.5, hw * 0.44, H - 7, 5);
+          glass(-hw * 0.62, -hh + 4.5, hw * 0.34, H - 9, 4);
+          ctx.fillStyle = '#1e293b'; roundBox(ctx, -5, -hh + 6.5, 10, H - 13, 2); ctx.fill();
+          if (!dead) {
+            ctx.strokeStyle = v.color === '#e2e8f0' ? '#ec4899' : '#f8fafc'; ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(hw - 6, -hh + 2.2); ctx.lineTo(-hw + 6, -hh + 2.2); ctx.moveTo(hw - 6, hh - 2.2); ctx.lineTo(-hw + 6, hh - 2.2); ctx.stroke();
+          }
+          ctx.fillStyle = '#111827'; ctx.fillRect(-hw + 0.5, -hh + 3, 2.6, H - 6);
+        } else if (t === 'muscle') {
+          // pneus traseiros largos à mostra, faixas duplas, blower e para-choques cromados
+          if (!dead) {
+            ctx.fillStyle = v.color === '#1e293b' ? '#f97316' : '#f8fafc';
+            ctx.fillRect(-hw + 3, -4.5, v.w - 6, 3);
+            ctx.fillRect(-hw + 3, 1.5, v.w - 6, 3);
+          }
+          ctx.fillStyle = '#cbd5e1';
+          roundBox(ctx, hw * 0.4, -4, 12, 8, 2); ctx.fill();
+          ctx.fillStyle = '#334155'; ctx.fillRect(hw * 0.4 + 2, -3, 8, 1.2); ctx.fillRect(hw * 0.4 + 2, 1.8, 8, 1.2);
+          ctx.fillStyle = '#ef4444'; ctx.fillRect(hw * 0.4 + 9.5, -2.5, 2.5, 5);
+          glass(hw * 0.06, -hh + 3.5, hw * 0.32, H - 7, 3);
+          glass(-hw * 0.66, -hh + 4, hw * 0.32, H - 8, 3);
+          ctx.fillStyle = '#e2e8f0'; ctx.fillRect(hw - 1.5, -hh + 2, 1.5, H - 4); ctx.fillRect(-hw, -hh + 2, 1.5, H - 4);
+        }
+        // brilho do verniz
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(hw * 0.5, -hh + 2.6); ctx.lineTo(-hw * 0.4, -hh + 2.6); ctx.stroke();
+        // faróis LED e lanterna em barra
+        const night = nightLevel > 0.25;
+        ctx.save();
+        if (t === 'muscle') {
+          ctx.fillStyle = '#fef9c3';
+          ctx.beginPath(); ctx.arc(hw - 3, -hh + 5, 2.2, 0, Math.PI * 2); ctx.arc(hw - 3, hh - 5, 2.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = v.braking ? '#ff1e42' : '#991b1b';
+          if (v.braking) { ctx.shadowColor = '#ff1e42'; ctx.shadowBlur = 8; }
+          ctx.fillRect(-hw + 0.3, -hh + 2.5, 2.4, 7); ctx.fillRect(-hw + 0.3, hh - 9.5, 2.4, 7);
+        } else {
+          const n = sportNose(t);
+          ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 1.8;
+          if (night) { ctx.shadowColor = '#bae6fd'; ctx.shadowBlur = 8; }
+          ctx.beginPath();
+          ctx.moveTo(hw - 1.5, -hh * n - 0.5); ctx.lineTo(hw - 9, -hh + 1.6);
+          ctx.moveTo(hw - 1.5, hh * n + 0.5); ctx.lineTo(hw - 9, hh - 1.6);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = v.braking ? '#ff1e42' : '#b91c1c';
+          if (v.braking || night) { ctx.shadowColor = '#ff1e42'; ctx.shadowBlur = v.braking ? 10 : 5; }
+          if (t === 'hypercar' || t === 'supercar') ctx.fillRect(-hw + 0.2, -hh + 3, 1.8, H - 6);
+          else { ctx.fillRect(-hw + 0.2, -hh + 2.5, 2.2, 6); ctx.fillRect(-hw + 0.2, hh - 8.5, 2.2, 6); }
+        }
+        ctx.restore();
+      }
+
       function drawVehicle(v, nightLevel) {
         const alt = v.aircraft ? v.altitude : (v.jumpZ || 0) * 2.4;
         if (v.burning && !v.destroyed) {
@@ -8579,12 +8920,16 @@
           // Carroceria principal
           const bodyCol = v.destroyed ? '#1e293b' : v.color;
           const cornerR = (v.type === 'supercar' || v.type === 'coupe') ? 9 : isHeavy ? 5 : 7;
-          ctx.fillStyle = bodyCol;
-          roundBox(ctx, -hw, -hh, v.w, v.h, cornerR);
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(0,0,0,0.5)';
-          ctx.lineWidth = 1.6;
-          ctx.stroke();
+          if (SPORT_CARS.has(v.type)) {
+            drawSportBody(v, hw, hh, bodyCol);
+          } else {
+            ctx.fillStyle = bodyCol;
+            roundBox(ctx, -hw, -hh, v.w, v.h, cornerR);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+          }
 
           // Vincos no capô e brilho metálico sutil no teto
           ctx.strokeStyle = 'rgba(255,255,255,0.14)';
@@ -8595,7 +8940,9 @@
           ctx.stroke();
 
           // Design exclusivo de cada classe terrestre
-          if (v.type === 'supercar' || v.type === 'interceptor') {
+          if (SPORT_CARS.has(v.type)) {
+            drawSportDetails(v, hw, hh, nightLevel);
+          } else if (v.type === 'supercar' || v.type === 'interceptor') {
             // Entradas de ar laterais esculpidas
             ctx.fillStyle = '#090d16';
             ctx.beginPath(); ctx.moveTo(0, -hh + 1); ctx.lineTo(-10, -hh + 5); ctx.lineTo(-10, -hh + 1); ctx.closePath(); ctx.fill();
@@ -8816,7 +9163,7 @@
           }
 
           // Reflexo diagonal sutil no para-brisa de carros/utilitários
-          if (!isHeavy && v.type !== 'pickup') {
+          if (!isHeavy && v.type !== 'pickup' && !SPORT_CARS.has(v.type)) {
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
             ctx.lineWidth = 1.5;
             ctx.beginPath();
@@ -8826,13 +9173,15 @@
           }
 
           // Faróis dianteiros e lanternas traseiras (com luz de freio e ré)
-          ctx.fillStyle = '#fef08a';
-          ctx.fillRect(hw - 2, -hh + 3, 2.5, 5);
-          ctx.fillRect(hw - 2, hh - 8, 2.5, 5);
+          if (!SPORT_CARS.has(v.type)) {
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(hw - 2, -hh + 3, 2.5, 5);
+            ctx.fillRect(hw - 2, hh - 8, 2.5, 5);
 
-          ctx.fillStyle = v.braking ? '#ff1e42' : '#991b1b';
-          ctx.fillRect(-hw, -hh + 3, 2.5, 5);
-          ctx.fillRect(-hw, hh - 8, 2.5, 5);
+            ctx.fillStyle = v.braking ? '#ff1e42' : '#991b1b';
+            ctx.fillRect(-hw, -hh + 3, 2.5, 5);
+            ctx.fillRect(-hw, hh - 8, 2.5, 5);
+          }
           if (v.speed < -10) {
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(-hw, -hh + 8, 2, 3);
@@ -10234,7 +10583,7 @@
       function callMechanic() {
         if (player.money < 400) return 'Zé: Sem dinheiro não rola, parceiro. São $400 a entrega.';
         player.money -= 400;
-        const types = ['supercar', 'muscle', 'coupe', 'suv', 'pickup', 'moto', 'formula'];
+        const types = ['supercar', 'hypercar', 'gt', 'muscle', 'coupe', 'suv', 'pickup', 'moto', 'formula'];
         const a = rand(0, Math.PI * 2);
         const pt = getNearestRoadPoint(player.x + Math.cos(a) * 260, player.y + Math.sin(a) * 260);
         const v = createVehicle(types[randInt(0, types.length - 1)], pt.x, pt.y, pt.angle, null);
@@ -10414,7 +10763,9 @@
             items.push({
               icon: own ? '🏠' : '🏷️',
               title: h.name,
-              sub: own ? 'Sua casa • toque para marcar no GPS' : `À venda: $${h.price.toLocaleString('pt-BR')} • toque para marcar no GPS`,
+              sub: own
+                ? `Garagem ${ensureGarage(h).filter(Boolean).length}/${h.tier}: ${ensureGarage(h).filter(Boolean).map(c => VEHICLE_TYPES[c.type].name.split(' ')[0]).join(', ') || 'vazia'} • GPS`
+                : `À venda: $${h.price.toLocaleString('pt-BR')} • garagem ${h.tier} vaga(s) • GPS`,
               run: () => { if (h.door) { state.waypoint = { x: h.door.x, y: h.door.y }; showPhoneToast('🏠', 'Imóveis', `${h.name} marcada no mapa e no radar.`); } }
             });
           });
@@ -10854,7 +11205,19 @@
             }
           }
         } else {
-          promptEl.style.display = 'none';
+          const gh = garageNear();
+          if (gh) {
+            const G = ensureGarage(gh);
+            const used = G.filter(Boolean).length;
+            promptEl.style.display = 'block';
+            promptEl.textContent = player.vehicle.garageHome === gh.id
+              ? `✅ ${player.vehicle.name} está guardado aqui (${used}/${gh.tier}) — saia andando ou dirija para retirá-lo`
+              : used >= gh.tier
+              ? `🅿️ Garagem cheia (${used}/${gh.tier}) — tire um carro para liberar uma vaga`
+              : `🅿️ Garagem ${gh.name}: pare numa vaga livre para guardar o carro (${used}/${gh.tier})`;
+          } else {
+            promptEl.style.display = 'none';
+          }
         }
 
         // HUD de veículo / aeronave
