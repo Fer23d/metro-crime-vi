@@ -1144,8 +1144,9 @@
       const OCEAN_START_X = 12360;
       const AIRPORT_Y = 10800;
       const AIRPORT_MAX_X = 4800;
-      // Base Militar Forte Águia (sul da cidade, ao lado do aeroporto)
-      const MILBASE = { x: 4980, y: AIRPORT_Y + 200, w: 6400, h: WORLD_SIZE - AIRPORT_Y - 200 - 140 };
+      // Base Militar Forte Águia (extremo norte, longe do aeroporto)
+      const MILBASE = { x: 6180, y: 180, w: 5200, h: 2200 };
+      const inMilBase = (x, y, pad = 0) => x > MILBASE.x - pad && x < MILBASE.x + MILBASE.w + pad && y > MILBASE.y - pad && y < MILBASE.y + MILBASE.h + pad;
       const SPEED_TO_KMH = 0.36;
 
       const SIREN_MODES = ['WAIL', 'YELP', 'HI-LO', 'PHASER'];
@@ -1879,7 +1880,7 @@
           for (let j = 1; j < GRID_CELLS - 1; j++) {
             const rx = city.roadCenters[i];
             const ry = city.roadCenters[j];
-            if (rx < BEACH_START_X - 120 && ry < AIRPORT_Y - 120) {
+            if (rx < BEACH_START_X - 120 && ry < AIRPORT_Y - 120 && !inMilBase(rx, ry, 120)) {
               if ((i + j) % 2 === 0) city.manholes.push({ x: rx + 26, y: ry + 95 });
               city.streetlights.push({ x: rx - 72, y: ry - 72 });
               city.streetlights.push({ x: rx + 72, y: ry + 72 });
@@ -1911,7 +1912,8 @@
             const by = ROAD_WIDTH + gy * STRIDE;
 
             if (bx + BLOCK_SIZE > BEACH_START_X - 40) continue;
-            if (by + BLOCK_SIZE > AIRPORT_Y - 40) continue;
+            if (by + BLOCK_SIZE > AIRPORT_Y - 40 && bx < AIRPORT_MAX_X + 60) continue;
+            if (bx < MILBASE.x + MILBASE.w && bx + BLOCK_SIZE > MILBASE.x && by < MILBASE.y + MILBASE.h && by + BLOCK_SIZE > MILBASE.y) continue;
 
             let kind = 'city';
             if ((gx === 6 && gy === 6) || (gx === 15 && gy === 9) || (gx === 3 && gy === 14) || (gx === 12 && gy === 15)) kind = 'park';
@@ -2038,7 +2040,7 @@
             }
           };
           wall(X, Y, 560, 20); wall(X + 820, Y, W - 820, 20);
-          wall(X, Y + H - 20, W, 20);
+          wall(X, Y + H - 20, 1260, 20); wall(X + 1430, Y + H - 20, W - 1430, 20);
           wall(X, Y, 20, 360); wall(X, Y + 580, 20, H - 580);
           wall(X + W - 20, Y, 20, H);
           // Torres de vigia nos cantos
@@ -2046,18 +2048,18 @@
             city.buildings.push({ x: tx, y: ty, w: 46, h: 46, h25d: 0.42, color: '#57534e', roof: '#3f4a2f', trim: '#facc15', arch: 'concrete' });
           });
           // Hangares militares
-          for (let k = 0; k < 3; k++) {
+          for (let k = 0; k < 2; k++) {
             city.buildings.push({ x: X + 1500 + k * 560, y: Y + 110, w: 460, h: 300, h25d: 0.2, color: '#4d5a3a', roof: '#3f4a2f', trim: '#bef264', arch: 'concrete', label: 'HANGAR MILITAR ' + (k + 1), labelColor: '#bef264' });
           }
-          city.buildings.push({ x: X + 3300, y: Y + 130, w: 110, h: 110, h25d: 0.5, color: '#57634a', roof: '#3f4a2f', trim: '#bef264', arch: 'glass', isTower: true, label: 'TORRE MILITAR', labelColor: '#facc15' });
+          city.buildings.push({ x: X + 2700, y: Y + 130, w: 110, h: 110, h25d: 0.5, color: '#57634a', roof: '#3f4a2f', trim: '#bef264', arch: 'glass', isTower: true, label: 'TORRE MILITAR', labelColor: '#facc15' });
           city.buildings.push({ x: X + 120, y: Y + 560, w: 620, h: 170, h25d: 0.16, color: '#6b7254', roof: '#4d5a3a', trim: '#d9f99d', arch: 'modern', windows: true, label: 'ALOJAMENTO A', labelColor: '#d9f99d' });
           city.buildings.push({ x: X + 120, y: Y + 800, w: 620, h: 170, h25d: 0.16, color: '#6b7254', roof: '#4d5a3a', trim: '#d9f99d', arch: 'modern', windows: true, label: 'ALOJAMENTO B', labelColor: '#d9f99d' });
           city.buildings.push({ x: X + 120, y: Y + 1120, w: 520, h: 260, h25d: 0.27, color: '#3f4a2f', roof: '#2a3320', trim: '#facc15', arch: 'modern', windows: true, hasSatellite: true, label: 'QG DO COMANDO', labelColor: '#facc15' });
           city.buildings.push({ x: X + 820, y: Y + 1150, w: 300, h: 200, h25d: 0.12, color: '#57534e', roof: '#44403c', trim: '#f97316', arch: 'concrete', label: 'PAIOL', labelColor: '#fb923c' });
           // Combustível de aviação (explode!)
-          for (let k = 0; k < 3; k++) city.fuelTanks.push({ x: X + 5650 + k * 120, y: Y + 250, r: 34, exploded: false });
+          for (let k = 0; k < 3; k++) city.fuelTanks.push({ x: X + 4730 + k * 120, y: Y + 250, r: 34, exploded: false });
           // Heliportos militares
-          for (let k = 0; k < 4; k++) city.helipads.push({ x: X + 4150 + k * 340, y: Y + 300, police: false, label: 'H BASE', military: true });
+          for (let k = 0; k < 4; k++) city.helipads.push({ x: X + 3450 + k * 340, y: Y + 300, police: false, label: 'H BASE', military: true });
         }
 
         // Oficinas Pay 'n' Spray (4 locais)
@@ -2082,7 +2084,7 @@
         ];
 
         // Agências do Banco Metro (caixas eletrônicos na calçada)
-        city.banks = [[4880, 3680], [3080, 4880], [6080, 6080], [5480, 2480], [7280, 6680], [2480, 2480], [9080, 9680], [10280, 2480], [4280, 8480]].map(([bx, by], i) => {
+        city.banks = [[4880, 3680], [3080, 4880], [6080, 6080], [5480, 2480], [7280, 6680], [2480, 2480], [9080, 9680], [10280, 3680], [4280, 8480]].map(([bx, by], i) => {
           const sp = findSafeWalkableSpot(bx, by, 0, 140);
           return { x: sp.x, y: sp.y, r: 38, name: ['CENTRO', 'OESTE', 'SUL', 'NORTE', 'LESTE', 'VILA', 'PORTO', 'ALTO', 'JARDINS'][i] };
         });
@@ -2478,9 +2480,14 @@
           }
         }
         const horiz = minDy <= minDx;
-        return horiz
+        const res = horiz
           ? { x: clamp(tx, 360, BEACH_START_X - 360), y: bestY + 34, angle: 0 }
           : { x: bestX + 34, y: clamp(ty, 360, AIRPORT_Y - 360), angle: Math.PI / 2 };
+        if (inMilBase(res.x, res.y, 60)) {
+          // Ponto caiu dentro da base militar: usa a avenida logo abaixo dela
+          return { x: clamp(tx, 360, BEACH_START_X - 360), y: MILBASE.y + MILBASE.h + 100 + 34, angle: 0 };
+        }
+        return res;
       }
 
       function findSafeWalkableSpot(cx, cy, minR = 26, maxR = 95) {
@@ -2989,12 +2996,12 @@
         ctx.fillStyle = '#3f444c';
         ctx.fillRect(X - 20, Y + 400, W, 120);
         ctx.fillRect(X + 620, Y - 40, 140, 520);
-        ctx.fillRect(X + 1290, Y + 520, 110, H - 540);
+        ctx.fillRect(X + 1290, Y + 520, 110, H - 480);
         ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)'; ctx.lineWidth = 3; ctx.setLineDash([30, 26]);
         ctx.beginPath();
         ctx.moveTo(X, Y + 460); ctx.lineTo(X + W - 20, Y + 460);
         ctx.moveTo(X + 690, Y); ctx.lineTo(X + 690, Y + 400);
-        ctx.moveTo(X + 1345, Y + 520); ctx.lineTo(X + 1345, Y + H - 30);
+        ctx.moveTo(X + 1345, Y + 520); ctx.lineTo(X + 1345, Y + H + 30);
         ctx.stroke();
         ctx.setLineDash([]);
 
@@ -3010,12 +3017,12 @@
 
         // Pátio das aeronaves (concreto)
         ctx.fillStyle = '#8a929c';
-        ctx.fillRect(X + 1450, Y + 520, 4850, 660);
+        ctx.fillRect(X + 1450, Y + 520, W - 1550, 660);
         ctx.strokeStyle = 'rgba(15,23,42,0.16)'; ctx.lineWidth = 2;
-        for (let gx = X + 1450; gx <= X + 6300; gx += 110) { ctx.beginPath(); ctx.moveTo(gx, Y + 520); ctx.lineTo(gx, Y + 1180); ctx.stroke(); }
-        for (let gy = Y + 520; gy <= Y + 1180; gy += 110) { ctx.beginPath(); ctx.moveTo(X + 1450, gy); ctx.lineTo(X + 6300, gy); ctx.stroke(); }
+        for (let gx = X + 1450; gx <= X + W - 100; gx += 110) { ctx.beginPath(); ctx.moveTo(gx, Y + 520); ctx.lineTo(gx, Y + 1180); ctx.stroke(); }
+        for (let gy = Y + 520; gy <= Y + 1180; gy += 110) { ctx.beginPath(); ctx.moveTo(X + 1450, gy); ctx.lineTo(X + W - 100, gy); ctx.stroke(); }
         ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4;
-        [1800, 2450, 3150, 3850, 4500, 5150].forEach(px => {
+        [1800, 2350, 2900, 3450, 4000, 4550].forEach(px => {
           ctx.beginPath();
           ctx.moveTo(X + px, Y + 600); ctx.lineTo(X + px, Y + 1180);
           ctx.moveTo(X + px - 70, Y + 640); ctx.lineTo(X + px + 70, Y + 640);
@@ -3023,15 +3030,15 @@
         });
         // Pistas de taxi até a pista
         ctx.fillStyle = '#5b6470';
-        [2000, 4000, 6000].forEach(tx => ctx.fillRect(X + tx - 45, Y + 1180, 90, 210));
+        [2000, 3200, 4400].forEach(tx => ctx.fillRect(X + tx - 45, Y + 1180, 90, 210));
         ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
-        [2000, 4000, 6000].forEach(tx => { ctx.beginPath(); ctx.moveTo(X + tx, Y + 1180); ctx.lineTo(X + tx, Y + 1470); ctx.stroke(); });
+        [2000, 3200, 4400].forEach(tx => { ctx.beginPath(); ctx.moveTo(X + tx, Y + 1180); ctx.lineTo(X + tx, Y + 1470); ctx.stroke(); });
         // Emblema e nome pintados no pátio
         ctx.save();
         ctx.globalAlpha = 0.55;
         ctx.fillStyle = '#f8fafc'; ctx.font = '900 64px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('FORTE ÁGUIA', X + 4200, Y + 1125);
-        ctx.translate(X + 2800, Y + 1090);
+        ctx.fillText('FORTE ÁGUIA', X + 3300, Y + 1125);
+        ctx.translate(X + 2100, Y + 1090);
         ctx.beginPath();
         for (let k = 0; k < 10; k++) {
           const r = k % 2 === 0 ? 40 : 16, a = -Math.PI / 2 + k * Math.PI / 5;
@@ -3041,7 +3048,7 @@
         ctx.restore();
 
         // Pista militar 08/26
-        const rx = X + 1450, ry = Y + 1380, rw = 4800, rh = 180;
+        const rx = X + 1450, ry = Y + 1380, rw = W - 1650, rh = 180;
         ctx.fillStyle = '#4a5260'; ctx.fillRect(rx, ry, rw, rh);
         ctx.fillStyle = 'rgba(15,23,42,0.16)'; ctx.fillRect(rx, ry + rh * 0.3, rw, rh * 0.4);
         ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 4; ctx.strokeRect(rx, ry, rw, rh);
@@ -3065,26 +3072,26 @@
 
         // Campo de tiro
         ctx.fillStyle = '#7c6a48';
-        ctx.fillRect(X + 1450, Y + 1640, 4850, 360);
+        ctx.fillRect(X + 1450, Y + 1640, W - 1550, 360);
         ctx.strokeStyle = 'rgba(40, 30, 20, 0.35)'; ctx.lineWidth = 12;
         for (let k = 0; k < 3; k++) {
           ctx.beginPath();
-          for (let tx = X + 1460; tx < X + 6290; tx += 120) ctx.lineTo(tx, Y + 1700 + k * 100 + Math.sin(tx * 0.004 + k) * 26);
+          for (let tx = X + 1460; tx < X + W - 110; tx += 120) ctx.lineTo(tx, Y + 1700 + k * 100 + Math.sin(tx * 0.004 + k) * 26);
           ctx.stroke();
         }
         for (let k = 0; k < 6; k++) {
-          const tx = X + 4100 + k * 360, ty = Y + 1820;
+          const tx = X + 2900 + k * 340, ty = Y + 1820;
           [[36, '#f8fafc'], [26, '#dc2626'], [16, '#f8fafc'], [7, '#dc2626']].forEach(([r, c]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(tx, ty, r, 0, Math.PI * 2); ctx.fill(); });
         }
         ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = '900 32px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('CAMPO DE TIRO', X + 2500, Y + 1830);
+        ctx.fillText('CAMPO DE TIRO', X + 2150, Y + 1830);
 
         // Bases de concreto dos heliportos
         ctx.fillStyle = '#5b6470';
-        for (let k = 0; k < 4; k++) ctx.fillRect(X + 4150 + k * 340 - 78, Y + 300 - 78, 156, 156);
+        for (let k = 0; k < 4; k++) ctx.fillRect(X + 3450 + k * 340 - 78, Y + 300 - 78, 156, 156);
 
         // Radar giratório
-        const rdx = X + 3700, rdy = Y + 290, ra = state.time * 1.6;
+        const rdx = X + 3080, rdy = Y + 290, ra = state.time * 1.6;
         ctx.fillStyle = 'rgba(74, 222, 128, 0.16)';
         ctx.beginPath(); ctx.moveTo(rdx, rdy); ctx.arc(rdx, rdy, 130, ra - 0.6, ra); ctx.closePath(); ctx.fill();
         ctx.fillStyle = '#4b5563'; ctx.beginPath(); ctx.arc(rdx, rdy, 46, 0, Math.PI * 2); ctx.fill();
@@ -3103,6 +3110,11 @@
         };
         sandbags(X + 470, Y + 40, 4, true); sandbags(X + 830, Y + 40, 4, true);
         sandbags(X + 40, Y + 280, 3, false); sandbags(X + 40, Y + 600, 3, false);
+        sandbags(X + 1170, Y + H - 50, 4, true); sandbags(X + 1440, Y + H - 50, 4, true);
+        ctx.fillStyle = '#1a2e05'; ctx.fillRect(X + 1175, Y + H + 26, 340, 36);
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.strokeRect(X + 1175, Y + H + 26, 340, 36);
+        ctx.fillStyle = '#facc15'; ctx.font = '900 17px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('★ BASE MILITAR FORTE ÁGUIA ★', X + 1345, Y + H + 50);
         ctx.fillStyle = '#e2e8f0'; ctx.fillRect(X + 830, Y + 70, 44, 44); ctx.fillRect(X + 60, Y + 590, 44, 44);
         ctx.fillStyle = '#0c4a6e'; ctx.fillRect(X + 836, Y + 76, 32, 12); ctx.fillRect(X + 66, Y + 596, 32, 12);
         const bar = (x, y, ang) => {
@@ -3365,7 +3377,7 @@
         {
           const mb = MILBASE;
           ['plane_a10', 'plane_bomber', 'plane_c130', 'plane_f22', 'plane_a10', 'plane_f22'].forEach((t, k) => {
-            vehicles.push(createVehicle(t, mb.x + [1800, 2450, 3150, 3850, 4500, 5150][k], mb.y + 850, Math.PI / 2));
+            vehicles.push(createVehicle(t, mb.x + [1800, 2350, 2900, 3450, 4000, 4550][k], mb.y + 850, Math.PI / 2));
           });
           const pads = city.helipads.filter(h => h.military);
           ['heli_apache', 'heli_blackhawk', 'heli_chinook', 'heli_blackhawk'].forEach((t, k) => {
@@ -3399,7 +3411,7 @@
           const horiz = Math.random() < 0.5;
           const x = horiz ? rand(400, BEACH_START_X - 400) : rc + 36;
           const y = horiz ? rc + 36 : rand(400, AIRPORT_Y - 400);
-          if (!pointInBuilding(x, y, 30)) {
+          if (!pointInBuilding(x, y, 30) && !inMilBase(x, y, 80)) {
             vehicles.push(createVehicle(civTypes[randInt(0, civTypes.length - 1)], x, y, horiz ? 0 : Math.PI / 2, 'civil'));
           }
         }
@@ -3540,8 +3552,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.0';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • mapa maior, base militar e pausa`;
+      const GAME_VERSION = '2.1';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • base militar no norte do mapa`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -5384,7 +5396,7 @@
         }
         const aheadX = v.x + Math.cos(v.angle) * 75;
         const aheadY = v.y + Math.sin(v.angle) * 75;
-        let blocked = pointInBuilding(aheadX, aheadY, 22) || aheadX < 180 || aheadX > BEACH_START_X - 180 || aheadY < 180 || aheadY > AIRPORT_Y - 180;
+        let blocked = pointInBuilding(aheadX, aheadY, 22) || inMilBase(aheadX, aheadY, 40) || aheadX < 180 || aheadX > BEACH_START_X - 180 || aheadY < 180 || aheadY > AIRPORT_Y - 180;
 
         for (let i = 0; i < vehicles.length; i++) {
           const o = vehicles[i];
@@ -5481,11 +5493,11 @@
             }
             for (let fx = ap.x + 300; fx < ap.x + ap.w; fx += 420) punch(fx, ap.y + 400, 260, 0.85);
             const mb = MILBASE;
-            for (let lx = mb.x + 1450; lx <= mb.x + 6250; lx += 300) { punch(lx, mb.y + 1380, 150, 0.7); punch(lx, mb.y + 1560, 150, 0.7); }
-            for (let fx = mb.x + 1700; fx < mb.x + 6300; fx += 520) punch(fx, mb.y + 850, 300, 0.85);
+            for (let lx = mb.x + 1450; lx <= mb.x + mb.w - 150; lx += 300) { punch(lx, mb.y + 1380, 150, 0.7); punch(lx, mb.y + 1560, 150, 0.7); }
+            for (let fx = mb.x + 1700; fx < mb.x + mb.w - 100; fx += 520) punch(fx, mb.y + 850, 300, 0.85);
             for (let fx = mb.x + 300; fx < mb.x + 1300; fx += 400) { punch(fx, mb.y + 1730, 260, 0.8); punch(fx, mb.y + 700, 240, 0.7); }
-            punch(mb.x + 690, mb.y + 60, 220, 0.9); punch(mb.x + 60, mb.y + 470, 220, 0.9);
-            for (let k = 0; k < 4; k++) punch(mb.x + 4150 + k * 340, mb.y + 300, 150, 0.7);
+            punch(mb.x + 690, mb.y + 60, 220, 0.9); punch(mb.x + 60, mb.y + 470, 220, 0.9); punch(mb.x + 1345, mb.y + mb.h - 60, 220, 0.9);
+            for (let k = 0; k < 4; k++) punch(mb.x + 3450 + k * 340, mb.y + 300, 150, 0.7);
           }
           city.streetlights.forEach(sl => punch(sl.x, sl.y, 165, 0.9));
           city.buildings.forEach(b => {
@@ -5891,7 +5903,7 @@
           if (rc > minX - 100 && rc < maxX + 100 && rc < BEACH_START_X - 30) {
             for (let j = 0; j < GRID_CELLS - 1; j++) {
               const a = city.roadCenters[j] + 82;
-              const bEnd = Math.min(city.roadCenters[j + 1] - 82, rc < AIRPORT_MAX_X + 60 ? AIRPORT_Y - 82 : (rc < MILBASE.x ? WORLD_SIZE - 120 : AIRPORT_Y + 82));
+              const bEnd = Math.min(city.roadCenters[j + 1] - 82, rc < AIRPORT_MAX_X + 60 ? AIRPORT_Y - 82 : WORLD_SIZE - 120);
               if (bEnd < minY || a > maxY || bEnd <= a) continue;
               ctx.fillStyle = 'rgba(250, 204, 21, 0.75)';
               ctx.fillRect(rc - 4, a, 2.5, bEnd - a);
@@ -8281,7 +8293,7 @@
         mmCtx.fillStyle = '#3f4a2f';
         mmCtx.fillRect(MILBASE.x, MILBASE.y, MILBASE.w, MILBASE.h);
         mmCtx.fillStyle = '#94a3b8';
-        mmCtx.fillRect(MILBASE.x + 1450, MILBASE.y + 1380, 4800, 180);
+        mmCtx.fillRect(MILBASE.x + 1450, MILBASE.y + 1380, MILBASE.w - 1650, 180);
 
         // Linha GPS até missão ativa
         const tgt = mission ? { x: mission.x, y: mission.y, c: mission.isPoliceCase ? '#38bdf8' : '#facc15' } : { x: city.missionStart.x, y: city.missionStart.y, c: '#facc15' };
@@ -8402,10 +8414,6 @@
           g.fillStyle = KCOL[b.kind] || '#1f2937';
           g.fillRect(b.x, b.y, b.w, b.h);
         });
-        g.fillStyle = '#4d5a3a'; g.fillRect(MILBASE.x, MILBASE.y, MILBASE.w, MILBASE.h);
-        g.fillStyle = '#8a929c'; g.fillRect(MILBASE.x + 1450, MILBASE.y + 520, 4850, 660);
-        g.fillStyle = '#94a3b8'; g.fillRect(MILBASE.x + 1450, MILBASE.y + 1380, 4800, 180);
-        g.fillStyle = '#7c6a48'; g.fillRect(MILBASE.x + 1450, MILBASE.y + 1640, 4850, 360);
         city.buildings.forEach(b => {
           g.fillStyle = b.color || '#334155';
           g.globalAlpha = 0.85;
@@ -8422,6 +8430,17 @@
           if (rc < AIRPORT_Y) { g.beginPath(); g.moveTo(0, rc); g.lineTo(BEACH_START_X, rc); g.stroke(); }
         });
         g.setLineDash([]);
+        {
+          const mb = MILBASE;
+          g.fillStyle = '#4d5a3a'; g.fillRect(mb.x, mb.y, mb.w, mb.h);
+          g.fillStyle = '#8a929c'; g.fillRect(mb.x + 1450, mb.y + 520, mb.w - 1550, 660);
+          g.fillStyle = '#94a3b8'; g.fillRect(mb.x + 1450, mb.y + 1380, mb.w - 1650, 180);
+          g.fillStyle = '#7c6a48'; g.fillRect(mb.x + 1450, mb.y + 1640, mb.w - 1550, 360);
+          city.buildings.forEach(b => {
+            if (!inMilBase(b.x + b.w / 2, b.y + b.h / 2)) return;
+            g.fillStyle = b.color || '#334155'; g.fillRect(b.x, b.y, b.w, b.h);
+          });
+        }
         const ap = city.airport;
         g.fillStyle = '#0f172a'; g.fillRect(ap.x, ap.y, ap.w, ap.h);
         g.fillStyle = '#94a3b8'; g.fillRect(ap.x + 180, ap.y + 620, 3200, 190);
@@ -8553,7 +8572,7 @@
         if (city.fireStation) icon(city.fireStation.x, city.fireStation.y - 200, '🚒', 'Bombeiros', '#f97316');
         if (city.policeHQ) icon(city.policeHQ.x, city.policeHQ.y - 200, '🚓', 'Polícia', '#38bdf8');
         icon(city.airport.x + 1800, city.airport.y + 380, '✈️', 'Aeroporto', '#94a3b8');
-        icon(MILBASE.x + 3300, MILBASE.y + 950, '🎖️', 'Base Militar', '#a3e635');
+        icon(MILBASE.x + 2600, MILBASE.y + 950, '🎖️', 'Base Militar', '#a3e635');
         icon(BEACH_START_X + 300, 1400, '🏖️', 'Praia do Sol', '#facc15');
         city.banks.forEach(b => icon(b.x, b.y, '🏦', 'Banco ' + b.name, '#22c55e'));
         city.gunShops.forEach(gs => icon(gs.x, gs.y, '🔫', 'Arsenal', '#facc15'));
