@@ -1,6 +1,6 @@
 // Service worker do Metro Crime VI: permite instalar como app e jogar offline.
 // Ao publicar uma nova versão do jogo, aumente o número em CACHE.
-const CACHE = 'metro-crime-v14';
+const CACHE = 'metro-crime-v15';
 const FILES = [
   './',
   './index.html',
