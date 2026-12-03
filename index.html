@@ -1462,7 +1462,7 @@
             const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600 + Math.random() * 500;
             const g = c.createGain();
             g.gain.setValueAtTime(0.0001, t);
-            g.gain.exponentialRampToValueAtTime(0.14, t + 0.004);
+            g.gain.exponentialRampToValueAtTime(0.09, t + 0.004);
             g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
             src.connect(f).connect(g).connect(c.destination);
             src.start(t, Math.random() * 1.5); src.stop(t + 0.14);
@@ -1599,11 +1599,11 @@
               const within = Math.min(1.25, gp - gear);
               this.engineOsc.frequency.setTargetAtTime((muscle ? 44 : 66) + within * (muscle ? 72 : 118) + gear * (muscle ? 6 : 11), now, 0.035);
               this.engFilter.frequency.setTargetAtTime((muscle ? 300 : 480) + speedRatio * (muscle ? 650 : 1500), now, 0.08);
-              this.engineGain.gain.setTargetAtTime((muscle ? 0.031 : 0.026) + speedRatio * 0.018, now, 0.06);
+              this.engineGain.gain.setTargetAtTime((muscle ? 0.02 : 0.017) + speedRatio * 0.012, now, 0.06);
             } else {
               this.engFilter.frequency.setTargetAtTime(210, now, 0.1);
               this.engineOsc.frequency.setTargetAtTime(base + speedRatio * span, now, 0.06);
-              this.engineGain.gain.setTargetAtTime(vehClass === 'plane' ? 0 : 0.02 + speedRatio * 0.02, now, 0.06);
+              this.engineGain.gain.setTargetAtTime(vehClass === 'plane' ? 0 : 0.013 + speedRatio * 0.013, now, 0.06);
             }
           } else {
             this.engineGain.gain.setTargetAtTime(0, now, 0.08);
@@ -4529,7 +4529,7 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.7.3';
+      const GAME_VERSION = '2.7.4';
       document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • lojas de carros e sons ajustados`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
