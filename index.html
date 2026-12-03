@@ -7,6 +7,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#070b14" />
+  <meta name="apple-mobile-web-app-title" content="Metro Crime" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <title>METRO CRIME VI — Edição Definitiva</title>
   <style>
     :root {
@@ -90,6 +94,21 @@
       transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
     #btn-play:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(244, 63, 94, 0.65); }
+    #btn-install {
+      width: 100%; margin-top: 10px; padding: 12px 20px; border-radius: 12px; cursor: pointer;
+      font-size: 14px; font-weight: 900; letter-spacing: 1px; color: #f8fafc;
+      background: rgba(15, 23, 42, 0.85); border: 2px solid rgba(74, 222, 128, 0.7);
+      box-shadow: 0 6px 18px rgba(34, 197, 94, 0.25);
+    }
+    #btn-install:hover { background: rgba(22, 101, 52, 0.6); }
+    body.is-app #btn-install { display: none; }
+    #install-modal .modal-box { max-width: 460px; }
+    #install-modal .modal-title { color: #4ade80; }
+    .inst-steps { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 14px; }
+    .inst-step { display: flex; gap: 10px; align-items: flex-start; background: rgba(15,23,42,0.85); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.4; color: #e2e8f0; }
+    .inst-step b { color: #fff; }
+    .inst-step .n { flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: #16a34a; color: #fff; font-weight: 900; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+    .inst-alt { display: block; text-align: center; font-size: 12.5px; font-weight: 800; color: #7dd3fc; padding: 10px; border-radius: 10px; border: 1px dashed rgba(125, 211, 252, 0.5); text-decoration: none; margin-top: 4px; }
     #btn-play:active { transform: translateY(0); }
 
     /* ==================== HUD SUPERIOR DIREITO ==================== */
@@ -758,6 +777,7 @@
         <span class="cover-tag">💾 Progresso Salvo</span>
       </div>
       <button id="btn-play">JOGAR AGORA</button>
+      <button id="btn-install">📲 BAIXAR O APP</button>
     </div>
   </div>
 
@@ -926,6 +946,18 @@
       <div class="bank-label">EXTRATO</div>
       <div class="bank-log" id="bank-log"></div>
       <div class="bank-note">O dinheiro na conta fica seguro se você morrer e rende 1% a cada 3 minutos de jogo (até $300).</div>
+    </div>
+  </div>
+
+  <!-- MODAL INSTALAR APP -->
+  <div class="modal-backdrop" id="install-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">📲 BAIXAR O APP</div>
+        <button class="modal-close" id="close-install">✕</button>
+      </div>
+      <div class="inst-steps" id="inst-steps"></div>
+      <a class="inst-alt" id="inst-file" href="index.html" download="metro-crime-vi.html">💾 Ou baixe o arquivo do jogo (.html) para abrir sem internet</a>
     </div>
   </div>
 
@@ -2888,6 +2920,67 @@
       }
 
       // ==================== LOJA DE ARMAS ARSENAL ====================
+      // ==================== APP INSTALÁVEL (PWA) ====================
+      const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
+      let installPrompt = null;
+      const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+      const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+      if (isStandalone()) document.body.classList.add('is-app');
+      if (location.protocol.startsWith('http') && 'serviceWorker' in navigator) {
+        window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+      }
+      window.addEventListener('beforeinstallprompt', e => {
+        e.preventDefault();
+        installPrompt = e;
+        const b = document.getElementById('btn-install');
+        if (b) b.textContent = '📲 INSTALAR O APP';
+      });
+      window.addEventListener('appinstalled', () => {
+        installPrompt = null;
+        document.getElementById('install-modal').classList.remove('active');
+        showBanner('APP INSTALADO! PROCURE O ÍCONE METRO CRIME', '#4ade80', 3);
+      });
+
+      function showInstallHelp() {
+        const steps = document.getElementById('inst-steps');
+        const step = (n, html) => `<div class="inst-step"><span class="n">${n}</span><div>${html}</div></div>`;
+        let html;
+        if (!location.protocol.startsWith('http')) {
+          html = step(1, `Abra o jogo pelo site no celular: <b>${SITE_URL}</b>`) +
+                 step(2, 'Toque em <b>📲 BAIXAR O APP</b> na tela inicial do jogo.') +
+                 step(3, 'O ícone <b>Metro Crime</b> aparece junto dos seus apps e funciona até sem internet.');
+        } else if (isIOS()) {
+          html = step(1, 'Abra este site no <b>Safari</b>.') +
+                 step(2, 'Toque no botão <b>Compartilhar</b> (quadrado com seta para cima ⬆️).') +
+                 step(3, 'Escolha <b>Adicionar à Tela de Início</b> e toque em <b>Adicionar</b>.') +
+                 step(4, 'Abra pelo ícone <b>Metro Crime</b>: o jogo abre em tela cheia e funciona offline.');
+        } else {
+          html = step(1, 'No <b>Chrome</b>, toque no menu <b>⋮</b> (três pontinhos, no canto de cima).') +
+                 step(2, 'Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.') +
+                 step(3, 'Confirme em <b>Instalar</b>. O ícone <b>Metro Crime</b> aparece junto dos seus apps e funciona offline.') +
+                 step('💻', 'No computador: clique no ícone de instalar (🖥️⬇) na barra de endereço do Chrome ou Edge.');
+        }
+        steps.innerHTML = html;
+        document.getElementById('inst-file').style.display = location.protocol.startsWith('http') ? '' : 'none';
+        document.getElementById('install-modal').classList.add('active');
+      }
+
+      async function installApp() {
+        if (isStandalone()) { showBanner('VOCÊ JÁ ESTÁ USANDO O APP!', '#4ade80', 2); return; }
+        if (installPrompt) {
+          installPrompt.prompt();
+          try { await installPrompt.userChoice; } catch (e) {}
+          installPrompt = null;
+          return;
+        }
+        showInstallHelp();
+      }
+
+      document.getElementById('btn-install').addEventListener('click', e => { e.stopPropagation(); installApp(); });
+      document.getElementById('close-install').addEventListener('click', () => document.getElementById('install-modal').classList.remove('active'));
+      document.getElementById('install-modal').addEventListener('click', e => { if (e.target.id === 'install-modal') e.currentTarget.classList.remove('active'); });
+
       // ==================== BANCO METRO ====================
       function nearBank() {
         if (player.vehicle || player.freefall || player.parachute) return null;
@@ -7579,7 +7672,8 @@
             { icon: '🌗', title: `Horário: ${TIME_MODES[state.timeModeIdx]}`, sub: 'Dia, pôr do sol, noite ou ciclo automático', run: () => { state.timeModeIdx = (state.timeModeIdx + 1) % TIME_MODES.length; } },
             { icon: '🌦️', title: `Clima: ${WEATHER_MODES[state.weatherIdx]}`, sub: 'Sol, chuva ou tempestade', run: () => { state.weatherIdx = (state.weatherIdx + 1) % WEATHER_MODES.length; } },
             { icon: '🖼️', title: `Papel de parede: ${WALLPAPERS[phone.wall].name}`, sub: 'Troca o fundo do celular', run: () => { phone.wall = (phone.wall + 1) % WALLPAPERS.length; } },
-            { icon: '🗺️', title: `Radar: ${state.radarZoomWide ? 'VISÃO AMPLA' : 'ZOOM PRÓXIMO'}`, sub: 'Zoom do minimapa', run: () => { state.radarZoomWide = !state.radarZoomWide; } }
+            { icon: '🗺️', title: `Radar: ${state.radarZoomWide ? 'VISÃO AMPLA' : 'ZOOM PRÓXIMO'}`, sub: 'Zoom do minimapa', run: () => { state.radarZoomWide = !state.radarZoomWide; } },
+            { icon: '📲', title: isStandalone() ? 'App instalado ✓' : 'Baixar o app', sub: isStandalone() ? 'Você está jogando pelo app' : 'Instale o Metro Crime no celular ou PC', run: () => { togglePhone(false); installApp(); } }
           ];
         }
         if (phone.screen === 'messages') {
@@ -7927,6 +8021,7 @@
           document.getElementById('shop-modal').classList.remove('active');
           document.getElementById('controls-modal').classList.remove('active');
           closeBankModal();
+          document.getElementById('install-modal').classList.remove('active');
           return;
         }
         if (e.code === 'KeyP') {

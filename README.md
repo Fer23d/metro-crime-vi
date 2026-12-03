@@ -4,6 +4,11 @@ Jogo de ação em mundo aberto 2.5D feito em um único arquivo HTML (Canvas 2D +
 
 ▶️ **Jogar online:** https://fer23d.github.io/metro-crime-vi/
 
+## 📲 Baixar o app
+O jogo pode ser instalado como app no celular ou no PC e funciona **sem internet**:
+- **Android / PC (Chrome ou Edge):** abra o link acima e toque em **📲 BAIXAR O APP** na tela inicial do jogo (ou menu ⋮ → *Instalar app*).
+- **iPhone (Safari):** Compartilhar ⬆️ → *Adicionar à Tela de Início*.
+
 ## Destaques
 - Cidade aberta 9600×9600 com praia, aeroporto, carros, motos, helicópteros e caça
 - Polícia, bombeiros e SAMU: trabalhe de plantão atendendo chamados
