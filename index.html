@@ -1905,10 +1905,10 @@
 
         // Estruturas 2.5D do Aeroporto Internacional
         const ap = city.airport;
-        city.buildings.push({ x: ap.x + 260, y: ap.y + 110, w: 940, h: 185, h25d: 0.24, color: '#1e293b', roof: '#0f172a', trim: '#38bdf8', arch: 'glass', label: 'TERMINAL INTERNACIONAL', labelColor: '#38bdf8' });
-        city.buildings.push({ x: ap.x + 1320, y: ap.y + 120, w: 120, h: 120, h25d: 0.48, color: '#334155', roof: '#0f172a', trim: '#38bdf8', arch: 'glass', isTower: true, label: 'TORRE', labelColor: '#facc15' });
-        city.buildings.push({ x: ap.x + 1580, y: ap.y + 110, w: 340, h: 210, h25d: 0.19, color: '#475569', roof: '#334155', trim: '#94a3b8', arch: 'concrete', label: 'HANGAR 01', labelColor: '#e2e8f0' });
-        city.buildings.push({ x: ap.x + 2000, y: ap.y + 110, w: 340, h: 210, h25d: 0.19, color: '#475569', roof: '#334155', trim: '#94a3b8', arch: 'concrete', label: 'HANGAR 02', labelColor: '#e2e8f0' });
+        city.buildings.push({ x: ap.x + 260, y: ap.y + 110, w: 940, h: 185, h25d: 0.24, color: '#475569', roof: '#334155', trim: '#38bdf8', arch: 'glass', label: 'TERMINAL INTERNACIONAL', labelColor: '#38bdf8' });
+        city.buildings.push({ x: ap.x + 1320, y: ap.y + 120, w: 120, h: 120, h25d: 0.48, color: '#64748b', roof: '#334155', trim: '#38bdf8', arch: 'glass', isTower: true, label: 'TORRE', labelColor: '#facc15' });
+        city.buildings.push({ x: ap.x + 1580, y: ap.y + 110, w: 340, h: 210, h25d: 0.19, color: '#64748b', roof: '#526079', trim: '#cbd5e1', arch: 'concrete', label: 'HANGAR 01', labelColor: '#e2e8f0' });
+        city.buildings.push({ x: ap.x + 2000, y: ap.y + 110, w: 340, h: 210, h25d: 0.19, color: '#64748b', roof: '#526079', trim: '#cbd5e1', arch: 'concrete', label: 'HANGAR 02', labelColor: '#e2e8f0' });
 
         // Tanques de combustível de aviação explodíveis
         for (let ft = 0; ft < 4; ft++) {
@@ -3127,8 +3127,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '1.8';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • novo Fórmula 1 e mísseis teleguiados no F-22`;
+      const GAME_VERSION = '1.9';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • noite e aeroporto mais claros`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -4955,7 +4955,7 @@
       }
 
       function renderLighting(w, h) {
-        const dark = clamp(state.nightLevel * 0.74 + (state.weatherIdx === 1 ? 0.1 : state.weatherIdx === 2 ? 0.2 : 0), 0, 0.86);
+        const dark = clamp(state.nightLevel * 0.5 + (state.weatherIdx === 1 ? 0.07 : state.weatherIdx === 2 ? 0.13 : 0), 0, 0.62);
         const z = state.cam.zoom;
 
         // Tom quente do pôr do sol / amanhecer
@@ -4975,7 +4975,7 @@
           lctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
           lctx.globalCompositeOperation = 'source-over';
           lctx.clearRect(0, 0, w, h);
-          lctx.fillStyle = `rgba(3, 7, 22, ${dark})`;
+          lctx.fillStyle = `rgba(8, 16, 44, ${dark})`;
           lctx.fillRect(0, 0, w, h);
           lctx.globalCompositeOperation = 'destination-out';
 
@@ -5005,7 +5005,17 @@
             lctx.fill();
           };
 
-          punch(player.x, player.y, 170, 0.4);
+          punch(player.x, player.y, 260, 0.55);
+          // Aeroporto iluminado à noite: balizamento da pista e holofotes do pátio
+          {
+            const ap = city.airport;
+            const rwyY = ap.y + 620, rwyH = 190, rwyX = ap.x + 180, rwyW = 3200;
+            for (let lx = rwyX; lx <= rwyX + rwyW; lx += 240) {
+              punch(lx, rwyY, 150, 0.75);
+              punch(lx, rwyY + rwyH, 150, 0.75);
+            }
+            for (let fx = ap.x + 300; fx < ap.x + ap.w; fx += 420) punch(fx, ap.y + 400, 260, 0.85);
+          }
           city.streetlights.forEach(sl => punch(sl.x, sl.y, 165, 0.9));
           city.buildings.forEach(b => {
             if (b.neonText) punch(b.x + b.w / 2, b.y + b.h, 150, 0.55);
@@ -5581,17 +5591,43 @@
         // 5. Aeroporto Internacional (Pista 09L/27R, Luzes Sequenciais, Fingers, Biruta)
         const ap = city.airport;
         if (ap.x + ap.w > minX && ap.x < maxX && ap.y + ap.h > minY && ap.y < maxY) {
-          ctx.fillStyle = '#1e293b';
+          // Grama do aeródromo + pátio de concreto
+          ctx.fillStyle = '#3f6b3a';
           ctx.fillRect(ap.x, ap.y, ap.w, ap.h);
-          ctx.strokeStyle = '#64748b'; ctx.lineWidth = 4;
+          ctx.fillStyle = '#7c8797';
+          ctx.fillRect(ap.x + 40, ap.y + 40, ap.w - 80, 500);
+          ctx.strokeStyle = 'rgba(15,23,42,0.18)'; ctx.lineWidth = 2;
+          for (let gx = ap.x + 40; gx < ap.x + ap.w - 40; gx += 120) { ctx.beginPath(); ctx.moveTo(gx, ap.y + 40); ctx.lineTo(gx, ap.y + 540); ctx.stroke(); }
+          for (let gy = ap.y + 40; gy < ap.y + 540; gy += 120) { ctx.beginPath(); ctx.moveTo(ap.x + 40, gy); ctx.lineTo(ap.x + ap.w - 40, gy); ctx.stroke(); }
+          ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 4;
           ctx.strokeRect(ap.x, ap.y, ap.w, ap.h);
 
           // Pista Principal 09L / 27R
           const rwyY = ap.y + 620, rwyH = 190, rwyX = ap.x + 180, rwyW = 3200;
-          ctx.fillStyle = '#0f172a';
+          // Pistas de taxi ligando o pátio à pista
+          ctx.fillStyle = '#4b5563';
+          [ap.x + 520, ap.x + 1700, ap.x + 2900].forEach(tx => ctx.fillRect(tx, ap.y + 530, 90, 100));
+          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
+          [ap.x + 565, ap.x + 1745, ap.x + 2945].forEach(tx => { ctx.beginPath(); ctx.moveTo(tx, ap.y + 300); ctx.lineTo(tx, rwyY + rwyH / 2); ctx.stroke(); });
+          ctx.fillStyle = '#4b5563';
           ctx.fillRect(rwyX, rwyY, rwyW, rwyH);
+          ctx.fillStyle = 'rgba(15,23,42,0.18)';
+          ctx.fillRect(rwyX, rwyY + rwyH * 0.3, rwyW, rwyH * 0.4);
           ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 4;
           ctx.strokeRect(rwyX, rwyY, rwyW, rwyH);
+          // Luzes de borda da pista (acesas sempre, brilham mais à noite)
+          for (let lx = rwyX; lx <= rwyX + rwyW; lx += 80) {
+            const endZone = lx < rwyX + 300 || lx > rwyX + rwyW - 300;
+            ctx.fillStyle = endZone ? '#fde047' : '#f8fafc';
+            if (nightLevel > 0.3) { ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 12; }
+            ctx.beginPath(); ctx.arc(lx, rwyY - 8, 4, 0, Math.PI * 2); ctx.arc(lx, rwyY + rwyH + 8, 4, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.shadowBlur = 0;
+          // Luzes de cabeceira: verdes no início, vermelhas no fim
+          for (let k = 0; k < 9; k++) {
+            ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(rwyX - 6, rwyY + 10 + k * 21, 4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(rwyX + rwyW + 6, rwyY + 10 + k * 21, 4, 0, Math.PI * 2); ctx.fill();
+          }
 
           // Piano Keys nas cabeceiras
           ctx.fillStyle = '#f8fafc';
