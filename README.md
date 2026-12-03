@@ -1,0 +1,31 @@
+# METRO CRIME VI — Edição Definitiva
+
+Jogo de ação em mundo aberto 2.5D feito em um único arquivo HTML (Canvas 2D + Web Audio), sem dependências.
+
+▶️ **Jogar online:** https://fer23d.github.io/metro-crime-vi/
+
+## Destaques
+- Cidade aberta 9600×9600 com praia, aeroporto, carros, motos, helicópteros e caça
+- Polícia, bombeiros e SAMU: trabalhe de plantão atendendo chamados
+- Sirenes (com modo silencioso) e trânsito que abre caminho para emergências
+- Celular no jogo: ligue para 190, 192 e 193, contatos, SMS, câmera e ajustes
+- Missões, corridas, saltos, nitro, pacotes escondidos e progresso salvo
+- Versão para celular com joystick, setas para dirigir e tela cheia
+
+## Controles (teclado)
+| Tecla | Ação |
+|---|---|
+| WASD / Setas | Mover / dirigir |
+| Shift | Correr / nitro |
+| E / F | Entrar / sair do veículo |
+| Espaço | Freio de mão |
+| H / J / U | Sirene / tom / sirene silenciosa |
+| N | Plantão |
+| O | Celular |
+| Tab | Controles |
+| F11 | Tela cheia |
+
+No celular, os controles touch aparecem automaticamente. Jogue com o aparelho deitado.
+
+## Rodar localmente
+Basta abrir o `index.html` no navegador.
