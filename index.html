@@ -830,6 +830,30 @@
     .ph-stat { background: rgba(15,23,42,0.6); border-radius: 11px; padding: 7px; text-align: center; }
     .ph-stat b { display: block; font-size: 16px; font-family: var(--font-mono); color: #facc15; }
     .ph-stat span { font-size: 9px; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.8px; }
+    .mu-now { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; flex-shrink: 0; }
+    .mu-art { width: 74px; height: 74px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px; flex-shrink: 0;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.5), inset 0 0 0 5px rgba(0,0,0,0.3), inset 0 0 0 22px rgba(255,255,255,0.07); }
+    .mu-art.spin { animation: muSpin 4s linear infinite; }
+    @keyframes muSpin { to { transform: rotate(360deg); } }
+    .mu-meta { min-width: 0; display: flex; flex-direction: column; }
+    .mu-meta b { font-size: 15px; line-height: 1.15; }
+    .mu-meta span { font-size: 12px; opacity: 0.88; margin-top: 2px; }
+    .mu-meta small { font-size: 10px; opacity: 0.65; margin-top: 3px; }
+    .mu-viz { display: flex; align-items: flex-end; gap: 3px; height: 30px; margin: 2px 0 6px; flex-shrink: 0; }
+    .mu-viz i { flex: 1; height: 8%; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, #f0abfc, #8b5cf6); transition: height 0.08s; }
+    .mu-prog { height: 7px; border-radius: 4px; background: rgba(255,255,255,0.22); cursor: pointer; flex-shrink: 0; overflow: hidden; }
+    .mu-bar { height: 100%; border-radius: 4px; background: #f8fafc; pointer-events: none; }
+    .mu-times { display: flex; justify-content: space-between; font-size: 10px; opacity: 0.75; font-family: var(--font-mono); margin: 3px 0 4px; flex-shrink: 0; }
+    .mu-ctrl { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; margin-bottom: 6px; flex-shrink: 0; }
+    .mu-ctrl button { background: none; border: none; color: #fff; font-size: 18px; cursor: pointer; opacity: 0.85; width: 36px; height: 36px; border-radius: 50%; }
+    .mu-ctrl button.on { background: rgba(255,255,255,0.22); opacity: 1; }
+    .mu-ctrl .mu-play { width: 52px; height: 52px; font-size: 21px; background: #f8fafc; color: #0f172a; opacity: 1; box-shadow: 0 6px 16px rgba(0,0,0,0.45); }
+    .mu-vol { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-shrink: 0; }
+    .mu-vol button { background: none; border: none; font-size: 15px; cursor: pointer; padding: 2px; }
+    .mu-volbar { flex: 1; height: 5px; border-radius: 4px; background: rgba(255,255,255,0.22); overflow: hidden; }
+    .mu-volbar div { height: 100%; background: #f0abfc; }
+    .mu-list .ph-item { padding: 6px 9px; }
+    .ph-item.mu-cur b { color: #f0abfc; }
     .ph-homebar { position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%); width: 100px; height: 5px; border-radius: 5px; background: rgba(255,255,255,0.75); cursor: pointer; }
     #phone-toast {
       position: fixed; right: 24px; top: 150px; z-index: 75; display: flex; gap: 10px; align-items: flex-start;
@@ -1113,6 +1137,7 @@
         <div class="ctrl-item"><span>Águia Policial: Rapel BOPE / Reforço / Caso</span><span class="ctrl-key">G / V / N</span></div>
         <div class="ctrl-item"><span>Holofote Heli / Foguetes Apache / Mísseis teleguiados do F-22 (mire até TRAVADO)</span><span class="ctrl-key">L / CLIQUE DIR ou X</span></div>
         <div class="ctrl-item"><span>Pausar o jogo (menu com mapa, salvar e som)</span><span class="ctrl-key">P / ESC</span></div>
+        <div class="ctrl-item"><span>App Música no celular: ↑↓ escolhe, Enter toca/pausa, ←→ troca de faixa</span><span class="ctrl-key">O → 🎵</span></div>
         <div class="ctrl-item"><span>Base Militar: bombas do B-2, foguetes do A-10 e Black Hawk, suprimentos do C-130/Chinook</span><span class="ctrl-key">X / CLIQUE DIR</span></div>
         <div class="ctrl-item"><span>Sirene On-Off / Trocar Tom / Rádio FM</span><span class="ctrl-key">H / J / B</span></div>
         <div class="ctrl-item"><span>Zoom Minimapa / Horário / Clima / Som</span><span class="ctrl-key">Z / T / R / M</span></div>
@@ -1432,7 +1457,7 @@
 
           this.skidGain.gain.setTargetAtTime(isSkidding ? 0.04 : 0, now, 0.05);
 
-          if (this.radioGain && inVeh && radioStation && radioStation.style !== 'off' && !(emergencyInfo && emergencyInfo.active)) {
+          if (this.radioGain && inVeh && radioStation && radioStation.style !== 'off' && !(emergencyInfo && emergencyInfo.active) && !music.playing) {
             const step = Math.floor(t * 4) % 8;
             const seq = radioStation.style === 'synth'
               ? [1, 1, 1.5, 1.2, 1.33, 1.33, 1.5, 1.2]
@@ -3552,8 +3577,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.1';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • base militar no norte do mapa`;
+      const GAME_VERSION = '2.2';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • app de música no celular`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -3880,6 +3905,7 @@
         }
 
         updatePhone(dt);
+        musicUi();
         updateMissiles(dt);
         {
           const inBase = player.x > MILBASE.x && player.x < MILBASE.x + MILBASE.w && player.y > MILBASE.y && player.y < MILBASE.y + MILBASE.h;
@@ -8729,7 +8755,8 @@
         { id: 'camera', icon: '📷', name: 'Câmera', bg: 'linear-gradient(145deg,#94a3b8,#334155)' },
         { id: 'bank', icon: '🏦', name: 'Banco', bg: 'linear-gradient(145deg,#34d399,#047857)' },
         { id: 'settings', icon: '⚙️', name: 'Ajustes', bg: 'linear-gradient(145deg,#64748b,#1e293b)' },
-        { id: 'map', icon: '🗺️', name: 'Mapa', bg: 'linear-gradient(145deg,#a78bfa,#6d28d9)' }
+        { id: 'map', icon: '🗺️', name: 'Mapa', bg: 'linear-gradient(145deg,#a78bfa,#6d28d9)' },
+        { id: 'music', icon: '🎵', name: 'Música', bg: 'linear-gradient(145deg,#f472b6,#9d174d)' }
       ];
       const CONTACTS = [
         { num: '5550100', label: '555-0100', name: 'Mãe', icon: '👩', desc: 'Ela sempre atende' },
@@ -8751,6 +8778,309 @@
         'Mãe: Tô fazendo feijoada domingo. Vem e traz aquele seu amigo do carro esportivo.',
         'Mãe: Recebi uma ligação estranha de um tal de Dr. Batista... tá tudo bem?'
       ];
+
+      // ==================== APP DE MÚSICA (SINTETIZADOR PROCEDURAL) ====================
+      const SCALES = { minor: [0, 2, 3, 5, 7, 8, 10], major: [0, 2, 4, 5, 7, 9, 11], dorian: [0, 2, 3, 5, 7, 9, 10] };
+      const MUSIC_STYLES = {
+        synthwave: { name: 'Synthwave', scale: 'minor', prog: [0, 5, 2, 6], kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.', bass: 'x.x.x.x.x.x.x.x.', bassType: 'saw', pad: 'saw', lead: 'saw', arp: true, density: 0.42 },
+        funk: { name: 'Funk', scale: 'minor', prog: [0, 0, 5, 4], kick: 'x..x..x...x..x..', clap: '....x..x....x...', hat: '..x...x...x...x.', tom: '.x...x.x.x...x..', bass: 'x..x..x...x..x..', bassType: '808', lead: 'square', density: 0.5 },
+        trap: { name: 'Trap', scale: 'minor', prog: [0, 5, 3, 4], kick: 'x......x..x.....', snare: '........x.......', clap: '........x.......', hat: 'x.x.x.x.x.x.xxxx', bass: 'x......x..x.....', bassType: '808', pad: 'soft', lead: 'bell', rolls: true, density: 0.34 },
+        lofi: { name: 'Lo-fi', scale: 'dorian', prog: [0, 3, 1, 4], kick: 'x......x..x.....', snare: '....x.......x...', hat: '..x...x...x...x.', bass: 'x.....x...x.....', bassType: 'sine', pad: 'keys', lead: 'tri', swing: 0.18, crackle: true, density: 0.3 },
+        house: { name: 'House', scale: 'minor', prog: [0, 5, 6, 4], kick: 'x...x...x...x...', clap: '....x.......x...', hat: '..x...x...x...x.', ohat: '..x...x...x...x.', bass: '..x...x...x...x.', bassType: 'saw', pad: 'stab', stab: '..x..x....x..x..', lead: 'square', density: 0.4 },
+        rock: { name: 'Rock', scale: 'minor', prog: [0, 5, 6, 0], kick: 'x.....x.x.......', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', bass: 'x.x.x.x.x.x.x.x.', bassType: 'dist', pad: 'power', power: 'x.x.x.x.x.x.x.x.', lead: 'saw', density: 0.48 },
+        dnb: { name: 'Drum & Bass', scale: 'minor', prog: [0, 5, 3, 6], kick: 'x.........x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', bass: 'x...............', bassType: 'reese', pad: 'saw', lead: 'saw', density: 0.4 },
+        reggaeton: { name: 'Reggaeton', scale: 'minor', prog: [0, 5, 2, 6], kick: 'x...x...x...x...', snare: '...x..x....x..x.', hat: 'x.x.x.x.x.x.x.x.', bass: 'x..x..x.x..x..x.', bassType: 'square', pad: 'soft', lead: 'pluck', density: 0.45 },
+        chill: { name: 'Chill', scale: 'major', prog: [0, 4, 5, 3], kick: 'x.......x.......', rim: '....x.......x...', hat: '..x...x...x...x.', bass: 'x.......x.......', bassType: 'sine', pad: 'soft', lead: 'bell', rain: true, density: 0.28 },
+        electro: { name: 'Electro', scale: 'minor', prog: [0, 6, 5, 4], kick: 'x...x...x...x...', clap: '....x.......x...', hat: 'xxxxxxxxxxxxxxxx', bass: 'xxxxxxxxxxxxxxxx', bassType: 'saw', pad: 'saw', lead: 'saw', sweep: true, density: 0.5 }
+      };
+      const MUSIC_TRACKS = [
+        { title: 'Neon na Avenida', artist: 'MC Turbo', style: 'synthwave', bpm: 100, root: 45, art: '🌆', bg: 'linear-gradient(135deg,#7c3aed,#db2777)' },
+        { title: 'Baile do Morro Alto', artist: 'DJ Faísca', style: 'funk', bpm: 130, root: 41, art: '🔊', bg: 'linear-gradient(135deg,#f59e0b,#dc2626)' },
+        { title: 'Sirene no Retrovisor', artist: 'Trap Metro', style: 'trap', bpm: 140, root: 43, art: '🚨', bg: 'linear-gradient(135deg,#1d4ed8,#dc2626)' },
+        { title: 'Pôr do Sol na Praia', artist: 'Lo-Fi Lagoa', style: 'lofi', bpm: 80, root: 48, art: '🌅', bg: 'linear-gradient(135deg,#fb923c,#a855f7)' },
+        { title: 'Pista 09L', artist: 'Aeroporto Club', style: 'house', bpm: 124, root: 45, art: '✈️', bg: 'linear-gradient(135deg,#06b6d4,#2563eb)' },
+        { title: 'Forte Águia', artist: 'Batalhão 808', style: 'rock', bpm: 150, root: 40, art: '🎖️', bg: 'linear-gradient(135deg,#4d7c0f,#1c1917)' },
+        { title: 'Perseguição 5 Estrelas', artist: 'Os Fugitivos', style: 'dnb', bpm: 172, root: 42, art: '⭐', bg: 'linear-gradient(135deg,#facc15,#7c2d12)' },
+        { title: 'Dembow da Orla', artist: 'La Ola', style: 'reggaeton', bpm: 94, root: 44, art: '🏝️', bg: 'linear-gradient(135deg,#22c55e,#0e7490)' },
+        { title: 'Chuva em Metro City', artist: 'Noite Azul', style: 'chill', bpm: 88, root: 47, art: '🌧️', bg: 'linear-gradient(135deg,#334155,#0ea5e9)' },
+        { title: 'Nitro', artist: 'Velozes', style: 'electro', bpm: 128, root: 46, art: '🔥', bg: 'linear-gradient(135deg,#ef4444,#f97316)' }
+      ];
+      const music = { idx: 0, sel: 0, playing: false, step: 0, nextTime: 0, timer: null, vol: 0.7, shuffle: false, repeat: 'all', song: null, master: null, bus: null, amb: null };
+      try {
+        const ms = JSON.parse(localStorage.getItem('metroCrimeVI_music') || '{}');
+        if (Number.isFinite(ms.vol)) music.vol = clamp(ms.vol, 0, 1);
+        if (typeof ms.shuffle === 'boolean') music.shuffle = ms.shuffle;
+        if (ms.repeat === 'one' || ms.repeat === 'all') music.repeat = ms.repeat;
+      } catch (e) { /* sem armazenamento */ }
+      const saveMusicPrefs = () => { try { localStorage.setItem('metroCrimeVI_music', JSON.stringify({ vol: music.vol, shuffle: music.shuffle, repeat: music.repeat })); } catch (e) { /* ok */ } };
+
+      const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
+      const musicLen = t => 52 * (t.bpm >= 150 ? 2 : 1) * 4 * 60 / t.bpm;
+      const fmtTime = sec => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+      function musicRng(seed) {
+        let a = seed >>> 0;
+        return () => {
+          a = (a + 0x6D2B79F5) >>> 0;
+          let t = a;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function musicEnsure() {
+        sound.init();
+        const ctx = sound.ctx;
+        if (!ctx) return null;
+        if (!music.master) {
+          music.bus = ctx.createGain();
+          music.comp = ctx.createDynamicsCompressor();
+          music.comp.threshold.value = -16; music.comp.ratio.value = 4;
+          music.master = ctx.createGain(); music.master.gain.value = 0;
+          music.analyser = ctx.createAnalyser(); music.analyser.fftSize = 64; music.analyser.smoothingTimeConstant = 0.75;
+          music.viz = new Uint8Array(music.analyser.frequencyBinCount);
+          music.bus.connect(music.comp); music.comp.connect(music.master); music.master.connect(music.analyser); music.analyser.connect(ctx.destination);
+          music.delay = ctx.createDelay(1);
+          music.delayFb = ctx.createGain(); music.delayFb.gain.value = 0.32;
+          music.delayWet = ctx.createGain(); music.delayWet.gain.value = 0.3;
+          music.delay.connect(music.delayFb); music.delayFb.connect(music.delay); music.delay.connect(music.delayWet); music.delayWet.connect(music.bus);
+          const curve = new Float32Array(256);
+          for (let i = 0; i < 256; i++) { const x = i / 128 - 1; curve[i] = Math.tanh(x * 3); }
+          music.curve = curve;
+        }
+        return ctx;
+      }
+
+      function musicCompile(i) {
+        const t = MUSIC_TRACKS[i], st = MUSIC_STYLES[t.style], sc = SCALES[st.scale];
+        const rng = musicRng(1000 + i * 7919);
+        const u = t.bpm >= 150 ? 2 : 1;
+        const sections = [];
+        [['intro', 4], ['verse', 8], ['chorus', 8], ['verse', 8], ['chorus', 8], ['break', 4], ['chorus', 8], ['outro', 4]].forEach(([n, b]) => { for (let k = 0; k < b * u; k++) sections.push(n); });
+        const deg = d => sc[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7);
+        const pool = [0, 2, 4, 7, 4, 2, 1, 3, 5, 6];
+        const motif = new Array(32).fill(null);
+        for (let k = 0; k < 32; k++) {
+          const w = k % 4 === 0 ? 1.6 : k % 2 === 0 ? 1 : 0.5;
+          if (rng() < st.density * w) motif[k] = { d: pool[Math.floor(rng() * pool.length)] + (rng() < 0.18 ? 7 : 0), len: 1 + Math.floor(rng() * 3) };
+        }
+        const motifB = motif.map(n => n && { d: n.d + (rng() < 0.4 ? (rng() < 0.5 ? 1 : -1) : 0), len: n.len });
+        return { t, st, deg, sections, bars: sections.length, motif, motifB, u, stepDur: 60 / t.bpm / 4 };
+      }
+
+      // ----- instrumentos -----
+      function mEnv(g, time, a, peak, dur) {
+        g.gain.setValueAtTime(0.0001, time);
+        g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), time + a);
+        g.gain.exponentialRampToValueAtTime(0.0001, time + Math.max(a + 0.01, dur));
+      }
+      function mOsc(type, freq, time, dur, peak, attack = 0.005, filterHz = 0, detune = 0, toDelay = false) {
+        const ctx = sound.ctx;
+        const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, time);
+        if (detune) o.detune.setValueAtTime(detune, time);
+        const g = ctx.createGain(); mEnv(g, time, attack, peak, dur);
+        if (filterHz) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filterHz; o.connect(f); f.connect(g); } else o.connect(g);
+        g.connect(music.bus);
+        if (toDelay) g.connect(music.delay);
+        o.start(time); o.stop(time + dur + 0.06);
+        return o;
+      }
+      function mNoise(time, dur, peak, type, freq, q = 1) {
+        const ctx = sound.ctx;
+        const src = ctx.createBufferSource(); src.buffer = sound.noiseBuf;
+        const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+        const g = ctx.createGain(); mEnv(g, time, 0.002, peak, dur);
+        src.connect(f); f.connect(g); g.connect(music.bus);
+        src.start(time, Math.random() * 1.5); src.stop(time + dur + 0.06);
+      }
+      function mDrop(time, f0, f1, fall, dur, v) {
+        const ctx = sound.ctx;
+        const o = ctx.createOscillator(); o.type = 'sine';
+        o.frequency.setValueAtTime(f0, time); o.frequency.exponentialRampToValueAtTime(f1, time + fall);
+        const g = ctx.createGain(); g.gain.setValueAtTime(v, time); g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+        o.connect(g); g.connect(music.bus); o.start(time); o.stop(time + dur + 0.05);
+      }
+      const mKick = (t, v, deep) => mDrop(t, deep ? 130 : 160, 42, 0.12, deep ? 0.45 : 0.3, v);
+      const mTom = (t, v) => mDrop(t, 240, 110, 0.15, 0.22, v);
+      const mSnare = (t, v) => { mNoise(t, 0.18, v, 'highpass', 1400); mOsc('triangle', 190, t, 0.1, v * 0.5); };
+      const mClap = (t, v) => { for (let k = 0; k < 3; k++) mNoise(t + k * 0.011, 0.08 + k * 0.03, v * (k === 2 ? 1 : 0.6), 'bandpass', 1600, 1.2); };
+      const mRim = (t, v) => { mOsc('square', 820, t, 0.04, v * 0.35, 0.001, 3000); mNoise(t, 0.03, v * 0.5, 'highpass', 3000); };
+      const mHat = (t, v, open) => mNoise(t, open ? 0.28 : 0.045, v, 'highpass', 7500);
+
+      function mBass(time, midi, type, sd, v) {
+        const f = midiHz(midi), ctx = sound.ctx;
+        if (type === '808') {
+          const o = ctx.createOscillator(); o.type = 'sine';
+          o.frequency.setValueAtTime(f * 1.5, time); o.frequency.exponentialRampToValueAtTime(f, time + 0.06);
+          const sh = ctx.createWaveShaper(); sh.curve = music.curve;
+          const g = ctx.createGain(); g.gain.setValueAtTime(0.42 * v, time); g.gain.exponentialRampToValueAtTime(0.0001, time + sd * 6);
+          o.connect(sh); sh.connect(g); g.connect(music.bus); o.start(time); o.stop(time + sd * 6 + 0.05);
+        } else if (type === 'reese') {
+          mOsc('sawtooth', f, time, sd * 15, 0.15 * v, 0.02, 320, -9);
+          mOsc('sawtooth', f, time, sd * 15, 0.15 * v, 0.02, 320, 9);
+        } else if (type === 'sine') {
+          mOsc('sine', f, time, sd * 5, 0.42 * v, 0.01);
+        } else if (type === 'dist') {
+          mOsc('sawtooth', f, time, sd * 1.8, 0.2 * v, 0.003, 900);
+        } else {
+          mOsc(type === 'square' ? 'square' : 'sawtooth', f, time, sd * 1.6, 0.19 * v, 0.004, 650 + (music.sweep || 0));
+        }
+      }
+      function mPad(time, notes, dur, type, v) {
+        notes.forEach(m => {
+          const f = midiHz(m);
+          if (type === 'keys') mOsc('triangle', f, time, dur * 0.9, 0.07 * v, 0.01, 2200);
+          else if (type === 'soft') { mOsc('sine', f, time, dur, 0.06 * v, 0.25); mOsc('triangle', f * 2, time, dur, 0.014 * v, 0.3); }
+          else { mOsc('sawtooth', f, time, dur, 0.026 * v, 0.3, 1400, -7); mOsc('sawtooth', f, time, dur, 0.026 * v, 0.3, 1400, 7); }
+        });
+      }
+      function mLead(time, midi, dur, type, v) {
+        const f = midiHz(midi), ctx = sound.ctx;
+        const o = ctx.createOscillator();
+        o.type = type === 'saw' ? 'sawtooth' : type === 'bell' || type === 'tri' ? 'triangle' : 'square';
+        o.frequency.setValueAtTime(f, time);
+        const filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = type === 'pluck' ? 1700 : type === 'bell' ? 5000 : 2600;
+        const g = ctx.createGain();
+        const peak = (type === 'bell' || type === 'tri' ? 0.12 : 0.07) * v;
+        const d = type === 'pluck' || type === 'bell' ? Math.max(dur, 0.35) : dur;
+        mEnv(g, time, 0.01, peak, d);
+        o.connect(filt); filt.connect(g); g.connect(music.bus); g.connect(music.delay);
+        if (type === 'saw' || type === 'square') {
+          const lfo = ctx.createOscillator(); lfo.frequency.value = 5.5;
+          const lg = ctx.createGain(); lg.gain.value = 5;
+          lfo.connect(lg); lg.connect(o.detune); lfo.start(time); lfo.stop(time + d + 0.06);
+        }
+        o.start(time); o.stop(time + d + 0.06);
+        if (type === 'bell') mOsc('sine', f * 2, time, d * 0.6, peak * 0.4, 0.002);
+      }
+
+      function musicPlayStep(song, step, time) {
+        const st = song.st, bar = Math.floor(step / 16), sx = step % 16;
+        const sec = song.sections[bar] || 'outro';
+        const cd = st.prog[bar % st.prog.length];
+        const root = song.t.root, sd = song.stepDur;
+        const hit = pat => !!pat && pat[sx] === 'x';
+        const fade = sec === 'outro' ? Math.max(0.12, (song.bars - bar) / (4 * song.u)) : 1;
+        const drums = sec !== 'intro' && sec !== 'break';
+        if (st.sweep) music.sweep = 1400 * (0.5 + 0.5 * Math.sin(step / 24));
+        if (drums) {
+          if (hit(st.kick)) mKick(time, 0.85 * fade, st.bassType === '808');
+          if (hit(st.snare)) mSnare(time, 0.42 * fade);
+          if (hit(st.clap)) mClap(time, 0.38 * fade);
+          if (hit(st.rim)) mRim(time, 0.32 * fade);
+          if (hit(st.tom)) mTom(time, 0.3 * fade);
+          if (hit(st.ohat)) mHat(time, 0.07 * fade, true);
+        }
+        if (sec !== 'break' && hit(st.hat)) {
+          mHat(time, (sec === 'intro' ? 0.06 : 0.11) * fade, false);
+          if (st.rolls && sx >= 12 && bar % 2 === 1) mHat(time + sd / 2, 0.07 * fade, false);
+        }
+        if ((sec !== 'intro' || bar >= 2 * song.u) && sec !== 'break' && hit(st.bass)) {
+          const low = st.bassType === '808' || st.bassType === 'sine' || st.bassType === 'reese';
+          mBass(time, root + song.deg(cd) - (low ? 12 : 0), st.bassType, sd, fade);
+        }
+        const chord = [cd, cd + 2, cd + 4].map(d => root + 12 + song.deg(d));
+        if (st.pad === 'stab') {
+          if (sec !== 'intro' && hit(st.stab)) chord.forEach(m => mOsc('sawtooth', midiHz(m + 12), time, sd * 1.4, 0.045 * fade, 0.003, 2600));
+          if (sx === 0 && (sec === 'intro' || sec === 'break')) mPad(time, chord, sd * 16, 'soft', fade);
+        } else if (st.pad === 'power') {
+          if (drums && hit(st.power)) [0, 7, 12].forEach(iv => mOsc('square', midiHz(root + song.deg(cd) + iv), time, sd * 1.7, 0.035 * fade, 0.003, 1700));
+          if (sx === 0 && !drums) mPad(time, chord, sd * 16, 'saw', fade);
+        } else if (st.pad && sx === 0) {
+          mPad(time, chord, sd * 16, st.pad, fade);
+        }
+        if (st.arp && (sec === 'verse' || sec === 'chorus')) {
+          mOsc('triangle', midiHz(root + 24 + song.deg(cd + [0, 2, 4, 7][sx % 4])), time, 0.16, 0.045 * fade, 0.003, 3200, 0, true);
+        }
+        if (sec === 'chorus' || sec === 'break' || (sec === 'verse' && !st.arp && bar % 4 >= 2)) {
+          const ms = (bar % 2) * 16 + sx;
+          const m = (Math.floor(bar / 2) % 2 ? song.motifB : song.motif)[ms];
+          if (m) mLead(time, root + 24 + song.deg(cd + m.d), m.len * sd * 1.1, st.lead, (sec === 'chorus' ? 1 : 0.6) * fade);
+        }
+      }
+
+      function musicAmbient() {
+        if (music.amb) { try { music.amb.src.stop(); } catch (e) { /* ok */ } music.amb = null; }
+        const st = music.song && music.song.st;
+        if (!st || !(st.crackle || st.rain)) return;
+        const ctx = sound.ctx;
+        const src = ctx.createBufferSource(); src.buffer = sound.noiseBuf; src.loop = true;
+        const f = ctx.createBiquadFilter(); f.type = st.rain ? 'lowpass' : 'highpass'; f.frequency.value = st.rain ? 1100 : 3000;
+        const g = ctx.createGain(); g.gain.value = st.rain ? 0.05 : 0.012;
+        src.connect(f); f.connect(g); g.connect(music.bus); src.start();
+        music.amb = { src, g, base: g.gain.value };
+      }
+
+      function musicTick() {
+        const ctx = sound.ctx;
+        if (!ctx || !music.master) return;
+        music.master.gain.setTargetAtTime(music.playing && !sound.muted ? music.vol * 0.9 : 0, ctx.currentTime, 0.05);
+        if (music.amb) music.amb.g.gain.setTargetAtTime(music.playing ? music.amb.base : 0, ctx.currentTime, 0.1);
+        if (!music.playing || !music.song || ctx.state !== 'running') return;
+        if (music.nextTime < ctx.currentTime - 0.2) music.nextTime = ctx.currentTime + 0.05;
+        const song = music.song;
+        let guard = 0;
+        while (music.nextTime < ctx.currentTime + 0.14 && guard++ < 64) {
+          if (music.step >= song.bars * 16) { musicEnded(); return; }
+          musicPlayStep(song, music.step, music.nextTime);
+          const sw = song.st.swing ? (music.step % 2 === 0 ? song.st.swing : -song.st.swing) : 0;
+          music.nextTime += song.stepDur * (1 + sw);
+          music.step++;
+        }
+      }
+
+      function musicLoad(i, announce = true) {
+        if (!musicEnsure()) return;
+        music.idx = (i + MUSIC_TRACKS.length) % MUSIC_TRACKS.length;
+        music.sel = music.idx;
+        music.song = musicCompile(music.idx);
+        music.step = 0;
+        music.nextTime = sound.ctx.currentTime + 0.08;
+        music.playing = true;
+        musicAmbient();
+        if (!music.timer) music.timer = setInterval(musicTick, 25);
+        const t = MUSIC_TRACKS[music.idx];
+        if (phone.open && phone.screen === 'music') renderPhone();
+        else if (announce) showPhoneToast('🎵', 'Tocando agora', `${t.title} — ${t.artist}`);
+      }
+      function musicToggle() {
+        if (!music.song) { musicLoad(music.sel, false); return; }
+        if (!musicEnsure()) return;
+        music.playing = !music.playing;
+        if (music.playing) music.nextTime = sound.ctx.currentTime + 0.06;
+      }
+      function musicNext() {
+        const n = MUSIC_TRACKS.length;
+        let ni = (music.idx + 1) % n;
+        if (music.shuffle && n > 1) { do { ni = randInt(0, n - 1); } while (ni === music.idx); }
+        musicLoad(ni);
+      }
+      function musicPrev() {
+        if (music.song && music.step > 48) { music.step = 0; return; }
+        musicLoad(music.idx - 1);
+      }
+      function musicEnded() {
+        if (music.repeat === 'one') { music.step = 0; return; }
+        musicNext();
+      }
+      function musicUi() {
+        if (!phone.open || phone.screen !== 'music') return;
+        const bar = document.getElementById('mu-bar');
+        if (!bar) return;
+        const t = MUSIC_TRACKS[music.idx], total = musicLen(t);
+        const el = music.song ? Math.min(total, music.step * music.song.stepDur) : 0;
+        bar.style.width = `${(el / total * 100).toFixed(1)}%`;
+        document.getElementById('mu-el').textContent = fmtTime(el);
+        const viz = document.getElementById('mu-viz');
+        if (viz && music.analyser) {
+          music.analyser.getByteFrequencyData(music.viz);
+          for (let k = 0; k < viz.children.length; k++) {
+            const v = music.playing && !sound.muted ? music.viz[Math.min(music.viz.length - 1, 1 + k)] / 255 : 0;
+            viz.children[k].style.height = `${8 + v * 92}%`;
+          }
+        }
+      }
+
       const phone = { open: false, screen: 'home', sel: 0, dial: '', messages: [], unread: 0, call: null, wall: 0, toastTimer: 0, ringTimer: 0, lastClock: '' };
 
       const escHtml = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -9055,7 +9385,7 @@
       }
 
       function renderPhone() {
-        document.getElementById('phone-screen').style.background = WALLPAPERS[phone.wall].css;
+        document.getElementById('phone-screen').style.background = phone.screen === 'music' ? 'linear-gradient(170deg, #4a044e, #1e1b4b 45%, #0f172a)' : WALLPAPERS[phone.wall].css;
         document.getElementById('ph-time').textContent = clockLabel();
         const body = document.getElementById('ph-body');
         const back = title => `<div class="ph-header"><button class="ph-back" data-act="back">‹</button>${title}</div>`;
@@ -9096,6 +9426,21 @@
             ['Casos PM', state.policeCasesDone], ['Procurado', '★'.repeat(state.wantedStars) || '—']
           ];
           html += '<div class="ph-stats">' + cells.map(([k, v]) => `<div class="ph-stat"><b>${escHtml(v)}</b><span>${k}</span></div>`).join('') + '</div>';
+        } else if (phone.screen === 'music') {
+          const t = MUSIC_TRACKS[music.idx], total = musicLen(t);
+          const el = music.song ? Math.min(total, music.step * music.song.stepDur) : 0;
+          html += back('Música');
+          html += `<div class="mu-now"><div class="mu-art ${music.playing ? 'spin' : ''}" style="background:${t.bg}">${t.art}</div><div class="mu-meta"><b>${escHtml(t.title)}</b><span>${escHtml(t.artist)}</span><small>${MUSIC_STYLES[t.style].name} • ${t.bpm} BPM</small></div></div>`;
+          html += `<div class="mu-viz" id="mu-viz">${'<i></i>'.repeat(18)}</div>`;
+          html += `<div class="mu-prog" data-act="mseek"><div class="mu-bar" id="mu-bar" style="width:${(el / total * 100).toFixed(1)}%"></div></div>`;
+          html += `<div class="mu-times"><span id="mu-el">${fmtTime(el)}</span><span>${fmtTime(total)}</span></div>`;
+          html += `<div class="mu-ctrl"><button data-act="mshuf" class="${music.shuffle ? 'on' : ''}" title="Aleatório">🔀</button><button data-act="mprev" title="Anterior">⏮</button><button class="mu-play" data-act="mplay" title="Tocar/Pausar">${music.playing ? '⏸' : '▶'}</button><button data-act="mnext" title="Próxima">⏭</button><button data-act="mrep" class="${music.repeat === 'one' ? 'on' : ''}" title="Repetir">${music.repeat === 'one' ? '🔂' : '🔁'}</button></div>`;
+          html += `<div class="mu-vol"><button data-act="mvol" data-val="-1">🔉</button><div class="mu-volbar"><div style="width:${Math.round(music.vol * 100)}%"></div></div><button data-act="mvol" data-val="1">🔊</button></div>`;
+          html += '<div class="ph-list mu-list">';
+          MUSIC_TRACKS.forEach((tr, i) => {
+            html += `<div class="ph-item ${i === music.sel ? 'sel' : ''} ${i === music.idx && music.song ? 'mu-cur' : ''}" data-act="mtrack" data-val="${i}"><span class="ic">${i === music.idx && music.playing ? '🔊' : tr.art}</span><div><b>${escHtml(tr.title)}</b><small>${escHtml(tr.artist)} • ${MUSIC_STYLES[tr.style].name} • ${fmtTime(musicLen(tr))}</small></div></div>`;
+          });
+          html += '</div>';
         } else if (phone.screen === 'messages') {
           html += back('Mensagens');
           html += '<div class="ph-list">';
@@ -9171,6 +9516,15 @@
           renderPhone();
           return true;
         }
+        if (phone.screen === 'music') {
+          const n = MUSIC_TRACKS.length;
+          if (up || down) { music.sel = (music.sel + (up ? -1 : 1) + n) % n; renderPhone(); return true; }
+          if (left) { musicPrev(); renderPhone(); return true; }
+          if (right) { musicNext(); renderPhone(); return true; }
+          if (enter) { if (music.sel === music.idx && music.song) musicToggle(); else musicLoad(music.sel, false); renderPhone(); return true; }
+          if (back) { phoneBack(); return true; }
+          return !!digit;
+        }
         const items = getPhoneItems();
         if ((up || down) && items.length) {
           phone.sel = (phone.sel + (up ? -1 : 1) + items.length) % items.length;
@@ -9198,6 +9552,24 @@
         else if (act === 'hang') endCall();
         else if (act === 'back') phoneBack();
         else if (act === 'home') { if (phone.screen === 'call') return; phone.screen = 'home'; phone.sel = 0; renderPhone(); }
+        else if (act === 'mplay') { musicToggle(); renderPhone(); }
+        else if (act === 'mnext') { musicNext(); renderPhone(); }
+        else if (act === 'mprev') { musicPrev(); renderPhone(); }
+        else if (act === 'mshuf') { music.shuffle = !music.shuffle; saveMusicPrefs(); renderPhone(); }
+        else if (act === 'mrep') { music.repeat = music.repeat === 'one' ? 'all' : 'one'; saveMusicPrefs(); renderPhone(); }
+        else if (act === 'mvol') { music.vol = clamp(Math.round((music.vol + Number(val) * 0.1) * 10) / 10, 0, 1); saveMusicPrefs(); renderPhone(); }
+        else if (act === 'mtrack') {
+          const i = Number(val);
+          music.sel = i;
+          if (i === music.idx && music.song) musicToggle(); else musicLoad(i, false);
+          renderPhone();
+        }
+        else if (act === 'mseek' && music.song) {
+          const r = t.getBoundingClientRect();
+          const f = clamp((e.clientX - r.left) / Math.max(1, r.width), 0, 0.999);
+          music.step = Math.floor(f * music.song.bars * 16);
+          musicUi();
+        }
       });
 
       function updateJobCard() {
@@ -9333,7 +9705,7 @@
           const elRadio = document.getElementById('radio-badge');
           if (elRadio) {
             elRadio.style.display = 'block';
-            elRadio.textContent = `RÁDIO: ${RADIO_STATIONS[state.radioIdx].name} [B]`;
+            elRadio.textContent = music.playing ? `🎵 ${MUSIC_TRACKS[music.idx].title} — ${MUSIC_TRACKS[music.idx].artist}` : `RÁDIO: ${RADIO_STATIONS[state.radioIdx].name} [B]`;
           }
 
           const showNitro = !isAir && v.type !== 'tank';
