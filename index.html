@@ -902,6 +902,9 @@
       #phone.open { bottom: 12px; }
       .ph-app .ic { width: 44px; height: 44px; font-size: 22px; }
       .ph-clock { font-size: 38px; }
+      .ph-clock { margin-top: 4px; }
+      .ph-date { margin-bottom: 10px; }
+      .ph-grid { gap: 9px 4px; }
     }
   </style>
 </head>
@@ -1169,6 +1172,9 @@
         <div class="ctrl-item"><span>Águia Policial: Rapel BOPE / Reforço / Caso</span><span class="ctrl-key">G / V / N</span></div>
         <div class="ctrl-item"><span>Holofote Heli / Foguetes Apache / Mísseis teleguiados do F-22 (mire até TRAVADO)</span><span class="ctrl-key">L / CLIQUE DIR ou X</span></div>
         <div class="ctrl-item"><span>Pausar o jogo (menu com mapa, salvar e som)</span><span class="ctrl-key">P / ESC</span></div>
+        <div class="ctrl-item"><span>Táxi: dentro de um táxi, trabalhe como taxista (Plantão)</span><span class="ctrl-key">N</span></div>
+        <div class="ctrl-item"><span>Chamar táxi: app 🚕 Táxi ou ligue 555-0106</span><span class="ctrl-key">O</span></div>
+        <div class="ctrl-item"><span>Casa: na porta, compre ou descanse e salve</span><span class="ctrl-key">E</span></div>
         <div class="ctrl-item"><span>App Música: ↑↓ escolhe, Enter toca/pausa, ←→ troca, 1 Músicas / 2 Rádios / 3 YouTube Music (cole um link)</span><span class="ctrl-key">O → 🎵</span></div>
         <div class="ctrl-item"><span>Base Militar: bombas do B-2, foguetes do A-10 e Black Hawk, suprimentos do C-130/Chinook</span><span class="ctrl-key">X / CLIQUE DIR</span></div>
         <div class="ctrl-item"><span>Sirene On-Off / Trocar Tom / Rádio FM</span><span class="ctrl-key">H / J / B</span></div>
@@ -1271,7 +1277,8 @@
       const JOBS = {
         police: { name: 'POLÍCIA MILITAR', short: 'POLÍCIA', color: '#38bdf8' },
         fire: { name: 'CORPO DE BOMBEIROS', short: 'BOMBEIROS', color: '#f97316' },
-        ems: { name: 'SAMU 192', short: 'SAMU', color: '#f43f5e' }
+        ems: { name: 'SAMU 192', short: 'SAMU', color: '#f43f5e' },
+        taxi: { name: 'TÁXI METRO', short: 'TÁXI', color: '#facc15' }
       };
       const FIRE_CALLS = ['INCÊNDIO EM PRÉDIO RESIDENCIAL', 'FOGO EM LOJA COMERCIAL', 'INCÊNDIO EM ESCRITÓRIO', 'CURTO-CIRCUITO EM EDIFÍCIO'];
       const EMS_CALLS = ['PARADA CARDÍACA', 'VÍTIMA DE ATROPELAMENTO', 'ACIDENTE DE MOTO', 'MAL SÚBITO NA CALÇADA', 'QUEDA DE ANDAIME'];
@@ -1438,20 +1445,130 @@
           return this.muted;
         }
 
+        initAir() {
+          const c = this.ctx;
+          if (!c || this.air || !this.noiseBuf) return;
+          const A = this.air = { thrS: 0, gasS: 0 };
+          const noise = () => { const n = c.createBufferSource(); n.buffer = this.noiseBuf; n.loop = true; n.start(0, Math.random() * 1.5); return n; };
+          const filt = (type, f, q) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; return b; };
+          const gain = v => { const g = c.createGain(); g.gain.value = v; return g; };
+          const osc = (type, f) => { const o = c.createOscillator(); o.type = type; o.frequency.value = f; o.start(); return o; };
+          A.out = gain(0.9); A.out.connect(c.destination);
+          // ---------- Helicóptero ----------
+          A.heli = gain(0); A.heli.connect(A.out);
+          // pás: batida grave pulsando na frequência de passagem das pás ("tchop-tchop")
+          A.slapVca = gain(0);
+          A.slapBp = filt('bandpass', 170, 0.8);
+          noise().connect(A.slapBp).connect(filt('lowpass', 900)).connect(A.slapVca);
+          A.thump = osc('sine', 46);
+          A.thump.connect(gain(0.8)).connect(A.slapVca);
+          A.slapVca.connect(A.heli);
+          A.bladeLfo = osc('sawtooth', 10);
+          const pulse = c.createWaveShaper();
+          const cv = new Float32Array(512);
+          for (let i = 0; i < 512; i++) cv[i] = Math.pow(1 - i / 511, 7);
+          pulse.curve = cv;
+          A.bladeLfo.connect(pulse).connect(A.slapVca.gain);
+          // turbina
+          A.turbG = gain(0); A.turbG.connect(A.heli);
+          A.turb = osc('triangle', 1500); A.turb.connect(A.turbG);
+          A.turb2 = osc('sine', 2350); A.turb2.connect(gain(0.6)).connect(A.turbG);
+          // rotor de cauda
+          A.tailG = gain(0); A.tailG.connect(A.heli);
+          A.tail = osc('sawtooth', 95); A.tail.connect(filt('lowpass', 650)).connect(A.tailG);
+          // vento das pás
+          A.windG = gain(0); A.windG.connect(A.heli);
+          noise().connect(filt('lowpass', 520)).connect(A.windG);
+          // ---------- Avião ----------
+          A.plane = gain(0); A.plane.connect(A.out);
+          A.jetLp = filt('lowpass', 500);
+          A.jetG = gain(0); noise().connect(A.jetLp).connect(A.jetG).connect(A.plane);
+          A.hissG = gain(0); noise().connect(filt('bandpass', 3200, 0.9)).connect(A.hissG).connect(A.plane);
+          A.whineG = gain(0); A.whineG.connect(A.plane);
+          A.whine = osc('sine', 900); A.whine.connect(A.whineG);
+          A.whine2 = osc('sine', 1350); A.whine2.connect(gain(0.45)).connect(A.whineG);
+          A.abG = gain(0); noise().connect(filt('lowpass', 160)).connect(A.abG).connect(A.plane);
+          A.propG = gain(0); A.propG.connect(A.plane);
+          A.propLp = filt('lowpass', 1100);
+          A.prop = osc('sawtooth', 80); A.prop.connect(A.propLp).connect(A.propG);
+          A.prop2 = osc('square', 40); A.prop2.connect(filt('lowpass', 380)).connect(gain(0.7)).connect(A.propG);
+          A.prop3 = osc('sawtooth', 82); A.prop3.connect(A.propLp);
+        }
+
+        // Som das aeronaves: cls 'heli' | 'plane' | null, vol = 1 para a aeronave do jogador (menor para aeronaves de IA longe)
+        updateAircraft(cls, type, rpm, spd, gas, boost, vol) {
+          if (!this.ctx) return;
+          this.initAir();
+          const A = this.air;
+          if (!A) return;
+          const now = this.ctx.currentTime, T = 0.08;
+          const set = (p, v, k = T) => p.setTargetAtTime(v, now, k);
+          A.gasS += ((gas ? 1 : 0) - A.gasS) * 0.06;
+          const thr = clamp(spd * 0.6 + A.gasS * 0.55, 0, 1);
+          if (this.muted || !cls) { set(A.heli.gain, 0, 0.12); set(A.plane.gain, 0, 0.12); return; }
+          if (cls === 'heli') {
+            set(A.plane.gain, 0, 0.1);
+            const chinook = type === 'heli_chinook';
+            const heavy = chinook || type === 'heli_blackhawk' || type === 'heli_apache';
+            const r = clamp(rpm, 0, 1);
+            const bpf = (chinook ? 7 : heavy ? 9.5 : 11) * (0.3 + 0.7 * r) + thr * 1.2;
+            set(A.bladeLfo.frequency, bpf, 0.15);
+            set(A.thump.frequency, (chinook ? 36 : heavy ? 42 : 52) + r * 8, 0.15);
+            set(A.slapBp.frequency, 130 + thr * 140 + (heavy ? 0 : 40), 0.15);
+            set(A.turb.frequency, (heavy ? 1150 : 1450) + r * 950 + thr * 250, 0.2);
+            set(A.turb2.frequency, (heavy ? 1800 : 2300) + r * 1300, 0.2);
+            set(A.turbG.gain, 0.014 * r, 0.2);
+            set(A.tail.frequency, 70 + r * 50, 0.2);
+            set(A.tailG.gain, (chinook ? 0.02 : 0.05) * r, 0.2);
+            set(A.windG.gain, 0.05 * r + thr * 0.07, 0.2);
+            set(A.heli.gain, vol * (0.1 + 0.42 * r), 0.12);
+          } else {
+            set(A.heli.gain, 0, 0.1);
+            const p = 0.22 + 0.78 * thr;
+            const propPlane = type === 'plane_cessna' || type === 'plane_c130';
+            const fighter = type === 'plane_f22';
+            const big = type === 'plane_airliner' || type === 'plane_bomber' || type === 'plane_c130';
+            if (propPlane) {
+              const c130 = type === 'plane_c130';
+              set(A.prop.frequency, (c130 ? 58 : 78) + thr * (c130 ? 40 : 85), 0.18);
+              set(A.prop2.frequency, ((c130 ? 58 : 78) + thr * (c130 ? 40 : 85)) / 2, 0.18);
+              set(A.prop3.frequency, (c130 ? 59.5 : 79) + thr * (c130 ? 41 : 86), 0.18);
+              set(A.propLp.frequency, 600 + thr * 1100, 0.18);
+              set(A.propG.gain, 0.09 * p, 0.12);
+              set(A.jetLp.frequency, 350 + thr * 500, 0.2);
+              set(A.jetG.gain, (c130 ? 0.07 : 0.035) * p, 0.15);
+              set(A.whine.frequency, 2600 + thr * 900, 0.2);
+              set(A.whineG.gain, c130 ? 0.007 * p : 0, 0.2);
+              set(A.hissG.gain, 0.012 * p, 0.2);
+              set(A.abG.gain, 0, 0.1);
+            } else {
+              set(A.propG.gain, 0, 0.1);
+              set(A.jetLp.frequency, (big ? 220 : 300) + p * (fighter ? 2200 : 1500), 0.2);
+              set(A.jetG.gain, (big ? 0.16 : 0.13) * p, 0.15);
+              set(A.hissG.gain, (fighter ? 0.05 : 0.035) * p, 0.18);
+              set(A.whine.frequency, (big ? 600 : 800) + thr * (fighter ? 3600 : 2500), 0.25);
+              set(A.whine2.frequency, ((big ? 600 : 800) + thr * (fighter ? 3600 : 2500)) * 1.5, 0.25);
+              set(A.whineG.gain, 0.008 + 0.012 * thr, 0.2);
+              const ab = boost && (fighter || type === 'plane_a10');
+              set(A.abG.gain, ab ? 0.2 + Math.random() * 0.14 : 0, ab ? 0.03 : 0.2);
+            }
+            set(A.plane.gain, vol * 0.95, 0.12);
+          }
+        }
+
         updateContinuous(inVeh, speedRatio, emergencyInfo, isSkidding, t, vehClass, rotorRpm, radioStation) {
           if (!this.ctx || this.muted) return;
           const now = this.ctx.currentTime;
 
           if (inVeh && vehClass === 'heli') {
             this.engineGain.gain.setTargetAtTime(0, now, 0.08);
-            const chop = 0.5 + 0.5 * Math.sin(t * (18 + rotorRpm * 28) * Math.PI);
-            this.rotorGain.gain.setTargetAtTime(rotorRpm * (0.045 + chop * 0.065), now, 0.03);
+            this.rotorGain.gain.setTargetAtTime(0, now, 0.08);
           } else if (inVeh) {
             this.rotorGain.gain.setTargetAtTime(0, now, 0.08);
             const base = vehClass === 'moto' ? 78 : vehClass === 'plane' ? 95 : vehClass === 'heavy' ? 42 : 52;
             const span = vehClass === 'moto' ? 145 : vehClass === 'plane' ? 170 : 105;
             this.engineOsc.frequency.setTargetAtTime(base + speedRatio * span, now, 0.06);
-            this.engineGain.gain.setTargetAtTime(0.045 + speedRatio * 0.045, now, 0.06);
+            this.engineGain.gain.setTargetAtTime(vehClass === 'plane' ? 0 : 0.045 + speedRatio * 0.045, now, 0.06);
           } else {
             this.engineGain.gain.setTargetAtTime(0, now, 0.08);
             this.rotorGain.gain.setTargetAtTime(0, now, 0.08);
@@ -1819,7 +1936,8 @@
         stuntsDone: [],
         stats: { kills: 0, wrecks: 0, missions: 0, bestJump: 0 },
         job: null,
-        jobXp: { police: 0, fire: 0, ems: 0 },
+        jobXp: { police: 0, fire: 0, ems: 0, taxi: 0 },
+        houses: [],
         activeEmergencies: [],
         saveTimer: 0,
         spawnTimer: 0,
@@ -1973,7 +2091,9 @@
             if (bx < MILBASE.x + MILBASE.w && bx + BLOCK_SIZE > MILBASE.x && by < MILBASE.y + MILBASE.h && by + BLOCK_SIZE > MILBASE.y) continue;
 
             let kind = 'city';
-            if ((gx === 6 && gy === 6) || (gx === 15 && gy === 9) || (gx === 3 && gy === 14) || (gx === 12 && gy === 15)) kind = 'park';
+            const houseDef = HOUSES.find(hd => hd.gx === gx && hd.gy === gy);
+            if (houseDef) kind = 'house';
+            else if ((gx === 6 && gy === 6) || (gx === 15 && gy === 9) || (gx === 3 && gy === 14) || (gx === 12 && gy === 15)) kind = 'park';
             else if (gx === 3 && gy === 4) kind = 'hospital';
             else if (gx === 9 && gy === 4) kind = 'fire';
             else if (gx === 6 && gy === 9) kind = 'police';
@@ -1981,6 +2101,11 @@
             else if (gx >= 4 && gx <= 9 && gy >= 3 && gy <= 8) kind = 'downtown';
 
             city.blocks.push({ x: bx, y: by, w: BLOCK_SIZE, h: BLOCK_SIZE, kind });
+            if (kind === 'house') {
+              city.blocks[city.blocks.length - 1].house = houseDef;
+              buildHouseLot(houseDef, bx, by);
+              continue;
+            }
 
             if (kind === 'park') {
               for (let t = 0; t < 26; t++) {
@@ -2215,7 +2340,8 @@
             stunts: state.stuntsDone,
             stats: state.stats,
             cases: state.policeCasesDone,
-            jobXp: state.jobXp
+            jobXp: state.jobXp,
+            houses: state.houses
           }));
         } catch (e) { /* armazenamento indisponível */ }
       }
@@ -2237,9 +2363,10 @@
           if (d.stats && typeof d.stats === 'object') Object.assign(state.stats, d.stats);
           if (typeof d.cases === 'number') state.policeCasesDone = d.cases;
           if (d.jobXp && typeof d.jobXp === 'object') {
-            ['police', 'fire', 'ems'].forEach(k => { if (Number.isFinite(d.jobXp[k])) state.jobXp[k] = d.jobXp[k]; });
+            ['police', 'fire', 'ems', 'taxi'].forEach(k => { if (Number.isFinite(d.jobXp[k])) state.jobXp[k] = d.jobXp[k]; });
           }
           player.ownedWeapons[0] = true;
+          if (Array.isArray(d.houses)) state.houses = d.houses.filter(id => HOUSES.some(h => h.id === id));
           return true;
         } catch (e) {
           return false;
@@ -2248,6 +2375,7 @@
 
       // ==================== PLANTÃO: POLÍCIA / BOMBEIROS / SAMU ====================
       function jobTypeForVehicle(v) {
+        if (v && v.type === 'taxi') return 'taxi';
         if (!v || !v.emergency) return null;
         return v.emergency === 'fire' ? 'fire' : v.emergency === 'ems' ? 'ems' : 'police';
       }
@@ -2265,7 +2393,7 @@
         }
         const jt = jobTypeForVehicle(player.vehicle);
         if (!jt) {
-          showBanner('ENTRE EM UMA VIATURA, CAMINHÃO DE BOMBEIROS OU AMBULÂNCIA', '#ef4444', 2.4);
+          showBanner('ENTRE EM UMA VIATURA, AMBULÂNCIA, CAMINHÃO DE BOMBEIROS OU TÁXI', '#ef4444', 2.4);
           return;
         }
         if (mission && !mission.jobType) {
@@ -2350,6 +2478,7 @@
         const jt = state.job.type;
         if (jt === 'police') startPoliceCase(true);
         else if (jt === 'fire') startFireCall();
+        else if (jt === 'taxi') startTaxiFare();
         else startEmsCall();
         if (!mission) return;
         mission.jobType = jt;
@@ -2408,6 +2537,426 @@
         sound.playFail();
         showBanner(text, '#ef4444', 2.4);
         mission = null;
+      }
+
+      // ==================== CASAS (IMÓVEIS) ====================
+      const HOUSES = [
+        { id: 'centro', gx: 7, gy: 6, name: 'Apartamento Centro', price: 0, tier: 1, car: 'hatch' },
+        { id: 'vila', gx: 5, gy: 11, name: 'Casa da Vila', price: 15000, tier: 1, car: 'sedan' },
+        { id: 'porto', gx: 13, gy: 12, name: 'Casa do Porto', price: 28000, tier: 2, car: 'pickup' },
+        { id: 'jardins', gx: 10, gy: 7, name: 'Sobrado Jardins', price: 35000, tier: 2, car: 'suv' },
+        { id: 'oeste', gx: 2, gy: 9, name: 'Chácara Oeste', price: 45000, tier: 2, car: 'muscle' },
+        { id: 'loft', gx: 17, gy: 5, name: 'Loft Leste', price: 60000, tier: 3, car: 'coupe' },
+        { id: 'cobertura', gx: 14, gy: 16, name: 'Cobertura Sul', price: 80000, tier: 3, car: 'supercar' },
+        { id: 'praia', gx: 18, gy: 12, name: 'Casa de Praia', price: 120000, tier: 4, car: 'supercar' },
+        { id: 'mansao', gx: 9, gy: 13, name: 'Mansão Alto Padrão', price: 250000, tier: 4, car: 'limo' }
+      ];
+      const TAXI_STAND = { x: 5120, y: 4218, spots: [{ x: 5030, y: 4218 }, { x: 5120, y: 4218 }, { x: 5210, y: 4218 }] };
+      const ownsHouse = id => state.houses.includes(id);
+
+      function buildHouseLot(h, bx, by) {
+        const pal = [null,
+          { c: '#e7d3b0', r: '#9a3412', t: '#fef3c7', arch: 'brick' },
+          { c: '#f1f5f9', r: '#475569', t: '#cbd5e1', arch: 'modern' },
+          { c: '#cbd5e1', r: '#1e293b', t: '#38bdf8', arch: 'modern' },
+          { c: '#fafaf9', r: '#b45309', t: '#facc15', arch: 'modern' }][h.tier];
+        const w = h.tier >= 3 ? 290 : 250, hh = h.tier >= 3 ? 220 : 190;
+        city.buildings.push({ x: bx + 50, y: by + 50, w, h: hh, h25d: h.tier === 3 ? 0.36 : 0.13 + h.tier * 0.03, color: pal.c, roof: pal.r, trim: pal.t, arch: pal.arch, label: h.name.toUpperCase(), labelColor: '#fde68a', house: h.id });
+        h.bx = bx; h.by = by;
+        h.bodyBottom = by + 50 + hh;
+        h.door = { x: bx + 250, y: by + BLOCK_SIZE - 28 };
+        h.carSpot = { x: bx + 385, y: by + 355 };
+        h.pool = h.tier >= 4 ? { x: bx + 40, y: by + 300, w: 150, h: 80 } : null;
+        [[bx + 400, by + 60, 20], [bx + 400, by + 165, 18]].forEach(([tx, ty, r]) => city.trees.push({ x: tx, y: ty, r, palm: h.id === 'praia' }));
+        if (!h.pool) city.trees.push({ x: bx + 90, y: by + 340, r: 22, palm: false });
+      }
+
+      function drawHouseLot(b, ins) {
+        const h = b.house, owned = ownsHouse(h.id);
+        ctx.fillStyle = textures.grass;
+        roundBox(ctx, b.x + ins, b.y + ins, b.w - ins * 2, b.h - ins * 2, 10);
+        ctx.fill();
+        ctx.strokeStyle = '#14532d'; ctx.lineWidth = 7;
+        roundBox(ctx, b.x + ins + 5, b.y + ins + 5, b.w - ins * 2 - 10, b.h - ins * 2 - 10, 8);
+        ctx.stroke();
+        ctx.fillStyle = textures.concrete;
+        ctx.fillRect(h.carSpot.x - 36, h.carSpot.y - 60, 72, b.y + b.h - (h.carSpot.y - 60));
+        ctx.fillStyle = '#d6b77f';
+        ctx.fillRect(h.door.x - 16, h.bodyBottom - 4, 32, b.y + b.h - h.bodyBottom + 4);
+        if (h.pool) {
+          const pl = h.pool;
+          ctx.fillStyle = '#e2e8f0'; roundBox(ctx, pl.x - 6, pl.y - 6, pl.w + 12, pl.h + 12, 10); ctx.fill();
+          const g = ctx.createLinearGradient(pl.x, pl.y, pl.x + pl.w, pl.y + pl.h);
+          g.addColorStop(0, '#22d3ee'); g.addColorStop(1, '#0369a1');
+          ctx.fillStyle = g; roundBox(ctx, pl.x, pl.y, pl.w, pl.h, 8); ctx.fill();
+          ctx.strokeStyle = 'rgba(224,242,254,0.6)'; ctx.lineWidth = 2;
+          for (let k = 0; k < 3; k++) {
+            const yy = pl.y + 16 + k * 22 + Math.sin(state.time * 2 + k) * 4;
+            ctx.beginPath(); ctx.moveTo(pl.x + 12, yy); ctx.quadraticCurveTo(pl.x + pl.w / 2, yy + 6, pl.x + pl.w - 12, yy); ctx.stroke();
+          }
+        }
+        const pulse = 0.5 + 0.5 * Math.sin(state.time * 3);
+        const col = owned ? '74, 222, 128' : '251, 191, 36';
+        ctx.fillStyle = `rgba(${col}, ${0.16 + pulse * 0.14})`;
+        ctx.beginPath(); ctx.arc(h.door.x, h.door.y, 28, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = `rgba(${col}, 0.95)`; ctx.lineWidth = 3; ctx.stroke();
+        ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(owned ? '🏠' : '🏷️', h.door.x, h.door.y + 1);
+        if (!owned) {
+          const sx = h.door.x - 150, sy = h.door.y - 40;
+          ctx.fillStyle = '#78350f'; ctx.fillRect(sx + 44, sy + 30, 6, 26);
+          ctx.fillStyle = '#fff'; roundBox(ctx, sx, sy, 96, 36, 5); ctx.fill();
+          ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 3; ctx.stroke();
+          ctx.fillStyle = '#dc2626'; ctx.font = '900 11px sans-serif'; ctx.fillText('À VENDA', sx + 48, sy + 11);
+          ctx.fillStyle = '#0f172a'; ctx.font = '800 11px sans-serif'; ctx.fillText(`$${h.price.toLocaleString('pt-BR')}`, sx + 48, sy + 26);
+        }
+        ctx.textBaseline = 'alphabetic';
+      }
+
+      function drawTaxiStand() {
+        const st = TAXI_STAND;
+        ctx.save();
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3; ctx.setLineDash([12, 8]);
+        ctx.strokeRect(st.spots[0].x - 44, st.y - 18, st.spots[2].x - st.spots[0].x + 88, 36);
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.85)'; ctx.font = '900 14px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('PONTO DE TÁXI', st.x, st.y - 26);
+        ctx.restore();
+      }
+
+      function nearHouse() {
+        if (player.vehicle || player.freefall || player.parachute || taxiRiding()) return null;
+        return HOUSES.find(h => h.door && dist(player.x, player.y, h.door.x, h.door.y) < 46) || null;
+      }
+
+      function houseInteract(h) {
+        if (ownsHouse(h.id)) {
+          player.hp = player.maxHp;
+          state.hurtFlash = 0;
+          saveGame();
+          sound.playSuccess();
+          spawnParticles(player.x, player.y, 16, '#4ade80', 40, 150, 2, 4, 0.4, 0.8);
+          showBanner(state.wantedStars > 0 ? `🏠 ${h.name.toUpperCase()}: VIDA RECUPERADA E JOGO SALVO (A POLÍCIA AINDA TE PROCURA!)` : `🏠 ${h.name.toUpperCase()}: DESCANSOU, VIDA CHEIA E JOGO SALVO`, '#4ade80', 2.8);
+          return;
+        }
+        const total = player.money + player.bank;
+        if (total < h.price) {
+          sound.playFail();
+          showBanner(`${h.name.toUpperCase()} CUSTA $${h.price.toLocaleString('pt-BR')} — FALTAM $${(h.price - total).toLocaleString('pt-BR')}`, '#ef4444', 2.8);
+          return;
+        }
+        let rest = h.price;
+        const fromCash = Math.min(player.money, rest);
+        player.money -= fromCash; rest -= fromCash;
+        if (rest > 0) {
+          player.bank -= rest;
+          if (Array.isArray(player.bankLog)) { player.bankLog.unshift({ text: `Compra: ${h.name}`, amt: -rest, time: clockLabel() }); player.bankLog = player.bankLog.slice(0, 20); }
+        }
+        state.houses.push(h.id);
+        saveGame();
+        sound.playSuccess();
+        state.cam.shake = Math.max(state.cam.shake, 4);
+        spawnParticles(h.door.x, h.door.y, 30, '#facc15', 60, 240, 2, 5, 0.4, 1);
+        showBanner(`🏠 PARABÉNS! VOCÊ COMPROU: ${h.name.toUpperCase()}`, '#facc15', 3.2);
+        phoneMsg('Imobiliária Metro', '🏠', `${h.name} agora é sua! Entre pela porta para descansar e salvar. Seu carro (${VEHICLE_TYPES[h.car].name}) fica na garagem.`);
+      }
+
+      function grantStarterHouse() {
+        if (!state.houses.includes('centro')) {
+          state.houses.unshift('centro');
+          state.houseGift = true;
+        }
+      }
+
+      function updateHomesAndStands() {
+        const free = (x, y) => !vehicles.some(v => !v.destroyed && dist(v.x, v.y, x, y) < 70);
+        HOUSES.forEach(h => {
+          if (!h.carSpot || !ownsHouse(h.id)) return;
+          const d = dist(player.x, player.y, h.carSpot.x, h.carSpot.y);
+          if (d > 1600 || d < 700 || !free(h.carSpot.x, h.carSpot.y)) return;
+          const v = createVehicle(h.car, h.carSpot.x, h.carSpot.y, Math.PI / 2, null);
+          v.homeCar = h.id;
+          vehicles.push(v);
+        });
+        TAXI_STAND.spots.forEach(sp => {
+          const d = dist(player.x, player.y, sp.x, sp.y);
+          if (d > 1700 || d < 750 || !free(sp.x, sp.y)) return;
+          vehicles.push(createVehicle('taxi', sp.x, sp.y, 0, null));
+        });
+      }
+      function spawnHomeAndStandVehicles() {
+        HOUSES.forEach(h => { if (h.carSpot && ownsHouse(h.id)) { const v = createVehicle(h.car, h.carSpot.x, h.carSpot.y, Math.PI / 2, null); v.homeCar = h.id; vehicles.push(v); } });
+        TAXI_STAND.spots.forEach(sp => vehicles.push(createVehicle('taxi', sp.x, sp.y, 0, null)));
+      }
+
+      // ==================== TÁXI: ROTAS PELAS RUAS ====================
+      let taxiCall = null;
+      const taxiRiding = () => !!(taxiCall && taxiCall.stage === 'ride');
+      function taxiRoute(a, b) {
+        const maxX = BEACH_START_X - 120, maxY = AIRPORT_Y - 120;
+        const nrc = (val, lim) => {
+          let best = city.roadCenters[1], bd = Infinity;
+          for (let i = 1; i < GRID_CELLS - 1; i++) {
+            const rc = city.roadCenters[i];
+            if (rc >= lim) continue;
+            const d = Math.abs(rc - val);
+            if (d < bd) { bd = d; best = rc; }
+          }
+          return best;
+        };
+        const center = q => (Math.abs(Math.sin(q.angle || 0)) < 0.5 ? { x: q.x, y: q.y - 34, h: true } : { x: q.x - 34, y: q.y, h: false });
+        const A = center(a), B = center(b);
+        const pts = [{ x: A.x, y: A.y }];
+        const sameLine = (A.h && B.h && Math.abs(A.y - B.y) < 2) || (!A.h && !B.h && Math.abs(A.x - B.x) < 2);
+        if (!sameLine) {
+          const hitBase = (x1, y1, x2, y2) => {
+            const pad = 60;
+            return Math.max(x1, x2) > MILBASE.x - pad && Math.min(x1, x2) < MILBASE.x + MILBASE.w + pad && Math.max(y1, y2) > MILBASE.y - pad && Math.min(y1, y2) < MILBASE.y + MILBASE.h + pad;
+          };
+          const cands = [];
+          if (A.h && !B.h) cands.push([{ x: B.x, y: A.y }], [{ x: nrc(A.x, maxX), y: A.y }, { x: nrc(A.x, maxX), y: nrc(B.y, maxY) }, { x: B.x, y: nrc(B.y, maxY) }]);
+          else if (!A.h && B.h) cands.push([{ x: A.x, y: B.y }], [{ x: A.x, y: nrc(A.y, maxY) }, { x: nrc(B.x, maxX), y: nrc(A.y, maxY) }, { x: nrc(B.x, maxX), y: B.y }]);
+          else if (A.h && B.h) { const x1 = nrc(B.x, maxX), x2 = nrc(A.x, maxX); cands.push([{ x: x1, y: A.y }, { x: x1, y: B.y }], [{ x: x2, y: A.y }, { x: x2, y: B.y }]); }
+          else { const y1 = nrc(B.y, maxY), y2 = nrc(A.y, maxY); cands.push([{ x: A.x, y: y1 }, { x: B.x, y: y1 }], [{ x: A.x, y: y2 }, { x: B.x, y: y2 }]); }
+          const sy = city.roadCenters[5];
+          const xa = A.h ? nrc(A.x, maxX) : A.x, xb = B.h ? nrc(B.x, maxX) : B.x;
+          cands.push([...(A.h ? [{ x: xa, y: A.y }] : []), { x: xa, y: sy }, { x: xb, y: sy }, ...(B.h ? [{ x: xb, y: B.y }] : [])]);
+          let mids = cands[cands.length - 1];
+          for (const c of cands) {
+            const full = [{ x: A.x, y: A.y }, ...c, { x: B.x, y: B.y }];
+            if (full.every((q, i) => i === 0 || !hitBase(full[i - 1].x, full[i - 1].y, q.x, q.y))) { mids = c; break; }
+          }
+          pts.push(...mids);
+        }
+        pts.push({ x: B.x, y: B.y });
+        const out = [];
+        pts.forEach(q => { const l = out[out.length - 1]; if (!l || Math.hypot(q.x - l.x, q.y - l.y) > 2) out.push(q); });
+        if (out.length < 2) out.push({ x: out[0].x + 1, y: out[0].y });
+        return out;
+      }
+      // Anda pela rota na faixa da direita; devolve true ao chegar
+      function taxiDrive(tc, dt, mul) {
+        const v = tc.v, R = tc.route;
+        if (tc.seg >= R.length - 1) { v.speed = 0; v.vx = v.vy = 0; return true; }
+        const lenOf = i => Math.hypot(R[i + 1].x - R[i].x, R[i + 1].y - R[i].y) || 1;
+        const last = tc.seg === R.length - 2;
+        const remain = lenOf(tc.seg) - tc.segPos;
+        const target = last ? Math.min(340, Math.max(50, remain * 1.5)) : (remain < 150 ? 170 : 340);
+        tc.spd = lerp(tc.spd || 0, target, Math.min(1, dt * 2.4));
+        tc.segPos += tc.spd * mul * dt;
+        while (tc.seg < R.length - 1 && tc.segPos >= lenOf(tc.seg)) { tc.segPos -= lenOf(tc.seg); tc.seg++; }
+        let i = Math.min(tc.seg, R.length - 2);
+        const pA = R[i], pB = R[i + 1], L = lenOf(i);
+        const t = tc.seg >= R.length - 1 ? 1 : clamp(tc.segPos / L, 0, 1);
+        const dx = (pB.x - pA.x) / L, dy = (pB.y - pA.y) / L;
+        const tx = pA.x + (pB.x - pA.x) * t - dy * 34, ty = pA.y + (pB.y - pA.y) * t + dx * 34;
+        const k = Math.min(1, dt * 9);
+        v.x += (tx - v.x) * k; v.y += (ty - v.y) * k;
+        v.angle += normAngle(Math.atan2(dy, dx) - v.angle) * Math.min(1, dt * 7);
+        v.aiDir = v.angle;
+        v.speed = tc.spd * mul;
+        v.vx = Math.cos(v.angle) * v.speed; v.vy = Math.sin(v.angle) * v.speed;
+        v.braking = target < tc.spd - 20;
+        return tc.seg >= R.length - 1;
+      }
+      function taxiRelease(v) {
+        if (!v) return;
+        v.scripted = false;
+        v.calledTaxi = false;
+        v.driver = 'civil';
+        v.aiDir = v.angle;
+      }
+
+      // ==================== TÁXI PELO CELULAR (PASSAGEIRO) ====================
+      function callTaxi() {
+        if (taxiCall) return taxiRiding() ? 'Táxi Metro: Você já está no táxi!' : 'Táxi Metro: Seu táxi já está a caminho, está marcado em amarelo no radar.';
+        if (player.vehicle) return 'Táxi Metro: Saia do veículo e ligue de novo que mandamos um carro.';
+        if (state.wantedStars > 0) return 'Táxi Metro: Com a polícia atrás de você? Nem pensar! Ligue quando a ficha estiver limpa.';
+        const target = getNearestRoadPoint(player.x, player.y);
+        let start = null;
+        for (let k = 0; k < 10 && !start; k++) {
+          const a = rand(0, Math.PI * 2);
+          const pt = getNearestRoadPoint(player.x + Math.cos(a) * 1000, player.y + Math.sin(a) * 1000);
+          if (dist(pt.x, pt.y, target.x, target.y) > 600) start = pt;
+        }
+        if (!start) start = getNearestRoadPoint(player.x + 900, player.y);
+        const v = createVehicle('taxi', start.x, start.y, start.angle, 'civil');
+        v.scripted = true; v.calledTaxi = true; v.driver = 'taxi';
+        vehicles.push(v);
+        taxiCall = { v, stage: 'coming', route: taxiRoute(start, target), seg: 0, segPos: 0, spd: 0, at: target, wait: 0 };
+        const eta = Math.max(5, Math.round((dist(start.x, start.y, target.x, target.y) * 1.3) / 300));
+        return `Táxi Metro: Um carro já está indo até você, chega em uns ${eta} segundos. Ele está marcado em amarelo no radar.`;
+      }
+      function nearCalledTaxi() {
+        if (!taxiCall || taxiRiding() || player.vehicle || !taxiCall.v || taxiCall.v.destroyed) return null;
+        return dist(player.x, player.y, taxiCall.v.x, taxiCall.v.y) < 95 ? taxiCall.v : null;
+      }
+      function taxiDestinations(forJob) {
+        const L = [];
+        if (!forJob && state.waypoint) L.push({ icon: '📍', name: 'Destino marcado no mapa', x: state.waypoint.x, y: state.waypoint.y });
+        HOUSES.filter(h => h.door && (forJob || ownsHouse(h.id))).forEach(h => L.push({ icon: '🏠', name: h.name, x: h.door.x, y: h.door.y + 70 }));
+        if (city.hospital) L.push({ icon: '🏥', name: 'Hospital Central', x: city.hospital.x, y: city.hospital.y + 70 });
+        if (city.policeHQ) L.push({ icon: '🚓', name: 'Polícia HQ', x: city.policeHQ.x, y: city.policeHQ.y + 70 });
+        L.push({ icon: '✈️', name: 'Aeroporto Internacional', x: city.airport.x + 1800, y: city.airport.y - 80 });
+        L.push({ icon: '🏖️', name: 'Praia do Sol', x: BEACH_START_X - 160, y: 4280 });
+        L.push({ icon: '🎖️', name: 'Base Militar (portão)', x: MILBASE.x + 1345, y: MILBASE.y + MILBASE.h + 110 });
+        if (city.banks[0]) L.push({ icon: '🏦', name: 'Banco Metro Centro', x: city.banks[0].x, y: city.banks[0].y });
+        if (city.gunShops[0]) L.push({ icon: '🔫', name: 'Loja Arsenal', x: city.gunShops[0].x, y: city.gunShops[0].y });
+        if (!forJob) L.push({ icon: '🎯', name: 'Ponto de missões', x: city.missionStart.x, y: city.missionStart.y });
+        return L;
+      }
+      const taxiFare = d => Math.round(25 + d * 0.045);
+      function openTaxiMenu() {
+        if (!taxiCall) return;
+        taxiCall.stage = 'waiting';
+        togglePhone(true);
+        phone.screen = 'taxi';
+        phone.sel = 0;
+        renderPhone();
+      }
+      function startTaxiRide(dest) {
+        if (!taxiCall || !taxiCall.v || taxiCall.v.destroyed) return;
+        const v = taxiCall.v;
+        const end = getNearestRoadPoint(dest.x, dest.y);
+        const d = dist(v.x, v.y, end.x, end.y);
+        const fare = taxiFare(d);
+        if (player.money < fare) { showPhoneToast('🚕', 'Táxi Metro', `A corrida custa $${fare}. Você não tem dinheiro suficiente.`); return; }
+        player.money -= fare;
+        togglePhone(false);
+        Object.assign(taxiCall, { stage: 'ride', route: taxiRoute(taxiCall.at, end), seg: 0, segPos: 0, spd: 0, dest, end });
+        player.x = v.x; player.y = v.y;
+        sound.playBeep(880, 0.08);
+        showBanner(`🚕 INDO PARA: ${dest.name.toUpperCase()} (-$${fare})`, '#facc15', 2.6);
+      }
+      function taxiExit(arrived) {
+        const tc = taxiCall;
+        if (!tc) return;
+        const v = tc.v;
+        const side = findSafeWalkableSpot(v.x - Math.sin(v.angle) * 62, v.y + Math.cos(v.angle) * 62, 10, 120);
+        player.x = side.x; player.y = side.y;
+        player.angle = v.angle;
+        taxiRelease(v);
+        taxiCall = null;
+        if (arrived) {
+          sound.playSuccess();
+          showBanner(`🚕 VOCÊ CHEGOU: ${tc.dest.name.toUpperCase()}`, '#facc15', 2.4);
+          if (state.waypoint && tc.dest.name === 'Destino marcado no mapa') state.waypoint = null;
+        } else {
+          showBanner('VOCÊ DESCEU DO TÁXI', '#facc15', 1.6);
+        }
+      }
+      function updateTaxiCall(dt) {
+        const tc = taxiCall;
+        if (!tc) return;
+        const v = tc.v;
+        if (!v || v.destroyed || !vehicles.includes(v)) {
+          if (tc.stage === 'ride') {
+            player.hp = Math.max(1, player.hp - 25);
+            showBanner('O TÁXI FOI DESTRUÍDO!', '#ef4444', 2);
+          }
+          taxiCall = null;
+          return;
+        }
+        if (tc.stage === 'coming') {
+          if (taxiDrive(tc, dt, 1)) {
+            tc.stage = 'waiting';
+            sound.playBeep(392, 0.12); setTimeout(() => sound.playBeep(392, 0.16), 220);
+            spawnFloatingText(v.x, v.y - 34, 'BIIP BIIP! 🚕', '#facc15');
+            showBanner(state.touch.enabled ? 'SEU TÁXI CHEGOU! TOQUE EM 🚕 TÁXI PARA ENTRAR' : 'SEU TÁXI CHEGOU! VÁ ATÉ ELE E APERTE [E]', '#facc15', 3);
+          }
+        } else if (tc.stage === 'waiting') {
+          v.speed = 0; v.vx = v.vy = 0;
+          tc.wait += dt;
+          if (tc.wait > 120) {
+            taxiRelease(v);
+            taxiCall = null;
+            showPhoneToast('🚕', 'Táxi Metro', 'O motorista cansou de esperar e foi embora.');
+          }
+        } else if (tc.stage === 'ride') {
+          const fast = !!(state.keys['Space'] || state.touch.buttons['gas']);
+          const arrived = taxiDrive(tc, dt, fast ? 4 : 1);
+          player.x = v.x; player.y = v.y; player.angle = v.angle;
+          if (arrived) taxiExit(true);
+        }
+      }
+
+      // ==================== TRABALHO DE TAXISTA (CORRIDAS) ====================
+      const TAXI_PAX = ['Dona Cida', 'Seu Jorge', 'Turista alemão', 'Executivo apressado', 'Estudante', 'Influencer', 'Médica de plantão', 'Torcedor do Metro FC', 'Casal em lua de mel', 'Músico com violão'];
+      const TAXI_LINES = ['Toca rápido, motorista!', 'Sem pressa, aproveita a vista.', 'Tô atrasado demais!', 'Pode pegar o caminho mais curto?', 'Que calor, liga o ar!', 'Nada de batidas, hein!'];
+      function startTaxiFare() {
+        const pt = pickCallPoint();
+        const spot = findSafeWalkableSpot(pt.x + rand(-30, 30), pt.y + rand(-30, 30), 40, 100);
+        const pax = createPed(spot.x, spot.y, 'civil');
+        pax.speed = 0;
+        pax.taxiPax = true;
+        peds.push(pax);
+        const cand = taxiDestinations(true).filter(dd => { const d = dist(dd.x, dd.y, spot.x, spot.y); return d > 1300 && d < 5600; });
+        const dest = cand.length ? cand[randInt(0, cand.length - 1)] : { icon: '📍', name: 'Rua do Comércio', x: clamp(spot.x + rand(-2500, 2500), 800, BEACH_START_X - 800), y: clamp(spot.y + rand(-2500, 2500), 800, AIRPORT_Y - 800) };
+        const name = TAXI_PAX[randInt(0, TAXI_PAX.length - 1)];
+        spawnFloatingText(spot.x, spot.y - 30, '🙋 TÁXI!', '#facc15');
+        mission = {
+          isPoliceCase: false,
+          kind: 'taxi_fare',
+          title: `PASSAGEIRO: ${name.toUpperCase()}`,
+          desc: 'Vá até o passageiro e PARE o táxi ao lado dele.',
+          x: spot.x, y: spot.y,
+          pax, paxName: name, stage: 'pickup', loadTimer: 0, outTimer: 0,
+          dest: { name: dest.name, ...getNearestRoadPoint(dest.x, dest.y) },
+          reward: 0,
+          timeLeft: Math.round(dist(player.x, player.y, spot.x, spot.y) / 240 + 30),
+          targets: []
+        };
+      }
+      function updateTaxiFare(dt) {
+        const m = mission;
+        const inTaxi = player.vehicle && player.vehicle.type === 'taxi';
+        if (m.stage === 'pickup') {
+          if (m.pax.dead) { missionFail('O PASSAGEIRO SE FERIU... CORRIDA PERDIDA'); return; }
+          m.x = m.pax.x; m.y = m.pax.y;
+          if (inTaxi && dist(player.x, player.y, m.pax.x, m.pax.y) < 100 && Math.abs(player.vehicle.speed) < 60) {
+            m.loadTimer += dt;
+            m.desc = `Passageiro entrando... ${Math.min(100, Math.round(m.loadTimer / 1.2 * 100))}%`;
+            if (m.loadTimer >= 1.2) {
+              m.pax.dead = true;
+              m.stage = 'ride';
+              m.rideDist = dist(player.x, player.y, m.dest.x, m.dest.y);
+              m.reward = Math.round((100 + m.rideDist * 0.13) * jobMult('taxi'));
+              m.timeLeft = Math.round(m.rideDist / 280 + 22);
+              m.startHp = player.vehicle.hp;
+              m.title = `CORRIDA → ${m.dest.name.toUpperCase()}`;
+              sound.playBeep(1040, 0.12);
+              spawnFloatingText(player.x, player.y - 40, `"${TAXI_LINES[randInt(0, TAXI_LINES.length - 1)]}"`, '#fde68a');
+              showBanner(`${m.paxName.toUpperCase()} QUER IR PARA: ${m.dest.name.toUpperCase()}`, '#facc15', 2.6);
+            }
+          } else {
+            m.loadTimer = Math.max(0, m.loadTimer - dt);
+            m.desc = inTaxi ? 'Chegue ao passageiro e PARE o táxi ao lado dele!' : 'Volte para o TÁXI para buscar o passageiro!';
+          }
+        } else {
+          m.x = m.dest.x; m.y = m.dest.y;
+          const left = dist(player.x, player.y, m.dest.x, m.dest.y);
+          const meter = Math.round(m.reward * clamp(1 - left / Math.max(1, m.rideDist), 0, 1));
+          if (!inTaxi) {
+            m.outTimer += dt;
+            m.desc = `Volte para o táxi! O passageiro desiste em ${Math.max(0, Math.ceil(12 - m.outTimer))}s`;
+            if (m.outTimer > 12) { m.pax.dead = true; missionFail('O PASSAGEIRO DESISTIU DA CORRIDA'); }
+            return;
+          }
+          m.outTimer = 0;
+          m.desc = `🚕 Taxímetro: $${meter} de $${m.reward} • Leve até ${m.dest.name}`;
+          if (left < 120 && Math.abs(player.vehicle.speed) < 90) {
+            const dmg = Math.max(0, m.startHp - player.vehicle.hp);
+            const tip = Math.max(0, Math.round(Math.max(0, m.timeLeft) * 7 + (dmg < 15 ? m.reward * 0.25 : 0) - dmg * 2));
+            const total = m.reward + tip;
+            player.money += total;
+            const off = findSafeWalkableSpot(player.x - Math.sin(player.vehicle.angle) * 50, player.y + Math.cos(player.vehicle.angle) * 50, 10, 90);
+            const walker = createPed(off.x, off.y, 'civil');
+            peds.push(walker);
+            missionSuccess();
+            showBanner(`CORRIDA CONCLUÍDA! +$${total} (gorjeta $${tip})`, '#4ade80', 3);
+            mission = null;
+          }
+        }
       }
 
       // ==================== FÁBRICAS DE VEÍCULOS E NPCS ====================
@@ -2647,6 +3196,7 @@
           player.vehicle.driver = null;
           player.vehicle = null;
         }
+        if (taxiCall) { taxiRelease(taxiCall.v); taxiCall = null; }
         player.parachute = false;
         player.freefall = false;
         player.parAlt = 0;
@@ -3461,8 +4011,10 @@
         vehicles.push(createVehicle('firetruck', city.fireStation.x, city.fireStation.y + 35, 0));
         vehicles.push(createVehicle('ambulance', city.hospital.x, city.hospital.y + 35, 0));
 
+        spawnHomeAndStandVehicles();
+
         // Tráfego urbano variado
-        const civTypes = ['sedan', 'hatch', 'coupe', 'suv', 'pickup', 'muscle', 'taxi', 'van', 'supercar', 'bus', 'moto', 'moto', 'limo', 'icecream', 'monster'];
+        const civTypes = ['sedan', 'hatch', 'coupe', 'suv', 'pickup', 'muscle', 'taxi', 'taxi', 'van', 'supercar', 'bus', 'moto', 'moto', 'limo', 'icecream', 'monster'];
         for (let i = 0; i < 70; i++) {
           const rc = city.roadCenters[randInt(1, GRID_CELLS - 5)];
           const horiz = Math.random() < 0.5;
@@ -3538,6 +4090,10 @@
       function handleInteract() {
         if (state.wasted || state.paused) return;
 
+        // Táxi chamado pelo celular
+        if (taxiRiding()) { taxiExit(false); return; }
+        if (nearCalledTaxi()) { openTaxiMenu(); return; }
+
         // Sair do veículo / aeronave
         if (player.vehicle) {
           const v = player.vehicle;
@@ -3568,6 +4124,7 @@
         }
 
         // Banco Metro
+        { const hs = nearHouse(); if (hs) { houseInteract(hs); return; } }
         if (nearBank()) { openBankModal(); return; }
 
         // Entrar em loja de armas ARSENAL
@@ -3609,8 +4166,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.4';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • YouTube Music no celular do jogo`;
+      const GAME_VERSION = '2.5';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • táxi, casas e novos sons de aviões`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -3906,7 +4463,7 @@
 
         const civilCars = vehicles.reduce((n, v) => n + (v.driver === 'civil' && !v.destroyed ? 1 : 0), 0);
         if (civilCars < 50) {
-          const civTypes = ['sedan', 'hatch', 'coupe', 'suv', 'pickup', 'muscle', 'taxi', 'van', 'supercar', 'bus', 'moto', 'limo', 'icecream'];
+          const civTypes = ['sedan', 'hatch', 'coupe', 'suv', 'pickup', 'muscle', 'taxi', 'taxi', 'van', 'supercar', 'bus', 'moto', 'limo', 'icecream'];
           for (let k = 0; k < 2; k++) {
             const a = rand(0, Math.PI * 2);
             const pt = getNearestRoadPoint(player.x + Math.cos(a) * rand(1000, 1500), player.y + Math.sin(a) * rand(1000, 1500));
@@ -3976,9 +4533,11 @@
         if (state.spawnTimer > 1.0) {
           state.spawnTimer = 0;
           repopulateWorld();
+          updateHomesAndStands();
         }
 
         updateJob(dt);
+        updateTaxiCall(dt);
 
         // Cronômetro de missão
         if (mission && mission.timeLeft !== undefined) {
@@ -4035,7 +4594,7 @@
         }
 
         // Movimento do jogador a pé, em queda livre ou de paraquedas
-        if (!player.vehicle) {
+        if (!player.vehicle && !taxiRiding()) {
           let mx = 0, my = 0;
           if (state.keys['KeyW'] || state.keys['ArrowUp']) my -= 1;
           if (state.keys['KeyS'] || state.keys['ArrowDown']) my += 1;
@@ -4216,6 +4775,7 @@
             }
             continue;
           }
+          if (v.scripted) continue;
 
           // ---------- HELICÓPTEROS ----------
           if (v.aircraft === 'heli') {
@@ -4784,10 +5344,10 @@
         // Colisões entre veículos terrestres
         for (let i = 0; i < vehicles.length; i++) {
           const a = vehicles[i];
-          if ((a.aircraft && a.altitude > 20) || a.jumpZ > 18) continue;
+          if ((a.aircraft && a.altitude > 20) || a.jumpZ > 18 || a.scripted) continue;
           for (let j = i + 1; j < vehicles.length; j++) {
             const b = vehicles[j];
-            if ((b.aircraft && b.altitude > 20) || b.jumpZ > 18) continue;
+            if ((b.aircraft && b.altitude > 20) || b.jumpZ > 18 || b.scripted) continue;
             const d = dist(a.x, a.y, b.x, b.y);
             const minD = a.r + b.r;
             if (d < minD && d > 0.001) {
@@ -4827,8 +5387,8 @@
         }
 
         sound.updateContinuous(
-          !!player.vehicle,
-          pSpdRatio,
+          !!player.vehicle || taxiRiding(),
+          pSpdRatio || (taxiRiding() ? Math.min(1, taxiCall.v.speed / 370) : 0),
           closestEmergency,
           pSkid,
           state.time,
@@ -4836,6 +5396,25 @@
           pRotorRpm,
           RADIO_STATIONS[state.radioIdx]
         );
+        {
+          const pv = player.vehicle;
+          const gasKey = !!(state.keys['KeyW'] || state.keys['ArrowUp'] || state.touch.buttons['gas']);
+          const boostKey = !!(state.keys['ShiftLeft'] || state.keys['ShiftRight'] || state.touch.buttons['nitro']);
+          if (pv && pv.aircraft) {
+            sound.updateAircraft(pv.aircraft, pv.type, pv.aircraft === 'heli' ? pv.rpm : 1, pSpdRatio, gasKey, boostKey, 1);
+          } else {
+            // aeronave de IA mais próxima (ex.: helicóptero da polícia) com volume pela distância
+            let near = null, nd = 1300;
+            for (let i = 0; i < vehicles.length; i++) {
+              const o = vehicles[i];
+              if (!o.aircraft || o.destroyed || o.driver === 'player' || !(o.altitude > 30 || o.rpm > 0.4)) continue;
+              const d = dist(o.x, o.y, state.cam.x, state.cam.y);
+              if (d < nd) { nd = d; near = o; }
+            }
+            if (near) sound.updateAircraft(near.aircraft, near.type, near.aircraft === 'heli' ? Math.max(0.6, near.rpm || 0) : 1, Math.abs(near.speed || 0) / near.maxSpeed, false, false, clamp(1 - nd / 1300, 0, 1) * 0.7);
+            else sound.updateAircraft(null);
+          }
+        }
 
         // Atualização de Pedestres, Polícia, Tropas BOPE e Bombeiros
         for (let i = peds.length - 1; i >= 0; i--) {
@@ -5202,6 +5781,8 @@
                 ? `Apague os focos com o canhão d'água [CLIQUE]. Restam ${alive.length}/${mission.total}.`
                 : `Use um CAMINHÃO DE BOMBEIROS! Focos restantes: ${alive.length}/${mission.total}.`;
             }
+          } else if (mission.kind === 'taxi_fare') {
+            updateTaxiFare(dt);
           } else if (mission.kind === 'ems_call') {
             const pt = mission.patient;
             if (mission.stage === 'pickup') {
@@ -6048,6 +6629,8 @@
             ctx.fillRect(cx - 120, cy - 30, 26, 8);
             ctx.fillRect(cx + 94, cy + 22, 26, 8);
             ctx.fillRect(cx - 30, cy + 100, 8, 26);
+          } else if (b.kind === 'house') {
+            drawHouseLot(b, ins);
           } else {
             ctx.fillStyle = b.kind === 'industrial' ? textures.concrete : textures.lot;
             roundBox(ctx, b.x + ins, b.y + ins, b.w - ins * 2, b.h - ins * 2, 8);
@@ -6064,6 +6647,8 @@
             }
           }
         });
+
+        drawTaxiStand();
 
         // Manchas, sangue, marcas de queimado e corpos (decals no chão)
         decals.forEach(dc => {
@@ -6395,7 +6980,7 @@
           drawCharacter(p, false);
         });
 
-        if (!player.vehicle && !player.parachute && !player.freefall) {
+        if (!player.vehicle && !player.parachute && !player.freefall && !taxiRiding()) {
           drawCharacter(player, true);
         }
 
@@ -8374,6 +8959,9 @@
 
         city.gunShops.forEach(g => drawBlip(g.x, g.y, '#facc15', 4));
         city.banks.forEach(b => drawBlip(b.x, b.y, '#22c55e', 4));
+        HOUSES.forEach(h => { if (h.door) drawBlip(h.door.x, h.door.y, ownsHouse(h.id) ? '#4ade80' : '#fbbf24', ownsHouse(h.id) ? 5 : 3.4); });
+        drawBlip(TAXI_STAND.x, TAXI_STAND.y, '#facc15', 3.6);
+        if (taxiCall && taxiCall.v && !taxiRiding()) drawBlip(taxiCall.v.x, taxiCall.v.y, '#facc15', 6);
         city.payNSprays.forEach(p => drawBlip(p.x, p.y, '#c084fc', 4));
         city.helipads.forEach(h => drawBlip(h.x, h.y, h.police ? '#38bdf8' : '#e2e8f0', 4.2));
         city.ramps.forEach(r => { if (!state.stuntsDone.includes(r.id)) drawBlip(r.x, r.y, '#f97316', 3.2); });
@@ -8633,6 +9221,8 @@
         icon(MILBASE.x + 2600, MILBASE.y + 950, '🎖️', 'Base Militar', '#a3e635');
         icon(BEACH_START_X + 300, 1400, '🏖️', 'Praia do Sol', '#facc15');
         city.banks.forEach(b => icon(b.x, b.y, '🏦', 'Banco ' + b.name, '#22c55e'));
+        HOUSES.forEach(h => { if (h.door) icon(h.door.x, h.door.y, ownsHouse(h.id) ? '🏠' : '🏷️', ownsHouse(h.id) ? h.name : `${h.name} $${h.price.toLocaleString('pt-BR')}`, ownsHouse(h.id) ? '#4ade80' : '#fbbf24'); });
+        icon(TAXI_STAND.x, TAXI_STAND.y - 40, '🚕', 'Ponto de Táxi', '#facc15');
         city.gunShops.forEach(gs => icon(gs.x, gs.y, '🔫', 'Arsenal', '#facc15'));
         city.payNSprays.forEach(pn => icon(pn.x, pn.y, '🎨', "Pay 'n' Spray", '#c084fc'));
         city.helipads.forEach(h => icon(h.x, h.y, '🚁', big ? h.label || 'Heliponto' : '', h.police ? '#38bdf8' : '#e2e8f0'));
@@ -8788,7 +9378,9 @@
         { id: 'bank', icon: '🏦', name: 'Banco', bg: 'linear-gradient(145deg,#34d399,#047857)' },
         { id: 'settings', icon: '⚙️', name: 'Ajustes', bg: 'linear-gradient(145deg,#64748b,#1e293b)' },
         { id: 'map', icon: '🗺️', name: 'Mapa', bg: 'linear-gradient(145deg,#a78bfa,#6d28d9)' },
-        { id: 'music', icon: '🎵', name: 'Música', bg: 'linear-gradient(145deg,#f472b6,#9d174d)' }
+        { id: 'music', icon: '🎵', name: 'Música', bg: 'linear-gradient(145deg,#f472b6,#9d174d)' },
+        { id: 'houses', icon: '🏠', name: 'Imóveis', bg: 'linear-gradient(145deg,#34d399,#047857)' },
+        { id: 'taxicall', icon: '🚕', name: 'Táxi', bg: 'linear-gradient(145deg,#fde047,#ca8a04)' }
       ];
       const CONTACTS = [
         { num: '5550100', label: '555-0100', name: 'Mãe', icon: '👩', desc: 'Ela sempre atende' },
@@ -8796,7 +9388,8 @@
         { num: '5550102', label: '555-0102', name: 'Dr. Batista (Advogado)', icon: '⚖️', desc: 'Limpa sua ficha ($500 por estrela)' },
         { num: '5550103', label: '555-0103', name: 'Central de Missões', icon: '🎯', desc: 'Pede um trabalho novo' },
         { num: '5550104', label: '555-0104', name: 'Heli Táxi', icon: '🚁', desc: 'Helicóptero até você ($1.500)' },
-        { num: '5550105', label: '555-0105', name: 'Pizzaria Bella Napoli', icon: '🍕', desc: 'Pizza que recupera vida ($40)' }
+        { num: '5550105', label: '555-0105', name: 'Pizzaria Bella Napoli', icon: '🍕', desc: 'Pizza que recupera vida ($40)' },
+        { num: '5550106', label: '555-0106', name: 'Táxi Metro', icon: '🚕', desc: 'Um táxi vem te buscar e leva aonde quiser' }
       ];
       const EMERGENCY_NUMS = [
         { num: '190', name: 'Polícia Militar', icon: '🚓', desc: 'Viatura vai até você e a PM te dá cobertura' },
@@ -9548,7 +10141,7 @@
         if (num === '911' || num === '112') return { name: `Emergência ${num}`, icon: '🆘', run: () => 'Central: Você ligou para ' + num + '. No Brasil o número da polícia é 190! Transferindo...\n' + callEmergency('police') };
         const c = CONTACTS.find(k => k.num === num);
         if (!c) return null;
-        const runs = { '5550100': callMom, '5550101': callMechanic, '5550102': callLawyer, '5550103': callMissions, '5550104': callHeliTaxi, '5550105': callPizza };
+        const runs = { '5550100': callMom, '5550101': callMechanic, '5550102': callLawyer, '5550103': callMissions, '5550104': callHeliTaxi, '5550105': callPizza, '5550106': callTaxi };
         return { name: c.name, icon: c.icon, run: runs[num] };
       }
 
@@ -9758,6 +10351,7 @@
       function openApp(id) {
         if (id === 'camera') { takePhoto(); return; }
         if (id === 'map') { togglePhone(false); openMap(); return; }
+        if (id === 'taxicall') { if (nearCalledTaxi()) { openTaxiMenu(); return; } startCall('5550106'); return; }
         phone.screen = id;
         phone.sel = 0;
         if (id === 'messages') phone.unread = 0;
@@ -9806,13 +10400,35 @@
           const items = [{
             icon: state.job ? '⏹️' : '▶️',
             title: state.job ? 'Encerrar plantão' : 'Iniciar plantão',
-            sub: state.job ? `${JOBS[state.job.type].name} • ${state.job.calls} chamado(s) • $${state.job.earned.toLocaleString('pt-BR')}` : (vjt ? `Você está num veículo de ${JOBS[vjt].short}` : 'Entre numa viatura, ambulância ou caminhão de bombeiros'),
+            sub: state.job ? `${JOBS[state.job.type].name} • ${state.job.calls} chamado(s) • $${state.job.earned.toLocaleString('pt-BR')}` : (vjt ? `Você está num veículo de ${JOBS[vjt].short}` : 'Entre numa viatura, ambulância, caminhão de bombeiros ou táxi'),
             run: () => toggleDuty()
           }];
-          ['police', 'fire', 'ems'].forEach(k => {
-            items.push({ icon: k === 'police' ? '🚓' : k === 'fire' ? '🚒' : '🚑', title: `${JOBS[k].name} — Nível ${jobLevel(k)}`, sub: `${state.jobXp[k] || 0} chamado(s) atendido(s) • pagamento +${Math.round((jobMult(k) - 1) * 100)}%`, info: true });
+          ['police', 'fire', 'ems', 'taxi'].forEach(k => {
+            items.push({ icon: k === 'police' ? '🚓' : k === 'fire' ? '🚒' : k === 'ems' ? '🚑' : '🚕', title: `${JOBS[k].name} — Nível ${jobLevel(k)}`, sub: `${state.jobXp[k] || 0} chamado(s) atendido(s) • pagamento +${Math.round((jobMult(k) - 1) * 100)}%`, info: true });
           });
           return items;
+        }
+        if (phone.screen === 'houses') {
+          const mine = HOUSES.filter(h => ownsHouse(h.id)).length;
+          const items = [{ icon: '🔑', title: `Você tem ${mine} imóvel(is)`, sub: `Dinheiro $${player.money.toLocaleString('pt-BR')} • Banco $${player.bank.toLocaleString('pt-BR')}`, info: true }];
+          HOUSES.forEach(h => {
+            const own = ownsHouse(h.id);
+            items.push({
+              icon: own ? '🏠' : '🏷️',
+              title: h.name,
+              sub: own ? 'Sua casa • toque para marcar no GPS' : `À venda: $${h.price.toLocaleString('pt-BR')} • toque para marcar no GPS`,
+              run: () => { if (h.door) { state.waypoint = { x: h.door.x, y: h.door.y }; showPhoneToast('🏠', 'Imóveis', `${h.name} marcada no mapa e no radar.`); } }
+            });
+          });
+          return items;
+        }
+        if (phone.screen === 'taxi') {
+          const v = taxiCall && taxiCall.v;
+          if (!v) return [{ icon: '🚕', title: 'Nenhum táxi esperando', sub: 'Ligue 555-0106 para chamar um', info: true }];
+          return taxiDestinations(false).map(dd => {
+            const d = dist(v.x, v.y, dd.x, dd.y);
+            return { icon: dd.icon, title: dd.name, sub: `$${taxiFare(d)} • ${(d / 1000).toFixed(1)} km`, run: () => startTaxiRide(dd) };
+          });
         }
         if (phone.screen === 'settings') {
           return [
@@ -9962,7 +10578,7 @@
           });
           html += '</div>';
         } else {
-          const titles = { contacts: 'Contatos', emergency: 'Emergência', jobs: 'Plantão', settings: 'Ajustes' };
+          const titles = { contacts: 'Contatos', emergency: 'Emergência', jobs: 'Plantão', settings: 'Ajustes', houses: 'Imóveis', taxi: 'Táxi — para onde?' };
           html += back(titles[phone.screen] || '');
           html += '<div class="ph-list">';
           getPhoneItems().forEach((it, i) => {
@@ -10202,7 +10818,10 @@
         // Prompt de interação próximo
         const promptEl = document.getElementById('interact-prompt');
         if (!player.vehicle) {
-          if (player.freefall) {
+          if (taxiRiding()) {
+            promptEl.style.display = 'block';
+            promptEl.textContent = state.touch.enabled ? `🚕 Indo para ${taxiCall.dest.name} — segure ACELERAR para ir mais rápido • 🚶 SAIR para descer` : `🚕 Indo para ${taxiCall.dest.name} — segure [ESPAÇO] para ir mais rápido • [E] descer`;
+          } else if (player.freefall) {
             promptEl.style.display = 'block';
             promptEl.textContent = `QUEDA LIVRE (${Math.round(player.parAlt)} FT) — ${state.touch.enabled ? 'Toque em ABRIR PARAQUEDAS!' : 'Pressione [ESPAÇO] para abrir o Paraquedas!'}`;
           } else if (player.parachute) {
@@ -10212,7 +10831,18 @@
             const nearShop = city.gunShops.find(gs => dist(player.x, player.y, gs.x, gs.y) < gs.r + 18);
             const nearVeh = vehicles.find(v => !v.destroyed && dist(player.x, player.y, v.x, v.y) < 70);
             const nearBk = nearBank();
-            if (nearBk) {
+            const nearHs = nearHouse();
+            const nearTx = nearCalledTaxi();
+            if (nearTx) {
+              promptEl.style.display = 'block';
+              promptEl.textContent = state.touch.enabled ? 'Toque em 🚕 TÁXI para escolher o destino' : 'Pressione [E] para entrar no seu TÁXI e escolher o destino';
+            } else if (nearHs) {
+              promptEl.style.display = 'block';
+              const own = ownsHouse(nearHs.id);
+              promptEl.textContent = own
+                ? (state.touch.enabled ? `Toque em 🏠 CASA — descansar e salvar (${nearHs.name})` : `Pressione [E] para descansar e salvar (${nearHs.name})`)
+                : (state.touch.enabled ? `Toque em 🏠 CASA — comprar ${nearHs.name} por $${nearHs.price.toLocaleString('pt-BR')}` : `Pressione [E] para comprar ${nearHs.name} por $${nearHs.price.toLocaleString('pt-BR')}`);
+            } else if (nearBk) {
               promptEl.style.display = 'block';
               promptEl.textContent = state.touch.enabled ? `Toque em 🏦 BANCO — Agência ${nearBk.name}` : `Pressione [E] para usar o Banco Metro (Agência ${nearBk.name})`;
             } else if (nearShop) {
@@ -10703,16 +11333,18 @@
         const enterBtn = document.getElementById('tb-enter');
         if (enterBtn) {
           let mode = 'idle';
-          if (v) mode = 'exit';
+          if (v || taxiRiding()) mode = 'exit';
           else if (!player.freefall && !player.parachute) {
-            if (nearBank()) mode = 'bank';
+            if (nearCalledTaxi()) mode = 'taxi';
+            else if (nearHouse()) mode = 'house';
+            else if (nearBank()) mode = 'bank';
             else if (city.gunShops.some(gs => dist(player.x, player.y, gs.x, gs.y) < gs.r + 18)) mode = 'shop';
             else if (vehicles.some(o => !o.destroyed && dist(player.x, player.y, o.x, o.y) < 70)) mode = 'enter';
           }
           if (enterBtn.dataset.mode !== mode) {
             enterBtn.dataset.mode = mode;
-            enterBtn.innerHTML = mode === 'exit' ? '<span class="ti">🚶</span>SAIR' : mode === 'shop' ? '<span class="ti">🛒</span>LOJA' : mode === 'bank' ? '<span class="ti">🏦</span>BANCO' : '<span class="ti">🚗</span>ENTRAR';
-            enterBtn.classList.toggle('ready', mode === 'enter' || mode === 'shop' || mode === 'bank');
+            enterBtn.innerHTML = mode === 'exit' ? '<span class="ti">🚶</span>SAIR' : mode === 'shop' ? '<span class="ti">🛒</span>LOJA' : mode === 'bank' ? '<span class="ti">🏦</span>BANCO' : mode === 'taxi' ? '<span class="ti">🚕</span>TÁXI' : mode === 'house' ? '<span class="ti">🏠</span>CASA' : '<span class="ti">🚗</span>ENTRAR';
+            enterBtn.classList.toggle('ready', mode === 'enter' || mode === 'shop' || mode === 'bank' || mode === 'taxi' || mode === 'house');
           }
           const wb = document.getElementById('tb-weapon');
           if (wb) wb.style.display = v && !v.aircraft ? 'none' : '';
@@ -11028,6 +11660,16 @@
         enterFullscreen();
         updateTouchUI();
         showBanner(state.loadedSave ? 'PROGRESSO CARREGADO — BEM-VINDO DE VOLTA!' : 'BEM-VINDO A METRO CITY!', '#f43f5e', 2.6);
+        if (state.houseGift) {
+          state.houseGift = false;
+          const hh = HOUSES[0];
+          if (hh.door) state.waypoint = { x: hh.door.x, y: hh.door.y };
+          saveGame();
+          setTimeout(() => {
+            showBanner('🏠 VOCÊ GANHOU SEU PRIMEIRO APARTAMENTO!', '#4ade80', 3);
+            phoneMsg('Imobiliária Metro', '🏠', `Presente de boas-vindas: o ${hh.name} é seu! Está marcado no mapa. Na porta você descansa, recupera a vida e salva o jogo. Outras casas estão à venda no app Imóveis.`);
+          }, 6500);
+        }
         setTimeout(() => phoneMsg('Operadora Metro', '📱', (state.touch.enabled ? 'Bem-vindo a Metro City! Toque no 📱 lá em cima para abrir o celular. Emergências' : 'Bem-vindo a Metro City! Aperte [O] para abrir o celular. Emergências')+': 190 Polícia • 192 SAMU • 193 Bombeiros.'), 3500);
       }
 
@@ -11054,6 +11696,7 @@
       window.onload = () => {
         buildCity();
         state.loadedSave = loadGame();
+        grantStarterHouse();
         spawnInitialWorld();
         initTouchControls();
         renderCoverArt();
