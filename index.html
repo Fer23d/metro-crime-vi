@@ -3152,18 +3152,16 @@
 
           if (!state.touch.enabled && !player.freefall && !player.parachute) {
             player.angle = Math.atan2(state.mouse.worldY - player.y, state.mouse.worldX - player.x);
-          } else if (state.touch.enabled && state.touch.buttons['fire'] && !player.freefall && !player.parachute) {
-            // Auto-aim inteligente para celular no inimigo/alvo mais próximo
-            let aimTarget = null, bestAimD = 540;
-            for (let j = 0; j < peds.length; j++) {
-              const ep = peds[j];
-              if (!ep.dead && (ep.role === 'rival' || ep.role === 'police' || ep.role === 'swat' || ep.missionTarget)) {
-                const d = dist(player.x, player.y, ep.x, ep.y);
-                if (d < bestAimD) { bestAimD = d; aimTarget = ep; }
-              }
-            }
-            if (aimTarget) {
-              player.angle = Math.atan2(aimTarget.y - player.y, aimTarget.x - player.x);
+          } else if (state.touch.enabled && !player.freefall && !player.parachute) {
+            // Mira do celular: trava automática no alvo + analógico no botão ATIRAR
+            const aimDir = touchAimDir();
+            const tgt = touchAimTarget(player.x, player.y, aimDir, 580);
+            state.touch.lockTarget = tgt;
+            state.touch.lockStamp = state.time;
+            state.touch.aimOrigin = player;
+            if (state.touch.buttons['fire']) {
+              if (tgt) player.angle = Math.atan2(tgt.y - player.y, tgt.x - player.x);
+              else if (aimDir !== null) player.angle = aimDir;
             }
           }
 
@@ -3592,11 +3590,39 @@
                 });
               }
             } else if (v.armed === 'tank') {
-              v.turretAngle = Math.atan2(state.mouse.worldY - v.y, state.mouse.worldX - v.x);
-              if (state.mouse.down && v.fireCooldown <= 0) {
+              if (state.touch.enabled) {
+                const tgt = touchAimTarget(v.x, v.y, touchAimDir(), 900);
+                state.touch.lockTarget = tgt; state.touch.lockStamp = state.time; state.touch.aimOrigin = v;
+                const want = tgt ? Math.atan2(tgt.y - v.y, tgt.x - v.x) : (touchAimDir() !== null ? touchAimDir() : v.angle);
+                v.turretAngle = (v.turretAngle || v.angle) + normAngle(want - (v.turretAngle || v.angle)) * Math.min(1, dt * 8);
+              } else {
+                v.turretAngle = Math.atan2(state.mouse.worldY - v.y, state.mouse.worldX - v.x);
+              }
+              if ((state.mouse.down || state.touch.buttons['fire']) && v.fireCooldown <= 0) {
                 fireWeapon(v.x, v.y, v.turretAngle, { id: 6, dmg: 260, range: 950, speed: 1150, spread: 0.01, pellets: 1, explosive: true }, 'player', 0);
                 v.fireCooldown = 0.9;
                 v.recoil = 11;
+              }
+            } else if (state.touch.enabled) {
+              // Drive-by no celular: trava no alvo mais próximo, senão atira para frente/na direção arrastada
+              const dir = touchAimDir();
+              const tgt = touchAimTarget(v.x, v.y, dir, 520);
+              state.touch.lockTarget = tgt; state.touch.lockStamp = state.time; state.touch.aimOrigin = v;
+              if (state.touch.buttons['fire'] && v.fireCooldown <= 0) {
+                let wi = player.weaponIdx;
+                if (!(wi > 0 && wi <= 2 && player.ammo[WEAPONS[wi].id] > 0)) {
+                  wi = [2, 1].find(k => player.ownedWeapons[k] && player.ammo[WEAPONS[k].id] > 0) || 0;
+                }
+                if (wi) {
+                  const w = WEAPONS[wi];
+                  player.ammo[w.id]--;
+                  const aim = tgt ? Math.atan2(tgt.y - v.y, tgt.x - v.x) : (dir !== null ? dir : v.angle);
+                  fireWeapon(v.x, v.y, aim, w, 'player', 0);
+                  v.fireCooldown = w.rate;
+                } else if (!v.noAmmoWarned) {
+                  v.noAmmoWarned = true;
+                  showBanner('SEM MUNIÇÃO PARA ATIRAR DO VEÍCULO', '#ef4444', 1.4);
+                }
               }
             } else if (state.mouse.down && v.fireCooldown <= 0 && player.weaponIdx > 0 && player.weaponIdx <= 2) {
               const w = WEAPONS[player.weaponIdx];
@@ -3913,6 +3939,14 @@
         for (let i = bullets.length - 1; i >= 0; i--) {
           const b = bullets[i];
           const step = Math.hypot(b.vx * dt, b.vy * dt);
+          const bpx = b.x, bpy = b.y;
+          // Distância do alvo ao trajeto do projétil neste quadro (evita a bala "atravessar" o alvo)
+          const segD = (qx, qy) => {
+            const sx = b.x - bpx, sy = b.y - bpy;
+            const L = sx * sx + sy * sy;
+            const t = L > 0 ? clamp(((qx - bpx) * sx + (qy - bpy) * sy) / L, 0, 1) : 0;
+            return Math.hypot(qx - (bpx + sx * t), qy - (bpy + sy * t));
+          };
           b.x += b.vx * dt;
           b.y += b.vy * dt;
           b.traveled += step;
@@ -3925,7 +3959,7 @@
           }
 
           let hit = false;
-          if (b.owner !== 'player' && b.owner !== 'ally' && !player.vehicle && dist(b.x, b.y, player.x, player.y) < player.r + 4) {
+          if (b.owner !== 'player' && b.owner !== 'ally' && !player.vehicle && segD(player.x, player.y) < player.r + 4) {
             damagePlayer(b.dmg);
             hit = true;
           }
@@ -3935,7 +3969,7 @@
               const p = peds[j];
               if (p.dead) continue;
               if (b.owner === 'ally' && p.role === 'ally_swat') continue;
-              if (dist(b.x, b.y, p.x, p.y) < p.r + 4) {
+              if (segD(p.x, p.y) < p.r + 4) {
                 damagePed(p, b.dmg, b.owner);
                 hit = true;
                 break;
@@ -3948,7 +3982,7 @@
               const v = vehicles[j];
               if (v.destroyed) continue;
               if (v.driver === 'player' && b.owner === 'player') continue;
-              if (dist(b.x, b.y, v.x, v.y) < v.r) {
+              if (segD(v.x, v.y) < v.r) {
                 damageVehicle(v, b.explosive ? b.dmg : b.dmg * 0.6);
                 hit = true;
                 break;
@@ -5661,6 +5695,7 @@
           ctx.fillText(ft.text, ft.x, ft.y);
         });
         ctx.globalAlpha = 1;
+        drawTouchAim();
 
         ctx.restore();
 
@@ -7859,6 +7894,129 @@
         box.innerHTML = cells.map(([k, v]) => `<div class="stat-cell"><b>${v}</b><span>${k}</span></div>`).join('');
       }
 
+      // ==================== MIRA DO CELULAR ====================
+      function touchAimDir() {
+        const a = state.touch.aim;
+        return a && a.active ? Math.atan2(a.y, a.x) : null;
+      }
+
+      function isHostilePed(p) {
+        return !p.dead && (p.role === 'rival' || p.role === 'swat' || p.missionTarget || (p.role === 'police' && state.wantedStars > 0));
+      }
+
+      function touchAimTarget(ox, oy, dirAng, range) {
+        const valid = t => t && !t.dead && !t.destroyed && t !== player && t !== player.vehicle && (peds.includes(t) || vehicles.includes(t));
+        const cone = 0.5;
+        // Mantém o alvo travado enquanto ele continuar válido (sem ficar pulando de alvo)
+        const cur = state.touch.lockTarget;
+        if (valid(cur)) {
+          const d = dist(ox, oy, cur.x, cur.y);
+          const okDir = dirAng === null || Math.abs(normAngle(Math.atan2(cur.y - oy, cur.x - ox) - dirAng)) < cone + 0.15;
+          const okHost = dirAng !== null || cur.driver === 'suspect' || (cur.role && isHostilePed(cur)) || (mission && mission.targetCar === cur);
+          if (d < range * 1.15 && okDir && okHost) return cur;
+        }
+        let best = null, bestScore = Infinity;
+        const consider = (t, hostile) => {
+          const d = dist(ox, oy, t.x, t.y);
+          if (d > range || d < 6) return;
+          let score;
+          if (dirAng !== null) {
+            const diff = Math.abs(normAngle(Math.atan2(t.y - oy, t.x - ox) - dirAng));
+            if (diff > cone) return;
+            score = diff * 420 + d * 0.6 + (hostile ? 0 : 140);
+          } else {
+            if (!hostile) return;
+            score = d;
+          }
+          if (score < bestScore) { bestScore = score; best = t; }
+        };
+        for (let i = 0; i < peds.length; i++) {
+          const p = peds[i];
+          if (p.dead || p.role === 'ally_swat' || p.role === 'firefighter' || p.role === 'patient') continue;
+          consider(p, isHostilePed(p));
+        }
+        for (let i = 0; i < vehicles.length; i++) {
+          const v = vehicles[i];
+          if (v.destroyed || v === player.vehicle || v.driver === 'ai_ally_cop' || v.driver === 'ai_called' || v.driver === 'ai_fire') continue;
+          const hostile = v.driver === 'suspect' || (mission && mission.targetCar === v) || ((v.driver === 'ai_cop' || v.driver === 'ai_heli_cop') && state.wantedStars > 0);
+          if (dirAng === null && !hostile) continue;
+          if (dirAng !== null && !v.driver && !hostile) continue;
+          consider(v, hostile);
+        }
+        return best;
+      }
+
+      function drawTouchAim() {
+        if (!state.touch.enabled || state.touch.lockStamp !== state.time) return;
+        const o = state.touch.aimOrigin;
+        const t = state.touch.lockTarget;
+        const firing = !!state.touch.buttons['fire'];
+        const dir = touchAimDir();
+        ctx.save();
+        if (t) {
+          const r = (t.w ? Math.max(t.w, t.h) * 0.62 : 20) + (firing ? 0 : Math.sin(state.time * 6) * 2);
+          const col = firing ? '#ef4444' : '#facc15';
+          ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.5;
+          ctx.shadowColor = col; ctx.shadowBlur = 8;
+          ctx.translate(t.x, t.y);
+          ctx.rotate(state.time * (firing ? 4 : 1.5));
+          for (let k = 0; k < 4; k++) {
+            ctx.beginPath(); ctx.arc(0, 0, r, k * Math.PI / 2 + 0.25, k * Math.PI / 2 + Math.PI / 2 - 0.25); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(r - 6, 0); ctx.lineTo(r + 6, 0); ctx.stroke();
+            ctx.rotate(Math.PI / 2);
+          }
+          ctx.beginPath(); ctx.arc(0, 0, 2.5, 0, Math.PI * 2); ctx.fill();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+        } else if (o && (dir !== null || firing)) {
+          const a = dir !== null ? dir : (o === player ? player.angle : o.angle);
+          ctx.strokeStyle = firing ? 'rgba(239, 68, 68, 0.75)' : 'rgba(250, 204, 21, 0.7)';
+          ctx.lineWidth = 2; ctx.setLineDash([8, 7]);
+          ctx.beginPath();
+          ctx.moveTo(o.x + Math.cos(a) * 26, o.y + Math.sin(a) * 26);
+          ctx.lineTo(o.x + Math.cos(a) * 230, o.y + Math.sin(a) * 230);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.beginPath(); ctx.arc(o.x + Math.cos(a) * 240, o.y + Math.sin(a) * 240, 7, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Botão ATIRAR funciona como analógico: segure para atirar, arraste para escolher a direção
+      function attachAimStick(btn) {
+        let id = null, ox = 0, oy = 0;
+        const icon = () => btn.querySelector('.ti');
+        const reset = () => {
+          id = null;
+          state.touch.aim = { active: false, x: 0, y: 0 };
+          const ic = icon(); if (ic) ic.style.transform = '';
+          btn.style.boxShadow = '';
+        };
+        btn.addEventListener('touchstart', e => {
+          const t = e.changedTouches[0];
+          id = t.identifier; ox = t.clientX; oy = t.clientY;
+          state.touch.aim = { active: false, x: 0, y: 0 };
+        }, { passive: false });
+        btn.addEventListener('touchmove', e => {
+          e.preventDefault();
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const t = e.changedTouches[i];
+            if (t.identifier !== id) continue;
+            let dx = t.clientX - ox, dy = t.clientY - oy;
+            const d = Math.hypot(dx, dy);
+            if (d > 14) {
+              state.touch.aim = { active: true, x: dx / d, y: dy / d };
+              btn.style.boxShadow = '0 0 0 3px #facc15, 0 6px 18px rgba(0,0,0,0.55)';
+            }
+            const k = Math.min(1, 22 / Math.max(d, 1));
+            const ic = icon(); if (ic) ic.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+          }
+        }, { passive: false });
+        btn.addEventListener('touchend', e => {
+          for (let i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === id) reset();
+        });
+        btn.addEventListener('touchcancel', reset);
+      }
+
       // ==================== SISTEMA DE CONTROLES TOUCH PARA CELULAR ====================
       function syncTouchVisibility() {
         document.body.classList.toggle('touch-active', state.touch.enabled);
@@ -7924,6 +8082,8 @@
         if (ctxKey === state.touch.lastContext) return;
         state.touch.lastContext = ctxKey;
         state.touch.buttons = {};
+        state.touch.aim = { active: false, x: 0, y: 0 };
+        state.touch.lockTarget = null;
         const steerMode = ctxKey === 'car' || ctxKey === 'emergency';
         document.body.classList.toggle('steer-mode', steerMode);
         state.touch.steerL = false; state.touch.steerR = false;
@@ -7949,6 +8109,7 @@
           const ic = keyName === 'fire' && v && v.emergency === 'fire' ? '💧' : ICONS[keyName];
           b.innerHTML = label && ic ? `<span class="ti">${ic}</span>${label.replace(/<br\/>/g, ' ').replace(/ \[[A-Z]\]/, '')}` : label;
           bindTouchHold(b, keyName, tapFn);
+          if (keyName === 'fire') attachAimStick(b);
           pad.appendChild(b);
           return b;
         };
