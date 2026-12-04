@@ -520,6 +520,8 @@
     .bank-note { font-size: 10.5px; color: #64748b; margin-top: 10px; text-align: center; }
     #bank-mini { display: block; font-size: 10.5px; color: #4ade80; font-weight: 800; text-align: right; margin-top: 1px; opacity: 0.9; }
     .ctrl-list { display: flex; flex-direction: column; gap: 7px; }
+    .pad-focus { outline: 3px solid #facc15 !important; outline-offset: 2px; box-shadow: 0 0 16px rgba(250, 204, 21, 0.65) !important; }
+    .ctrl-pad-title { grid-column: 1 / -1; margin: 10px 0 2px; font-weight: 800; color: #facc15; letter-spacing: 1px; font-size: 13px; }
     .ctrl-item {
       display: flex; justify-content: space-between; align-items: center;
       background: rgba(15, 23, 42, 0.85); padding: 8px 12px; border-radius: 8px;
@@ -1189,6 +1191,21 @@
         <div class="ctrl-item"><span>Mapa completo (arrastar, zoom e marcar destino) — ou clique no radar</span><span class="ctrl-key">Y</span></div>
         <div class="ctrl-item"><span>Plantão Polícia / Bombeiros / SAMU</span><span class="ctrl-key">N (na viatura)</span></div>
         <div class="ctrl-item"><span>Canhão d'água (caminhão de bombeiros)</span><span class="ctrl-key">CLIQUE ESQ</span></div>
+        <div class="ctrl-pad-title">🎮 MANETE (XBOX / PS4 / PS5) — conecte por USB ou Bluetooth e aperte qualquer botão</div>
+        <div class="ctrl-item"><span>Andar / Esterçar / Pilotar</span><span class="ctrl-key">ANALÓGICO ESQ</span></div>
+        <div class="ctrl-item"><span>Mirar (trava automática no alvo)</span><span class="ctrl-key">ANALÓGICO DIR</span></div>
+        <div class="ctrl-item"><span>Atirar a pé / Acelerar / Subir helicóptero</span><span class="ctrl-key">RT / R2</span></div>
+        <div class="ctrl-item"><span>Frear e dar ré / Descer helicóptero / Frear paraquedas</span><span class="ctrl-key">LT / L2</span></div>
+        <div class="ctrl-item"><span>Atirar de dentro do veículo / Canhão d'água</span><span class="ctrl-key">B / ○</span></div>
+        <div class="ctrl-item"><span>Freio de mão / Subir avião / Abrir paraquedas / Confirmar</span><span class="ctrl-key">A / ✕</span></div>
+        <div class="ctrl-item"><span>Correr / Nitro / Descer avião</span><span class="ctrl-key">X / □</span></div>
+        <div class="ctrl-item"><span>Entrar / Sair de veículo / Lojas, casa e banco</span><span class="ctrl-key">Y / △</span></div>
+        <div class="ctrl-item"><span>Trocar arma (a pé) / Sirene silenciosa e tom (viatura)</span><span class="ctrl-key">LB / RB — L1 / R1</span></div>
+        <div class="ctrl-item"><span>Foguetes e mísseis (aeronaves) / Holofote ou Rapel (heli)</span><span class="ctrl-key">RB / LB — R1 / L1</span></div>
+        <div class="ctrl-item"><span>Celular / Plantão / Rádio / Sirene</span><span class="ctrl-key">DIRECIONAL ↑ ↓ ← →</span></div>
+        <div class="ctrl-item"><span>Buzina / Zoom do radar</span><span class="ctrl-key">L3 / R3</span></div>
+        <div class="ctrl-item"><span>Mapa / Pausa</span><span class="ctrl-key">VIEW / MENU — SHARE / OPTIONS</span></div>
+        <div class="ctrl-item"><span>Menus, celular e mapa: navegar / confirmar / voltar</span><span class="ctrl-key">DIRECIONAL / A ✕ / B ○</span></div>
       </div>
       <div id="stats-box"></div>
       <button id="btn-reset-save">APAGAR PROGRESSO SALVO</button>
@@ -4539,8 +4556,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.8.1';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • lojas de carros e volume ajustável no celular`;
+      const GAME_VERSION = '2.9';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • agora com suporte a manete de PS4, PS5 e Xbox`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -4973,7 +4990,7 @@
           if (state.keys['KeyS'] || state.keys['ArrowDown']) my += 1;
           if (state.keys['KeyA'] || state.keys['ArrowLeft']) mx -= 1;
           if (state.keys['KeyD'] || state.keys['ArrowRight']) mx += 1;
-          if (state.touch.enabled && state.touch.joyActive) {
+          if ((state.touch.enabled || pad.active) && state.touch.joyActive) {
             mx += state.touch.joyX;
             my += state.touch.joyY;
           }
@@ -5044,7 +5061,7 @@
                 if (footprints.length > 180) footprints.shift();
               }
               player.moving = true;
-              if (state.touch.enabled && !state.touch.buttons['fire']) {
+              if (aimAssist() && !state.touch.buttons['fire']) {
                 player.angle = Math.atan2(my, mx);
               }
             } else {
@@ -5054,9 +5071,9 @@
             keepInWorld(player, false);
           }
 
-          if (!state.touch.enabled && !player.freefall && !player.parachute) {
+          if (!aimAssist() && !player.freefall && !player.parachute) {
             player.angle = Math.atan2(state.mouse.worldY - player.y, state.mouse.worldX - player.x);
-          } else if (state.touch.enabled && !player.freefall && !player.parachute) {
+          } else if (aimAssist() && !player.freefall && !player.parachute) {
             // Mira do celular: trava automática no alvo + analógico no botão ATIRAR
             const aimDir = touchAimDir();
             const tgt = touchAimTarget(player.x, player.y, aimDir, 580);
@@ -5066,6 +5083,8 @@
             if (state.touch.buttons['fire']) {
               if (tgt) player.angle = Math.atan2(tgt.y - player.y, tgt.x - player.x);
               else if (aimDir !== null) player.angle = aimDir;
+            } else if (pad.active && aimDir !== null) {
+              player.angle = aimDir;
             }
           }
 
@@ -5268,8 +5287,8 @@
           if (v.aircraft === 'plane') {
             const isPlayer = v.driver === 'player';
             if (isPlayer) {
-              const tGas = state.touch.buttons['gas'] ? 1 : 0;
-              const tBrake = state.touch.buttons['brake'] ? 0.6 : 0;
+              const tGas = +state.touch.buttons['gas'] || 0;
+              const tBrake = (+state.touch.buttons['brake'] || 0) * 0.6;
               const joyTurn = state.touch.joyActive ? state.touch.joyX : 0;
               const throttle = clamp((state.keys['KeyW'] || state.keys['ArrowUp'] ? 1 : 0) - (state.keys['KeyS'] || state.keys['ArrowDown'] ? 0.6 : 0) + tGas - tBrake, -0.6, 1);
               const turn = clamp((state.keys['KeyD'] || state.keys['ArrowRight'] ? 1 : 0) - (state.keys['KeyA'] || state.keys['ArrowLeft'] ? 1 : 0) + joyTurn, -1, 1);
@@ -5390,8 +5409,8 @@
             pSpdRatio = Math.abs(v.speed) / v.maxSpeed;
             pVehClass = v.eng;
           } else if (v.driver === 'player') {
-            const tGas = state.touch.buttons['gas'] ? 1 : 0;
-            const tBrake = state.touch.buttons['brake'] ? 1 : 0;
+            const tGas = +state.touch.buttons['gas'] || 0;
+            const tBrake = +state.touch.buttons['brake'] || 0;
             const joySteer = (state.touch.joyActive ? state.touch.joyX : 0) + (state.touch.steerR ? 1 : 0) - (state.touch.steerL ? 1 : 0);
             // Joystick também acelera (para cima) e freia/dá ré (para baixo)
             const joyThr = state.touch.joyActive && Math.abs(state.touch.joyY) > 0.35 && !tGas && !tBrake ? clamp(-state.touch.joyY * 1.25, -1, 1) : 0;
@@ -5525,7 +5544,7 @@
               v.spraying = spraying;
               if (spraying) {
                 let aim = Math.atan2(state.mouse.worldY - v.y, state.mouse.worldX - v.x);
-                if (state.touch.enabled) {
+                if (aimAssist()) {
                   let best = null, bd = 320;
                   fires.forEach(f => { const d = dist(v.x, v.y, f.x, f.y); if (d < bd) { bd = d; best = f; } });
                   aim = best ? Math.atan2(best.y - v.y, best.x - v.x) : v.angle;
@@ -5564,7 +5583,7 @@
                 });
               }
             } else if (v.armed === 'tank' || v.armed === 'apc') {
-              if (state.touch.enabled) {
+              if (aimAssist()) {
                 const tgt = touchAimTarget(v.x, v.y, touchAimDir(), 900);
                 state.touch.lockTarget = tgt; state.touch.lockStamp = state.time; state.touch.aimOrigin = v;
                 const want = tgt ? Math.atan2(tgt.y - v.y, tgt.x - v.x) : (touchAimDir() !== null ? touchAimDir() : v.angle);
@@ -5583,7 +5602,7 @@
                   v.recoil = 11;
                 }
               }
-            } else if (state.touch.enabled) {
+            } else if (aimAssist()) {
               // Drive-by no celular: trava no alvo mais próximo, senão atira para frente/na direção arrastada
               const dir = touchAimDir();
               const tgt = touchAimTarget(v.x, v.y, dir, 520);
@@ -6687,7 +6706,7 @@
       }
 
       function renderCrosshair() {
-        if (state.touch.enabled || state.wasted || state.paused) return;
+        if (aimAssist() || state.wasted || state.paused) return;
         const v = player.vehicle;
         if (v && v.aircraft) return;
         if (player.parachute || player.freefall) return;
@@ -11797,7 +11816,7 @@
       }
 
       function drawTouchAim() {
-        if (!state.touch.enabled || state.touch.lockStamp !== state.time) return;
+        if (!aimAssist() || state.touch.lockStamp !== state.time) return;
         const o = state.touch.aimOrigin;
         const t = state.touch.lockTarget;
         const firing = !!state.touch.buttons['fire'];
@@ -12251,6 +12270,331 @@
         setTimeout(() => phoneMsg('Operadora Metro', '📱', (state.touch.enabled ? 'Bem-vindo a Metro City! Toque no 📱 lá em cima para abrir o celular. Emergências' : 'Bem-vindo a Metro City! Aperte [O] para abrir o celular. Emergências')+': 190 Polícia • 192 SAMU • 193 Bombeiros.'), 3500);
       }
 
+      // ==================== MANETE (PS4 / PS5 / XBOX — GAMEPAD API) ====================
+      // Layout padrão (standard mapping): 0 A/✕ · 1 B/○ · 2 X/□ · 3 Y/△ · 4 LB/L1 · 5 RB/R1 · 6 LT/L2 · 7 RT/R2
+      // 8 Back-View/Share · 9 Start-Menu/Options · 10 L3 · 11 R3 · 12-15 D-pad (cima, baixo, esq, dir)
+      const pad = {
+        active: false,      // true enquanto a manete é o controle em uso (mira assistida, sem cursor do mouse)
+        index: null,
+        kind: 'xbox',
+        prev: [],
+        held: {},           // teclas simuladas que estão seguradas (ex.: Space, Shift)
+        owned: {},          // botões touch que a manete está acionando
+        ownsJoy: false,
+        ownsAim: false,
+        navDir: null,
+        navTimer: 0,
+        uiFocus: null,
+        uiBox: null,
+        uiIndex: 0,
+        lastHurt: 0
+      };
+      const aimAssist = () => state.touch.enabled || pad.active;
+
+      function padKind(id) {
+        const s = (id || '').toLowerCase();
+        if (/xbox|xinput|045e/.test(s)) return 'xbox';
+        if (/054c|playstation|dualshock|dualsense|ps4|ps5|^wireless controller/.test(s)) return 'ps';
+        return 'xbox';
+      }
+
+      function padSendKey(code, type) {
+        window.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true }));
+      }
+      function padTap(code) { padSendKey(code, 'keydown'); padSendKey(code, 'keyup'); }
+      function padHold(code, on) {
+        if (!!pad.held[code] === on) return;
+        pad.held[code] = on;
+        padSendKey(code, on ? 'keydown' : 'keyup');
+      }
+      function padReleaseAll() {
+        Object.keys(pad.held).forEach(c => padHold(c, false));
+        Object.keys(pad.owned).forEach(k => { state.touch.buttons[k] = false; });
+        pad.owned = {};
+        if (pad.ownsJoy) { state.touch.joyActive = false; state.touch.joyX = 0; state.touch.joyY = 0; pad.ownsJoy = false; }
+        if (pad.ownsAim) { state.touch.aim = { active: false, x: 0, y: 0 }; pad.ownsAim = false; }
+      }
+
+      function padCycleWeapon(dir) {
+        for (let step = 1; step <= WEAPONS.length; step++) {
+          const next = (player.weaponIdx + dir * step + WEAPONS.length) % WEAPONS.length;
+          if (player.ownedWeapons[next]) { player.weaponIdx = next; break; }
+        }
+      }
+
+      function padRumble(strong, weak, ms) {
+        const gp = pad.index !== null && navigator.getGamepads ? navigator.getGamepads()[pad.index] : null;
+        const act = gp && gp.vibrationActuator;
+        if (!act || !act.playEffect) return;
+        try { act.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak }); } catch (err) { /* sem vibração */ }
+      }
+
+      window.addEventListener('gamepadconnected', e => {
+        pad.index = e.gamepad.index;
+        pad.kind = padKind(e.gamepad.id);
+        pad.prev = [];
+        if (state.started) showBanner(`🎮 CONTROLE ${pad.kind === 'ps' ? 'PLAYSTATION' : 'XBOX'} CONECTADO`, '#4ade80', 2);
+      });
+      window.addEventListener('gamepaddisconnected', e => {
+        if (e.gamepad.index !== pad.index) return;
+        padReleaseAll();
+        pad.index = null;
+        pad.active = false;
+        padClearFocus();
+        if (state.started) showBanner('🎮 CONTROLE DESCONECTADO', '#ef4444', 2);
+      });
+      // Mouse ou teclado de verdade devolvem o controle ao teclado/mouse
+      canvas.addEventListener('mousemove', e => { if (pad.active && (Math.abs(e.movementX) + Math.abs(e.movementY) > 2)) { pad.active = false; padClearFocus(); } });
+      canvas.addEventListener('mousedown', () => { if (pad.active) { pad.active = false; padClearFocus(); } });
+      window.addEventListener('keydown', e => { if (e.isTrusted && pad.active) { pad.active = false; padClearFocus(); } }, true);
+
+      // ---------- Navegação de menus (pausa, loja, banco, controles) ----------
+      function padUiContainer() {
+        const modal = Array.from(document.querySelectorAll('.modal-backdrop.active')).pop();
+        if (modal) return modal;
+        if (state.paused) return document.getElementById('pause-menu');
+        if (!state.started) return document.getElementById('cover-screen') || null;
+        return null;
+      }
+      function padUiItems(box) {
+        return Array.from(box.querySelectorAll('button, [role="button"], input, select, .shop-item, .bank-btn'))
+          .filter(el => !el.disabled && el.offsetParent !== null && el.getBoundingClientRect().width > 0);
+      }
+      function padClearFocus() {
+        if (pad.uiFocus) pad.uiFocus.classList.remove('pad-focus');
+        pad.uiFocus = null;
+      }
+      function padSetFocus(el) {
+        if (pad.uiFocus === el) return;
+        padClearFocus();
+        pad.uiFocus = el;
+        if (el) {
+          el.classList.add('pad-focus');
+          try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (err) { /* ok */ }
+          if (el.tagName === 'INPUT') el.focus();
+        }
+      }
+      function padUiMove(box, dir) {
+        const items = padUiItems(box);
+        if (!items.length) return;
+        const cur = items.includes(pad.uiFocus) ? pad.uiFocus : null;
+        if (!cur) { padSetFocus(items[0]); return; }
+        const r0 = cur.getBoundingClientRect();
+        const cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
+        const dx = dir === 'left' ? -1 : dir === 'right' ? 1 : 0;
+        const dy = dir === 'up' ? -1 : dir === 'down' ? 1 : 0;
+        let best = null, bestScore = Infinity;
+        items.forEach(el => {
+          if (el === cur) return;
+          const r = el.getBoundingClientRect();
+          const ex = r.left + r.width / 2 - cx, ey = r.top + r.height / 2 - cy;
+          const along = ex * dx + ey * dy;
+          if (along <= 4) return;
+          const across = Math.abs(ex * dy - ey * dx);
+          const score = along + across * 2.2;
+          if (score < bestScore) { bestScore = score; best = el; }
+        });
+        if (!best) {
+          // Sem vizinho naquela direção: anda na ordem da lista (dá a volta)
+          const i = items.indexOf(cur);
+          best = items[(i + (dx + dy > 0 ? 1 : -1) + items.length) % items.length];
+        }
+        padSetFocus(best);
+      }
+
+      function padDirection(gp, b) {
+        const lx = gp.axes[0] || 0, ly = gp.axes[1] || 0;
+        if (b(12) || ly < -0.6) return 'up';
+        if (b(13) || ly > 0.6) return 'down';
+        if (b(14) || lx < -0.6) return 'left';
+        if (b(15) || lx > 0.6) return 'right';
+        return null;
+      }
+      // Direção com repetição ao segurar (primeiro toque imediato, depois rajada)
+      function padNavStep(dir, dt, fast) {
+        if (dir !== pad.navDir) { pad.navDir = dir; pad.navTimer = 0.38; return dir; }
+        if (!dir) return null;
+        pad.navTimer -= dt;
+        if (pad.navTimer <= 0) { pad.navTimer = fast ? 0.05 : 0.11; return dir; }
+        return null;
+      }
+      const ARROW = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
+
+      function pollGamepad(dt) {
+        if (!navigator.getGamepads) return;
+        const list = navigator.getGamepads();
+        let gp = pad.index !== null ? list[pad.index] : null;
+        if (!gp || !gp.connected) {
+          gp = null;
+          for (let i = 0; i < list.length; i++) if (list[i] && list[i].connected) { gp = list[i]; break; }
+          if (!gp) return;
+          pad.index = gp.index; pad.kind = padKind(gp.id); pad.prev = [];
+        }
+
+        const val = i => (gp.buttons[i] ? gp.buttons[i].value : 0);
+        const b = i => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5));
+        const down = i => b(i) && !pad.prev[i];
+        const curr = gp.buttons.map((_, i) => b(i));
+
+        const dz = (x, y, d) => {
+          const m = Math.hypot(x, y);
+          if (m < d) return [0, 0, 0];
+          const k = Math.min(1, (m - d) / (1 - d)) / m;
+          return [x * k, y * k, Math.min(1, (m - d) / (1 - d))];
+        };
+        const [lx, ly, lm] = dz(gp.axes[0] || 0, gp.axes[1] || 0, 0.18);
+        const [rx, ry, rm] = dz(gp.axes[2] || 0, gp.axes[3] || 0, 0.25);
+
+        const anyInput = curr.some(Boolean) || lm > 0 || rm > 0;
+        if (anyInput && !pad.active) pad.active = true;
+        if (!pad.active) { pad.prev = curr; return; }
+
+        const uiBox = padUiContainer();
+        const inGame = state.started && !state.wasted && !state.paused && !state.mapOpen && !phone.open && !uiBox;
+
+        if (!inGame) {
+          // Fora do jogo: solta tudo que a manete segurava
+          padReleaseAll();
+        } else {
+          padClearFocus();
+        }
+
+        if (!state.started && !uiBox) {
+          if (down(0) || down(9)) padTap('Enter');
+        } else if (state.wasted) {
+          if (down(0) || down(9)) padTap('Enter');
+        } else if (uiBox) {
+          // Menus: direcional/analógico navega, A/✕ confirma, B/○ volta
+          const dir = padNavStep(padDirection(gp, b), dt, false);
+          if (!pad.uiFocus || !uiBox.contains(pad.uiFocus) || pad.uiFocus.offsetParent === null) {
+            // Foco perdido (menu novo ou lista redesenhada após uma compra): volta para a mesma posição
+            const items = padUiItems(uiBox);
+            const same = pad.uiBox === uiBox && items[pad.uiIndex];
+            padSetFocus(same || items.find(el => !el.classList.contains('modal-close')) || items[0] || null);
+          }
+          pad.uiBox = uiBox;
+          if (dir) padUiMove(uiBox, dir);
+          if (down(0) && pad.uiFocus) {
+            pad.uiIndex = padUiItems(uiBox).indexOf(pad.uiFocus);
+            pad.uiFocus.click();
+          }
+          if (down(1) || down(9)) padTap('Escape');
+          if (uiBox.id === 'controls-modal' || uiBox.querySelector('.ctrl-list')) {
+            const list = uiBox.querySelector('.modal-box');
+            if (list && Math.abs(ry) > 0.1) list.scrollTop += ry * 900 * dt;
+          }
+        } else if (state.mapOpen) {
+          const dir = padNavStep(padDirection(gp, b), dt, true);
+          if (dir) padTap(ARROW[dir]);
+          if (down(0)) padTap('Enter');                 // marcar destino
+          if (down(2)) padTap('Backspace');             // apagar destino
+          if (down(3)) padTap('KeyC');                  // centralizar em você
+          if (down(4) || down(6)) padTap('Minus');      // zoom -
+          if (down(5) || down(7)) padTap('Equal');      // zoom +
+          if (down(1) || down(8) || down(9)) padTap('Escape');
+        } else if (phone.open) {
+          const dir = padNavStep(padDirection(gp, b), dt, false);
+          if (dir) padTap(ARROW[dir]);
+          if (down(0)) padTap('Enter');
+          if (down(1)) padTap('Backspace');
+          if (down(9)) padTap('Escape');
+          if (down(8)) { togglePhone(false); padTap('KeyY'); }
+        } else if (inGame) {
+          const v = player.vehicle;
+          const air = v && v.aircraft;
+          const heli = air === 'heli';
+          const plane = air === 'plane';
+          const car = v && !air;
+          const rt = val(7), lt = val(6);
+
+          // Analógico esquerdo: andar / esterçar / pilotar
+          if (lm > 0) {
+            state.touch.joyActive = true;
+            state.touch.joyX = lx;
+            state.touch.joyY = (car || plane) ? 0 : ly;
+            pad.ownsJoy = true;
+          } else if (pad.ownsJoy) {
+            state.touch.joyActive = false; state.touch.joyX = 0; state.touch.joyY = 0;
+            pad.ownsJoy = false;
+          }
+          // Analógico direito: mira (com trava automática no alvo)
+          if (rm > 0.35) {
+            const m = Math.hypot(rx, ry) || 1;
+            state.touch.aim = { active: true, x: rx / m, y: ry / m };
+            pad.ownsAim = true;
+          } else if (pad.ownsAim) {
+            state.touch.aim = { active: false, x: 0, y: 0 };
+            pad.ownsAim = false;
+          }
+
+          // Botões contínuos (segurar)
+          const want = {};
+          if (!v) {
+            if (rt > 0.3 || b(1)) want.fire = true;
+            if (player.parachute && lt > 0.3) want.paraBrake = true;
+          } else if (car) {
+            if (rt > 0.05) want.gas = rt;
+            if (lt > 0.05) want.brake = lt;
+            if (b(1)) want.fire = true;
+          } else if (heli) {
+            if (rt > 0.3) want.altUp = true;
+            if (lt > 0.3) want.altDown = true;
+            if (b(1)) want.fire = true;
+            if (b(5)) want.rocket = true;
+          } else if (plane) {
+            if (rt > 0.05) want.gas = rt;
+            if (lt > 0.05) want.brake = lt;
+            if (b(1)) want.fire = true;
+            if (b(5)) want.rocket = true;
+          }
+          Object.keys(pad.owned).forEach(k => { if (!(k in want)) state.touch.buttons[k] = false; });
+          Object.keys(want).forEach(k => { state.touch.buttons[k] = want[k]; });
+          pad.owned = want;
+
+          padHold('Space', b(0));                       // A/✕: freio de mão, subir, paraquedas
+          padHold('ShiftLeft', b(2));                   // X/□: correr, nitro, descer
+
+          // Botões de toque único
+          if (down(3)) padTap('KeyE');                  // Y/△: entrar/sair/interagir
+          if (down(9)) padTap('Escape');                // Start/Options: pausa
+          if (down(8)) padTap('KeyY');                  // Back/Share: mapa
+          if (down(12)) padTap('KeyO');                 // ↑ celular
+          if (down(13)) padTap('KeyN');                 // ↓ plantão
+          if (down(14)) padTap('KeyB');                 // ← rádio
+          if (down(15)) padTap('KeyH');                 // → sirene
+          if (down(10)) padTap('KeyK');                 // L3 buzina
+          if (down(11)) padTap('KeyZ');                 // R3 zoom do radar
+          if (!v) {
+            if (player.parachute) { if (down(5)) padTap('KeyX'); }
+            else { if (down(4)) padCycleWeapon(-1); if (down(5)) padCycleWeapon(1); }
+          } else if (car) {
+            if (down(4)) padTap('KeyU');                // LB/L1 sirene silenciosa
+            if (down(5)) padTap('KeyJ');                // RB/R1 troca o tom da sirene
+          } else if (heli) {
+            if (down(4)) padTap(v.type === 'heli_police' ? 'KeyG' : 'KeyL');
+          }
+
+          // Vibração ao levar dano
+          if (state.hurtFlash > pad.lastHurt + 0.05) padRumble(0.7, 0.4, 180);
+        }
+        pad.lastHurt = state.hurtFlash || 0;
+        pad.prev = curr;
+      }
+
+      // Troca as teclas dos avisos na tela pelos botões da manete
+      function padPromptLabels() {
+        if (!pad.active || state.touch.enabled) return;
+        const el = document.getElementById('interact-prompt');
+        if (!el || el.style.display === 'none') return;
+        const ps = pad.kind === 'ps';
+        const t = el.textContent;
+        const n = t
+          .replace(/\[E \/ F\]|\[E\]/g, ps ? '[△]' : '[Y]')
+          .replace(/\[ESPAÇO\]/g, ps ? '[✕]' : '[A]')
+          .replace(/\[W\/S\] Planar\/Frear • \[X\] Fumaça/, ps ? 'Analógico: planar • [L2] Frear • [R1] Fumaça' : 'Analógico: planar • [LT] Frear • [RB] Fumaça');
+        if (n !== t) el.textContent = n;
+      }
+
       // ==================== LOOP PRINCIPAL (60 FPS) ====================
       let lastTime = performance.now();
       function gameLoop(now) {
@@ -12260,8 +12604,10 @@
         state.mouse.worldX = state.cam.x + (state.mouse.x - state.viewW / 2) / state.cam.zoom;
         state.mouse.worldY = state.cam.y + (state.mouse.y - state.viewH / 2) / state.cam.zoom;
 
+        pollGamepad(dt);
         update(dt);
         render();
+        padPromptLabels();
         requestAnimationFrame(gameLoop);
       }
 

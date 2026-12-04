@@ -18,6 +18,7 @@ O jogo pode ser instalado como app no celular ou no PC e funciona **sem internet
 - Banco Metro: 6 agências para depositar e sacar, com rendimento e dinheiro seguro ao morrer
 - Missões, corridas, saltos, nitro, pacotes escondidos e progresso salvo
 - Versão para celular com joystick, setas para dirigir e tela cheia
+- 🎮 Suporte a manete de PS4, PS5 e Xbox (USB ou Bluetooth), com mira automática e menus navegáveis
 
 ## Controles (teclado)
 | Tecla | Ação |
@@ -34,6 +35,24 @@ O jogo pode ser instalado como app no celular ou no PC e funciona **sem internet
 | F11 | Tela cheia |
 
 No celular, os controles touch aparecem automaticamente. Jogue com o aparelho deitado.
+
+## Controles (manete PS4 / PS5 / Xbox)
+Conecte a manete por USB ou Bluetooth e aperte qualquer botão; o jogo reconhece sozinho.
+
+| Xbox | PlayStation | Ação |
+|---|---|---|
+| Analógico esq. | Analógico esq. | Andar / esterçar / pilotar |
+| Analógico dir. | Analógico dir. | Mirar (trava automática no alvo) |
+| RT | R2 | Atirar a pé / acelerar / subir helicóptero |
+| LT | L2 | Frear e dar ré / descer helicóptero |
+| B | ○ | Atirar de dentro do veículo / canhão d'água |
+| A | ✕ | Freio de mão / abrir paraquedas / confirmar |
+| X | □ | Correr / nitro |
+| Y | △ | Entrar / sair do veículo, lojas, casa e banco |
+| LB / RB | L1 / R1 | Trocar arma (a pé) / foguetes (aeronaves) |
+| Direcional ↑ ↓ ← → | Direcional ↑ ↓ ← → | Celular / plantão / rádio / sirene |
+| L3 / R3 | L3 / R3 | Buzina / zoom do radar |
+| View / Menu | Share / Options | Mapa / pausa |
 
 ## Rodar localmente
 Basta abrir o `index.html` no navegador.
