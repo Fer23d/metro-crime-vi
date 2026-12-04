@@ -10,8 +10,8 @@ O jogo pode ser instalado como app no celular ou no PC e funciona **sem internet
 - **iPhone (Safari):** Compartilhar ⬆️ → *Adicionar à Tela de Início*.
 
 ## Destaques
-- Cidade aberta 9600×9600 com praia, aeroporto, carros, motos, helicópteros e caça
-- Polícia, bombeiros e SAMU: trabalhe de plantão atendendo chamados
+- Cidade aberta 18000×18000 com praia, aeroporto, carros, motos, helicópteros e caça
+- Polícia, bombeiros e SAMU: trabalhe de plantão atendendo chamados, peça reforço quando o bicho pegar e aja como autoridade (em serviço, a polícia só vira contra você se matar 10 inocentes seguidos)
 - Sirenes (com modo silencioso) e trânsito que abre caminho para emergências
 - Celular no jogo: ligue para 190, 192 e 193, contatos, SMS, câmera e ajustes
 - Mapa completo interativo: arrastar, zoom, marcar destino com rota pelas ruas
@@ -19,6 +19,9 @@ O jogo pode ser instalado como app no celular ou no PC e funciona **sem internet
 - Missões, corridas, saltos, nitro, pacotes escondidos e progresso salvo
 - Versão para celular com joystick, setas para dirigir e tela cheia
 - 🎮 Suporte a manete de PS4, PS5 e Xbox (USB ou Bluetooth), com mira no L2/LT, trava no alvo e menus navegáveis
+- 🗺️ Mapa maior (18000×18000) com bairros diferentes: Distrito Neon, Morro Colorido, Porto Metro, Jardim Atlântico, Vila Verde, Parque do Lago, Centro Novo e Zona Rural, além de estádio, shopping e universidade
+- 🔧 Oficinas Turbo: melhore motor, pneus, blindagem e nitro de qualquer carro, inclusive viaturas, ambulâncias, bombeiros e táxis
+- 🚓 3 delegacias, 3 hospitais, 3 quartéis de bombeiros e 2 centrais de táxi, com veículos estacionados
 - ⚙️ Controles personalizáveis: troque qualquer tecla ou botão da manete em Pausa → Personalizar
 
 ## Controles (teclado)
@@ -30,6 +33,7 @@ O jogo pode ser instalado como app no celular ou no PC e funciona **sem internet
 | Espaço | Freio de mão |
 | H / J / U | Sirene / tom / sirene silenciosa |
 | N | Plantão |
+| V | Chamar reforço (em plantão de emergência ou na Águia Policial) |
 | O | Celular |
 | Y | Mapa (ou clique no radar) |
 | Tab | Controles |
@@ -42,8 +46,8 @@ Conecte a manete por USB ou Bluetooth e aperte qualquer botão; o jogo reconhece
 
 | Xbox | PlayStation | Ação |
 |---|---|---|
-| Analógico esq. | Analógico esq. | Andar / esterçar / pilotar |
-| Analógico dir. | Analógico dir. | Mirar (trava automática no alvo) |
+| Analógico esq. | Analógico esq. | Andar / esterçar / pilotar (no helicóptero: mover para frente, trás e lados) |
+| Analógico dir. | Analógico dir. | Mirar (trava automática no alvo) / virar o helicóptero |
 | RT | R2 | Atirar a pé / acelerar / subir helicóptero |
 | LT | L2 | Mirar a pé (trava no alvo) / frear e dar ré / descer helicóptero |
 | B | ○ | Atirar de dentro do veículo / canhão d'água |
@@ -52,7 +56,7 @@ Conecte a manete por USB ou Bluetooth e aperte qualquer botão; o jogo reconhece
 | Y | △ | Entrar / sair do veículo, lojas, casa e banco |
 | LB / RB | L1 / R1 | Trocar arma (a pé) / foguetes (aeronaves) |
 | Direcional ↑ ↓ ← → | Direcional ↑ ↓ ← → | Celular / plantão / rádio / sirene |
-| L3 / R3 | L3 / R3 | Buzina / zoom do radar |
+| L3 / R3 | L3 / R3 | Buzina / zoom do radar (R3 chama reforço em plantão de emergência) |
 | View / Menu | Share / Options | Mapa / pausa |
 
 ## Personalizar controles
