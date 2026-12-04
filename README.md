@@ -18,7 +18,8 @@ O jogo pode ser instalado como app no celular ou no PC e funciona **sem internet
 - Banco Metro: 6 agências para depositar e sacar, com rendimento e dinheiro seguro ao morrer
 - Missões, corridas, saltos, nitro, pacotes escondidos e progresso salvo
 - Versão para celular com joystick, setas para dirigir e tela cheia
-- 🎮 Suporte a manete de PS4, PS5 e Xbox (USB ou Bluetooth), com mira automática e menus navegáveis
+- 🎮 Suporte a manete de PS4, PS5 e Xbox (USB ou Bluetooth), com mira no L2/LT, trava no alvo e menus navegáveis
+- ⚙️ Controles personalizáveis: troque qualquer tecla ou botão da manete em Pausa → Personalizar
 
 ## Controles (teclado)
 | Tecla | Ação |
@@ -44,7 +45,7 @@ Conecte a manete por USB ou Bluetooth e aperte qualquer botão; o jogo reconhece
 | Analógico esq. | Analógico esq. | Andar / esterçar / pilotar |
 | Analógico dir. | Analógico dir. | Mirar (trava automática no alvo) |
 | RT | R2 | Atirar a pé / acelerar / subir helicóptero |
-| LT | L2 | Frear e dar ré / descer helicóptero |
+| LT | L2 | Mirar a pé (trava no alvo) / frear e dar ré / descer helicóptero |
 | B | ○ | Atirar de dentro do veículo / canhão d'água |
 | A | ✕ | Freio de mão / abrir paraquedas / confirmar |
 | X | □ | Correr / nitro |
@@ -53,6 +54,9 @@ Conecte a manete por USB ou Bluetooth e aperte qualquer botão; o jogo reconhece
 | Direcional ↑ ↓ ← → | Direcional ↑ ↓ ← → | Celular / plantão / rádio / sirene |
 | L3 / R3 | L3 / R3 | Buzina / zoom do radar |
 | View / Menu | Share / Options | Mapa / pausa |
+
+## Personalizar controles
+No jogo, abra **Pausa → ⚙️ PERSONALIZAR** (ou **Controles → Personalizar**). Na aba **Teclado** ou **Manete**, escolha uma ação e aperte a nova tecla ou botão. Se ela já estiver em uso, as duas ações trocam. As escolhas ficam salvas no aparelho, e **Restaurar padrão** volta ao original.
 
 ## Rodar localmente
 Basta abrir o `index.html` no navegador.

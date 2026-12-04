@@ -521,6 +521,18 @@
     #bank-mini { display: block; font-size: 10.5px; color: #4ade80; font-weight: 800; text-align: right; margin-top: 1px; opacity: 0.9; }
     .ctrl-list { display: flex; flex-direction: column; gap: 7px; }
     .pad-focus { outline: 3px solid #facc15 !important; outline-offset: 2px; box-shadow: 0 0 16px rgba(250, 204, 21, 0.65) !important; }
+    .binds-tabs { display: flex; gap: 8px; margin: 4px 0 10px; }
+    .binds-tab { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.35); background: rgba(15, 23, 42, 0.7); color: #cbd5e1; font-weight: 800; letter-spacing: 1px; cursor: pointer; }
+    .binds-tab.on { background: #facc15; color: #111827; border-color: #facc15; }
+    .binds-hint { font-size: 12px; color: #94a3b8; margin-bottom: 10px; line-height: 1.4; }
+    .binds-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 6px; }
+    .bind-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px 6px 12px; border-radius: 8px; background: rgba(30, 41, 59, 0.6); font-size: 13px; color: #e2e8f0; }
+    .bind-row.changed { background: rgba(250, 204, 21, 0.12); }
+    .bind-btn { min-width: 92px; padding: 7px 10px; border-radius: 7px; border: 1px solid rgba(250, 204, 21, 0.5); background: #0f172a; color: #facc15; font-weight: 800; font-family: inherit; cursor: pointer; }
+    .bind-btn.wait { background: #facc15; color: #111827; animation: bindBlink 0.7s infinite alternate; }
+    @keyframes bindBlink { to { opacity: 0.45; } }
+    .binds-reset { margin-top: 12px; width: 100%; padding: 10px; border-radius: 10px; border: 1px solid rgba(239, 68, 68, 0.5); background: rgba(127, 29, 29, 0.35); color: #fecaca; font-weight: 800; cursor: pointer; }
+    .ctrl-binds { margin-top: 6px; }
     .ctrl-pad-title { grid-column: 1 / -1; margin: 10px 0 2px; font-weight: 800; color: #facc15; letter-spacing: 1px; font-size: 13px; }
     .ctrl-item {
       display: flex; justify-content: space-between; align-items: center;
@@ -1151,6 +1163,7 @@
         <button class="pause-btn" id="pm-save">💾 SALVAR</button>
         <button class="pause-btn" id="pm-sound">🔊 SOM: LIGADO</button>
         <button class="pause-btn" id="pm-full">⛶ TELA CHEIA</button>
+        <button class="pause-btn" id="pm-binds">⚙️ PERSONALIZAR</button>
         <button class="pause-btn" id="pm-home">🏠 MENU INICIAL</button>
       </div>
       <div class="pause-hint">Pressione <b>P</b> ou <b>ESC</b> para continuar</div>
@@ -1164,6 +1177,7 @@
         <button class="modal-close" id="close-controls">✕</button>
       </div>
       <button class="ctrl-install" id="ctrl-install">📲 BAIXAR O APP NO CELULAR / PC</button>
+      <button class="ctrl-install ctrl-binds" id="ctrl-binds">⚙️ PERSONALIZAR CONTROLES (TECLADO E MANETE)</button>
       <div class="ctrl-list">
         <div class="ctrl-item"><span>Andar / Dirigir / Pilotar</span><span class="ctrl-key">W A S D / SETAS</span></div>
         <div class="ctrl-item"><span>Mirar e Atirar / Metralhadora Aérea</span><span class="ctrl-key">MOUSE + CLIQUE ESQ</span></div>
@@ -1191,11 +1205,11 @@
         <div class="ctrl-item"><span>Mapa completo (arrastar, zoom e marcar destino) — ou clique no radar</span><span class="ctrl-key">Y</span></div>
         <div class="ctrl-item"><span>Plantão Polícia / Bombeiros / SAMU</span><span class="ctrl-key">N (na viatura)</span></div>
         <div class="ctrl-item"><span>Canhão d'água (caminhão de bombeiros)</span><span class="ctrl-key">CLIQUE ESQ</span></div>
-        <div class="ctrl-pad-title">🎮 MANETE (XBOX / PS4 / PS5) — conecte por USB ou Bluetooth e aperte qualquer botão</div>
+        <div class="ctrl-pad-title">🎮 MANETE (XBOX / PS4 / PS5) — conecte por USB ou Bluetooth e aperte qualquer botão. Abaixo, os botões padrão.</div>
         <div class="ctrl-item"><span>Andar / Esterçar / Pilotar</span><span class="ctrl-key">ANALÓGICO ESQ</span></div>
         <div class="ctrl-item"><span>Mirar (trava automática no alvo)</span><span class="ctrl-key">ANALÓGICO DIR</span></div>
         <div class="ctrl-item"><span>Atirar a pé / Acelerar / Subir helicóptero</span><span class="ctrl-key">RT / R2</span></div>
-        <div class="ctrl-item"><span>Frear e dar ré / Descer helicóptero / Frear paraquedas</span><span class="ctrl-key">LT / L2</span></div>
+        <div class="ctrl-item"><span>Mirar a pé (trava no alvo à frente) / Frear e dar ré / Descer helicóptero</span><span class="ctrl-key">LT / L2</span></div>
         <div class="ctrl-item"><span>Atirar de dentro do veículo / Canhão d'água</span><span class="ctrl-key">B / ○</span></div>
         <div class="ctrl-item"><span>Freio de mão / Subir avião / Abrir paraquedas / Confirmar</span><span class="ctrl-key">A / ✕</span></div>
         <div class="ctrl-item"><span>Correr / Nitro / Descer avião</span><span class="ctrl-key">X / □</span></div>
@@ -1209,6 +1223,22 @@
       </div>
       <div id="stats-box"></div>
       <button id="btn-reset-save">APAGAR PROGRESSO SALVO</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="binds-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">⚙️ PERSONALIZAR CONTROLES</div>
+        <button class="modal-close" id="close-binds">✕</button>
+      </div>
+      <div class="binds-tabs">
+        <button class="binds-tab" id="binds-tab-kb">⌨️ TECLADO</button>
+        <button class="binds-tab" id="binds-tab-pad">🎮 MANETE</button>
+      </div>
+      <div class="binds-hint" id="binds-hint"></div>
+      <div class="binds-list" id="binds-list"></div>
+      <button class="binds-reset" id="binds-reset">↺ RESTAURAR PADRÃO DESTA ABA</button>
     </div>
   </div>
 
@@ -4556,8 +4586,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.9';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • agora com suporte a manete de PS4, PS5 e Xbox`;
+      const GAME_VERSION = '2.10';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • mira no L2 e controles personalizáveis (teclado e manete)`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -5061,7 +5091,7 @@
                 if (footprints.length > 180) footprints.shift();
               }
               player.moving = true;
-              if (aimAssist() && !state.touch.buttons['fire']) {
+              if (aimAssist() && !state.touch.buttons['fire'] && !pad.aiming) {
                 player.angle = Math.atan2(my, mx);
               }
             } else {
@@ -5076,11 +5106,13 @@
           } else if (aimAssist() && !player.freefall && !player.parachute) {
             // Mira do celular: trava automática no alvo + analógico no botão ATIRAR
             const aimDir = touchAimDir();
-            const tgt = touchAimTarget(player.x, player.y, aimDir, 580);
+            // Mirando com L2/LT: trava em quem estiver na frente (não só em inimigos)
+            const lockDir = aimDir !== null ? aimDir : (pad.aiming ? player.angle : null);
+            const tgt = touchAimTarget(player.x, player.y, lockDir, 580);
             state.touch.lockTarget = tgt;
             state.touch.lockStamp = state.time;
             state.touch.aimOrigin = player;
-            if (state.touch.buttons['fire']) {
+            if (state.touch.buttons['fire'] || pad.aiming) {
               if (tgt) player.angle = Math.atan2(tgt.y - player.y, tgt.x - player.x);
               else if (aimDir !== null) player.angle = aimDir;
             } else if (pad.active && aimDir !== null) {
@@ -11550,6 +11582,10 @@
       window.addEventListener('blur', () => { if (state.started && !state.paused && !state.wasted && !state.mapOpen && !phone.open) setPaused(true); });
       document.addEventListener('visibilitychange', () => { if (document.hidden && state.started && !state.paused && !state.wasted && !state.mapOpen) setPaused(true); });
 
+      // Teclas personalizadas são traduzidas antes de chegar ao jogo (ver kbTranslate)
+      window.addEventListener('keydown', e => kbTranslate(e), true);
+      window.addEventListener('keyup', e => kbTranslate(e), true);
+
       window.addEventListener('keydown', e => {
         if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight'].includes(e.code)) {
           e.preventDefault();
@@ -11569,6 +11605,7 @@
         // Jogo pausado: só P / ESC / ENTER fazem algo
         if (state.paused) {
           const cm = document.getElementById('controls-modal');
+          if (e.code === 'Escape' && document.getElementById('binds-modal').classList.contains('active')) { closeBinds(); return; }
           if (e.code === 'Escape' && cm.classList.contains('active')) { cm.classList.remove('active'); return; }
           if (e.code === 'KeyP' || e.code === 'Escape' || e.code === 'Enter') setPaused(false);
           state.keys[e.code] = false;
@@ -11601,6 +11638,7 @@
         }
         if (e.code === 'Escape') {
           const anyModal = document.querySelector('.modal-backdrop.active');
+          if (document.getElementById('binds-modal').classList.contains('active')) { closeBinds(); return; }
           document.getElementById('shop-modal').classList.remove('active');
           document.getElementById('controls-modal').classList.remove('active');
           closeBankModal();
@@ -11836,7 +11874,7 @@
           }
           ctx.beginPath(); ctx.arc(0, 0, 2.5, 0, Math.PI * 2); ctx.fill();
           ctx.setTransform(1, 0, 0, 1, 0, 0);
-        } else if (o && (dir !== null || firing)) {
+        } else if (o && (dir !== null || firing || pad.aiming)) {
           const a = dir !== null ? dir : (o === player ? player.angle : o.angle);
           ctx.strokeStyle = firing ? 'rgba(239, 68, 68, 0.75)' : 'rgba(250, 204, 21, 0.7)';
           ctx.lineWidth = 2; ctx.setLineDash([8, 7]);
@@ -12270,9 +12308,119 @@
         setTimeout(() => phoneMsg('Operadora Metro', '📱', (state.touch.enabled ? 'Bem-vindo a Metro City! Toque no 📱 lá em cima para abrir o celular. Emergências' : 'Bem-vindo a Metro City! Aperte [O] para abrir o celular. Emergências')+': 190 Polícia • 192 SAMU • 193 Bombeiros.'), 3500);
       }
 
+      // ==================== CONTROLES PERSONALIZÁVEIS (TECLADO + MANETE) ====================
+      // Teclado: [id, nome, tecla padrão]. O jogo internamente sempre "ouve" a tecla padrão;
+      // a tecla escolhida pelo jogador é traduzida para ela antes de chegar ao jogo.
+      const KB_ACTIONS = [
+        ['up', 'Andar para frente / Acelerar', 'KeyW'],
+        ['down', 'Andar para trás / Frear e ré', 'KeyS'],
+        ['left', 'Esquerda', 'KeyA'],
+        ['right', 'Direita', 'KeyD'],
+        ['sprint', 'Correr / Nitro / Descer aeronave', 'ShiftLeft'],
+        ['jump', 'Freio de mão / Subir aeronave / Paraquedas', 'Space'],
+        ['interact', 'Entrar / Sair / Interagir', 'KeyE'],
+        ['interact2', 'Entrar / Sair (tecla alternativa)', 'KeyF'],
+        ['phone', 'Celular', 'KeyO'],
+        ['map', 'Mapa', 'KeyY'],
+        ['pause', 'Pausa', 'KeyP'],
+        ['controls', 'Lista de controles', 'Tab'],
+        ['duty', 'Plantão / Caso policial', 'KeyN'],
+        ['siren', 'Sirene liga/desliga', 'KeyH'],
+        ['sirenTone', 'Trocar tom da sirene', 'KeyJ'],
+        ['silent', 'Sirene silenciosa', 'KeyU'],
+        ['horn', 'Buzina', 'KeyK'],
+        ['radio', 'Rádio FM', 'KeyB'],
+        ['rocket', 'Foguetes / Mísseis / Fumaça do paraquedas', 'KeyX'],
+        ['spot', 'Holofote do helicóptero', 'KeyL'],
+        ['rappel', 'Rapel BOPE (Águia Policial)', 'KeyG'],
+        ['backup', 'Reforço terrestre (Águia Policial)', 'KeyV'],
+        ['strafeL', 'Strafe para a esquerda (helicóptero)', 'KeyQ'],
+        ['strafeR', 'Strafe para a direita (helicóptero)', 'KeyC'],
+        ['altDown', 'Descer aeronave (alternativa)', 'ControlLeft'],
+        ['radar', 'Zoom do radar', 'KeyZ'],
+        ['time', 'Mudar horário', 'KeyT'],
+        ['weather', 'Mudar clima', 'KeyR'],
+        ['mute', 'Som liga/desliga', 'KeyM']
+      ];
+      // Manete: [id, nome, botão padrão, contexto]. Contexto 'foot' (a pé), 'veh' (veículo) ou 'all'.
+      const PAD_ACTIONS = [
+        ['fire', 'Atirar (a pé)', 7, 'foot'],
+        ['aim', 'Mirar com trava no alvo (a pé)', 6, 'foot'],
+        ['accel', 'Acelerar / Subir helicóptero', 7, 'veh'],
+        ['brake', 'Frear e ré / Descer helicóptero / Frear paraquedas', 6, 'veh'],
+        ['vehFire', 'Atirar do veículo / Canhão d\'água', 1, 'veh'],
+        ['jump', 'Freio de mão / Subir avião / Abrir paraquedas', 0, 'all'],
+        ['sprint', 'Correr / Nitro / Descer avião', 2, 'all'],
+        ['interact', 'Entrar / Sair / Interagir', 3, 'all'],
+        ['prevWeapon', 'Arma anterior', 4, 'foot'],
+        ['nextWeapon', 'Próxima arma', 5, 'foot'],
+        ['vehAlt1', 'Sirene silenciosa / Holofote / Rapel', 4, 'veh'],
+        ['vehAlt2', 'Tom da sirene / Foguetes e mísseis', 5, 'veh'],
+        ['phone', 'Celular', 12, 'all'],
+        ['duty', 'Plantão', 13, 'all'],
+        ['radio', 'Rádio FM', 14, 'all'],
+        ['siren', 'Sirene', 15, 'all'],
+        ['horn', 'Buzina', 10, 'all'],
+        ['radar', 'Zoom do radar', 11, 'all'],
+        ['map', 'Mapa', 8, 'all'],
+        ['pause', 'Pausa', 9, 'all']
+      ];
+      const BINDS_KEY = 'metroCrimeBinds';
+      const binds = { kb: {}, pad: {} };
+      function defaultBinds() {
+        KB_ACTIONS.forEach(([id, , def]) => { binds.kb[id] = def; });
+        PAD_ACTIONS.forEach(([id, , def]) => { binds.pad[id] = def; });
+      }
+      function loadBinds() {
+        defaultBinds();
+        try {
+          const saved = JSON.parse(localStorage.getItem(BINDS_KEY) || 'null');
+          if (saved && saved.kb) KB_ACTIONS.forEach(([id]) => { if (typeof saved.kb[id] === 'string') binds.kb[id] = saved.kb[id]; });
+          if (saved && saved.pad) PAD_ACTIONS.forEach(([id]) => { if (Number.isInteger(saved.pad[id])) binds.pad[id] = saved.pad[id]; });
+        } catch (err) { /* save inválido: usa o padrão */ }
+        rebuildKbMap();
+      }
+      function saveBinds() {
+        try { localStorage.setItem(BINDS_KEY, JSON.stringify(binds)); } catch (err) { /* sem armazenamento */ }
+        rebuildKbMap();
+      }
+
+      // Tecla física -> tecla padrão que o jogo entende (null = tecla padrão que foi trocada: ignorar)
+      let kbMap = new Map();
+      function rebuildKbMap() {
+        kbMap = new Map();
+        KB_ACTIONS.forEach(([id, , def]) => { if (binds.kb[id] !== def) kbMap.set(def, null); });
+        KB_ACTIONS.forEach(([id, , def]) => { if (binds.kb[id]) kbMap.set(binds.kb[id], def); });
+      }
+
+      const KEY_NAMES = {
+        Space: 'ESPAÇO', ShiftLeft: 'SHIFT', ShiftRight: 'SHIFT DIR', ControlLeft: 'CTRL', ControlRight: 'CTRL DIR',
+        AltLeft: 'ALT', AltRight: 'ALT GR', Tab: 'TAB', Enter: 'ENTER', NumpadEnter: 'ENTER NUM', Backspace: 'BACKSPACE',
+        ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', CapsLock: 'CAPS', Escape: 'ESC',
+        Minus: '-', Equal: '=', Comma: ',', Period: '.', Slash: ';', Semicolon: 'Ç', Quote: '~', BracketLeft: '´',
+        BracketRight: '[', Backslash: ']', IntlBackslash: '\\', IntlRo: '/', Backquote: "'", Delete: 'DEL', Insert: 'INS',
+        Home: 'HOME', End: 'END', PageUp: 'PG UP', PageDown: 'PG DN'
+      };
+      function keyLabel(c) {
+        if (!c) return '—';
+        if (KEY_NAMES[c]) return KEY_NAMES[c];
+        if (/^Key./.test(c)) return c.slice(3);
+        if (/^Digit./.test(c)) return c.slice(5);
+        if (/^Numpad/.test(c)) return 'NUM ' + c.slice(6);
+        return c.toUpperCase();
+      }
+      const PAD_NAMES = {
+        xbox: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'VIEW', 'MENU', 'L3', 'R3', '↑', '↓', '←', '→', 'XBOX'],
+        ps: ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'SHARE', 'OPTIONS', 'L3', 'R3', '↑', '↓', '←', '→', 'PS']
+      };
+      function padBtnLabel(i, kind) {
+        const names = PAD_NAMES[kind || pad.kind] || PAD_NAMES.xbox;
+        return i === null || i === undefined ? '—' : (names[i] || `BOTÃO ${i}`);
+      }
+
       // ==================== MANETE (PS4 / PS5 / XBOX — GAMEPAD API) ====================
       // Layout padrão (standard mapping): 0 A/✕ · 1 B/○ · 2 X/□ · 3 Y/△ · 4 LB/L1 · 5 RB/R1 · 6 LT/L2 · 7 RT/R2
-      // 8 Back-View/Share · 9 Start-Menu/Options · 10 L3 · 11 R3 · 12-15 D-pad (cima, baixo, esq, dir)
+      // 8 View/Share · 9 Menu/Options · 10 L3 · 11 R3 · 12-15 direcional (cima, baixo, esq, dir)
       const pad = {
         active: false,      // true enquanto a manete é o controle em uso (mira assistida, sem cursor do mouse)
         index: null,
@@ -12282,6 +12430,7 @@
         owned: {},          // botões touch que a manete está acionando
         ownsJoy: false,
         ownsAim: false,
+        aiming: false,      // segurando o botão de mirar (L2/LT)
         navDir: null,
         navTimer: 0,
         uiFocus: null,
@@ -12311,6 +12460,7 @@
         Object.keys(pad.held).forEach(c => padHold(c, false));
         Object.keys(pad.owned).forEach(k => { state.touch.buttons[k] = false; });
         pad.owned = {};
+        pad.aiming = false;
         if (pad.ownsJoy) { state.touch.joyActive = false; state.touch.joyX = 0; state.touch.joyY = 0; pad.ownsJoy = false; }
         if (pad.ownsAim) { state.touch.aim = { active: false, x: 0, y: 0 }; pad.ownsAim = false; }
       }
@@ -12334,6 +12484,7 @@
         pad.kind = padKind(e.gamepad.id);
         pad.prev = [];
         if (state.started) showBanner(`🎮 CONTROLE ${pad.kind === 'ps' ? 'PLAYSTATION' : 'XBOX'} CONECTADO`, '#4ade80', 2);
+        if (document.getElementById('binds-modal').classList.contains('active')) renderBinds();
       });
       window.addEventListener('gamepaddisconnected', e => {
         if (e.gamepad.index !== pad.index) return;
@@ -12343,10 +12494,9 @@
         padClearFocus();
         if (state.started) showBanner('🎮 CONTROLE DESCONECTADO', '#ef4444', 2);
       });
-      // Mouse ou teclado de verdade devolvem o controle ao teclado/mouse
+      // Mouse de verdade devolve o controle ao teclado/mouse (o teclado é tratado em kbTranslate)
       canvas.addEventListener('mousemove', e => { if (pad.active && (Math.abs(e.movementX) + Math.abs(e.movementY) > 2)) { pad.active = false; padClearFocus(); } });
       canvas.addEventListener('mousedown', () => { if (pad.active) { pad.active = false; padClearFocus(); } });
-      window.addEventListener('keydown', e => { if (e.isTrusted && pad.active) { pad.active = false; padClearFocus(); } }, true);
 
       // ---------- Navegação de menus (pausa, loja, banco, controles) ----------
       function padUiContainer() {
@@ -12357,7 +12507,7 @@
         return null;
       }
       function padUiItems(box) {
-        return Array.from(box.querySelectorAll('button, [role="button"], input, select, .shop-item, .bank-btn'))
+        return Array.from(box.querySelectorAll('button, [role="button"], input, select'))
           .filter(el => !el.disabled && el.offsetParent !== null && el.getBoundingClientRect().width > 0);
       }
       function padClearFocus() {
@@ -12435,6 +12585,22 @@
         const b = i => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5));
         const down = i => b(i) && !pad.prev[i];
         const curr = gp.buttons.map((_, i) => b(i));
+        // Mesmas funções, mas pela ação configurada pelo jogador
+        const P = id => binds.pad[id];
+        const bp = id => b(P(id));
+        const dn = id => down(P(id));
+        const pv = id => val(P(id));
+
+        // Esperando o jogador apertar o novo botão de uma ação
+        if (bindListen && bindListen.type === 'pad') {
+          if (!bindListen.armed) { if (!curr.some(Boolean)) bindListen.armed = true; }
+          else {
+            const hit = curr.findIndex((on, i) => on && !pad.prev[i]);
+            if (hit >= 0) assignBind('pad', bindListen.id, hit);
+          }
+          pad.prev = curr;
+          return;
+        }
 
         const dz = (x, y, d) => {
           const m = Math.hypot(x, y);
@@ -12452,22 +12618,18 @@
         const uiBox = padUiContainer();
         const inGame = state.started && !state.wasted && !state.paused && !state.mapOpen && !phone.open && !uiBox;
 
-        if (!inGame) {
-          // Fora do jogo: solta tudo que a manete segurava
-          padReleaseAll();
-        } else {
-          padClearFocus();
-        }
+        if (!inGame) padReleaseAll();
+        else padClearFocus();
 
         if (!state.started && !uiBox) {
           if (down(0) || down(9)) padTap('Enter');
         } else if (state.wasted) {
           if (down(0) || down(9)) padTap('Enter');
         } else if (uiBox) {
-          // Menus: direcional/analógico navega, A/✕ confirma, B/○ volta
+          // Menus: direcional/analógico navega, A/✕ confirma, B/○ volta (fixos, para nunca travar o jogador)
           const dir = padNavStep(padDirection(gp, b), dt, false);
           if (!pad.uiFocus || !uiBox.contains(pad.uiFocus) || pad.uiFocus.offsetParent === null) {
-            // Foco perdido (menu novo ou lista redesenhada após uma compra): volta para a mesma posição
+            // Foco perdido (menu novo ou lista redesenhada): volta para a mesma posição
             const items = padUiItems(uiBox);
             const same = pad.uiBox === uiBox && items[pad.uiIndex];
             padSetFocus(same || items.find(el => !el.classList.contains('modal-close')) || items[0] || null);
@@ -12479,10 +12641,8 @@
             pad.uiFocus.click();
           }
           if (down(1) || down(9)) padTap('Escape');
-          if (uiBox.id === 'controls-modal' || uiBox.querySelector('.ctrl-list')) {
-            const list = uiBox.querySelector('.modal-box');
-            if (list && Math.abs(ry) > 0.1) list.scrollTop += ry * 900 * dt;
-          }
+          const scroller = uiBox.querySelector('.modal-box');
+          if (scroller && Math.abs(ry) > 0.1) scroller.scrollTop += ry * 900 * dt;
         } else if (state.mapOpen) {
           const dir = padNavStep(padDirection(gp, b), dt, true);
           if (dir) padTap(ARROW[dir]);
@@ -12491,21 +12651,20 @@
           if (down(3)) padTap('KeyC');                  // centralizar em você
           if (down(4) || down(6)) padTap('Minus');      // zoom -
           if (down(5) || down(7)) padTap('Equal');      // zoom +
-          if (down(1) || down(8) || down(9)) padTap('Escape');
+          if (down(1) || dn('map') || dn('pause')) padTap('Escape');
         } else if (phone.open) {
           const dir = padNavStep(padDirection(gp, b), dt, false);
           if (dir) padTap(ARROW[dir]);
           if (down(0)) padTap('Enter');
           if (down(1)) padTap('Backspace');
-          if (down(9)) padTap('Escape');
-          if (down(8)) { togglePhone(false); padTap('KeyY'); }
+          if (dn('pause')) padTap('Escape');
+          if (dn('map')) { togglePhone(false); padTap('KeyY'); }
         } else if (inGame) {
           const v = player.vehicle;
           const air = v && v.aircraft;
           const heli = air === 'heli';
           const plane = air === 'plane';
           const car = v && !air;
-          const rt = val(7), lt = val(6);
 
           // Analógico esquerdo: andar / esterçar / pilotar
           if (lm > 0) {
@@ -12517,7 +12676,7 @@
             state.touch.joyActive = false; state.touch.joyX = 0; state.touch.joyY = 0;
             pad.ownsJoy = false;
           }
-          // Analógico direito: mira (com trava automática no alvo)
+          // Analógico direito: direção da mira (com trava automática no alvo)
           if (rm > 0.35) {
             const m = Math.hypot(rx, ry) || 1;
             state.touch.aim = { active: true, x: rx / m, y: ry / m };
@@ -12529,49 +12688,54 @@
 
           // Botões contínuos (segurar)
           const want = {};
+          pad.aiming = false;
           if (!v) {
-            if (rt > 0.3 || b(1)) want.fire = true;
-            if (player.parachute && lt > 0.3) want.paraBrake = true;
+            if (player.parachute) {
+              if (pv('brake') > 0.3) want.paraBrake = true;
+            } else if (!player.freefall) {
+              if (pv('fire') > 0.3) want.fire = true;
+              pad.aiming = pv('aim') > 0.3;
+            }
           } else if (car) {
-            if (rt > 0.05) want.gas = rt;
-            if (lt > 0.05) want.brake = lt;
-            if (b(1)) want.fire = true;
+            if (pv('accel') > 0.05) want.gas = pv('accel');
+            if (pv('brake') > 0.05) want.brake = pv('brake');
+            if (bp('vehFire')) want.fire = true;
           } else if (heli) {
-            if (rt > 0.3) want.altUp = true;
-            if (lt > 0.3) want.altDown = true;
-            if (b(1)) want.fire = true;
-            if (b(5)) want.rocket = true;
+            if (pv('accel') > 0.3) want.altUp = true;
+            if (pv('brake') > 0.3) want.altDown = true;
+            if (bp('vehFire')) want.fire = true;
+            if (bp('vehAlt2')) want.rocket = true;
           } else if (plane) {
-            if (rt > 0.05) want.gas = rt;
-            if (lt > 0.05) want.brake = lt;
-            if (b(1)) want.fire = true;
-            if (b(5)) want.rocket = true;
+            if (pv('accel') > 0.05) want.gas = pv('accel');
+            if (pv('brake') > 0.05) want.brake = pv('brake');
+            if (bp('vehFire')) want.fire = true;
+            if (bp('vehAlt2')) want.rocket = true;
           }
           Object.keys(pad.owned).forEach(k => { if (!(k in want)) state.touch.buttons[k] = false; });
           Object.keys(want).forEach(k => { state.touch.buttons[k] = want[k]; });
           pad.owned = want;
 
-          padHold('Space', b(0));                       // A/✕: freio de mão, subir, paraquedas
-          padHold('ShiftLeft', b(2));                   // X/□: correr, nitro, descer
+          padHold('Space', bp('jump'));
+          padHold('ShiftLeft', bp('sprint'));
 
           // Botões de toque único
-          if (down(3)) padTap('KeyE');                  // Y/△: entrar/sair/interagir
-          if (down(9)) padTap('Escape');                // Start/Options: pausa
-          if (down(8)) padTap('KeyY');                  // Back/Share: mapa
-          if (down(12)) padTap('KeyO');                 // ↑ celular
-          if (down(13)) padTap('KeyN');                 // ↓ plantão
-          if (down(14)) padTap('KeyB');                 // ← rádio
-          if (down(15)) padTap('KeyH');                 // → sirene
-          if (down(10)) padTap('KeyK');                 // L3 buzina
-          if (down(11)) padTap('KeyZ');                 // R3 zoom do radar
+          if (dn('interact')) padTap('KeyE');
+          if (dn('pause')) padTap('Escape');
+          if (dn('map')) padTap('KeyY');
+          if (dn('phone')) padTap('KeyO');
+          if (dn('duty')) padTap('KeyN');
+          if (dn('radio')) padTap('KeyB');
+          if (dn('siren')) padTap('KeyH');
+          if (dn('horn')) padTap('KeyK');
+          if (dn('radar')) padTap('KeyZ');
           if (!v) {
-            if (player.parachute) { if (down(5)) padTap('KeyX'); }
-            else { if (down(4)) padCycleWeapon(-1); if (down(5)) padCycleWeapon(1); }
+            if (player.parachute) { if (dn('vehAlt2')) padTap('KeyX'); }
+            else { if (dn('prevWeapon')) padCycleWeapon(-1); if (dn('nextWeapon')) padCycleWeapon(1); }
           } else if (car) {
-            if (down(4)) padTap('KeyU');                // LB/L1 sirene silenciosa
-            if (down(5)) padTap('KeyJ');                // RB/R1 troca o tom da sirene
+            if (dn('vehAlt1')) padTap('KeyU');
+            if (dn('vehAlt2')) padTap('KeyJ');
           } else if (heli) {
-            if (down(4)) padTap(v.type === 'heli_police' ? 'KeyG' : 'KeyL');
+            if (dn('vehAlt1')) padTap(v.type === 'heli_police' ? 'KeyG' : 'KeyL');
           }
 
           // Vibração ao levar dano
@@ -12581,17 +12745,137 @@
         pad.prev = curr;
       }
 
-      // Troca as teclas dos avisos na tela pelos botões da manete
+      // ---------- Tradução do teclado (antes de qualquer outro ouvinte de tecla) ----------
+      function kbTranslate(e) {
+        if (!e.isTrusted) return; // eventos simulados pela manete já usam as teclas padrão
+        if (bindListen && bindListen.type === 'kb') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (e.type !== 'keydown') return;
+          if (e.code === 'Escape') { bindListen = null; renderBinds(); return; }
+          assignBind('kb', bindListen.id, e.code);
+          return;
+        }
+        if (pad.active) { pad.active = false; padClearFocus(); }
+        const t = e.target;
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+        if (!kbMap.has(e.code)) return;
+        const to = kbMap.get(e.code);
+        if (to === e.code) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (to) window.dispatchEvent(new KeyboardEvent(e.type, { code: to, key: to, bubbles: true, cancelable: true }));
+      }
+
+      // ---------- Tela "Personalizar controles" ----------
+      let bindListen = null;   // { type: 'kb' | 'pad', id, armed }
+      let bindTab = 'kb';
+      let bindTimer = null;
+
+      function bindConflicts(aCtx, bCtx) { return aCtx === 'all' || bCtx === 'all' || aCtx === bCtx; }
+      function assignBind(type, id, value) {
+        if (type === 'kb') {
+          const old = binds.kb[id];
+          // Tecla já usada por outra ação: as duas trocam de tecla
+          KB_ACTIONS.forEach(([other]) => { if (other !== id && binds.kb[other] === value) binds.kb[other] = old; });
+          binds.kb[id] = value;
+        } else {
+          const old = binds.pad[id];
+          const ctx = PAD_ACTIONS.find(a => a[0] === id)[3];
+          PAD_ACTIONS.forEach(([other, , , octx]) => {
+            if (other !== id && binds.pad[other] === value && bindConflicts(ctx, octx)) binds.pad[other] = old;
+          });
+          binds.pad[id] = value;
+        }
+        bindListen = null;
+        clearTimeout(bindTimer);
+        saveBinds();
+        renderBinds();
+        sound.playBeep && sound.playBeep(880, 0.05);
+      }
+      function startBindListen(id) {
+        bindListen = { type: bindTab, id, armed: false };
+        clearTimeout(bindTimer);
+        bindTimer = setTimeout(() => { if (bindListen) { bindListen = null; renderBinds(); } }, 6000);
+        renderBinds();
+      }
+      function renderBinds() {
+        const listEl = document.getElementById('binds-list');
+        if (!listEl) return;
+        document.getElementById('binds-tab-kb').classList.toggle('on', bindTab === 'kb');
+        document.getElementById('binds-tab-pad').classList.toggle('on', bindTab === 'pad');
+        const hint = document.getElementById('binds-hint');
+        if (bindTab === 'kb') {
+          hint.textContent = bindListen ? '⌨️ Aperte a nova tecla… (ESC cancela)' : 'Clique numa ação e aperte a nova tecla. As setas continuam funcionando para andar. Se a tecla já estiver em uso, as duas ações trocam.';
+          listEl.innerHTML = KB_ACTIONS.map(([id, name, def]) => {
+            const wait = bindListen && bindListen.id === id;
+            const changed = binds.kb[id] !== def;
+            return `<div class="bind-row${changed ? ' changed' : ''}"><span>${name}</span><button class="bind-btn${wait ? ' wait' : ''}" data-act="${id}">${wait ? '…' : keyLabel(binds.kb[id])}</button></div>`;
+          }).join('');
+        } else {
+          const kindTxt = pad.index !== null ? (pad.kind === 'ps' ? 'PlayStation' : 'Xbox') : 'nenhuma manete conectada';
+          hint.textContent = bindListen ? '🎮 Aperte o novo botão na manete… (espera 6 s)' : `Manete: ${kindTxt}. Escolha uma ação e aperte o novo botão. Analógicos e os botões dos menus (✕/A confirma, ○/B volta) são fixos.`;
+          listEl.innerHTML = PAD_ACTIONS.map(([id, name, def, ctx]) => {
+            const wait = bindListen && bindListen.id === id;
+            const changed = binds.pad[id] !== def;
+            const tag = ctx === 'foot' ? '🚶 ' : ctx === 'veh' ? '🚗 ' : '';
+            return `<div class="bind-row${changed ? ' changed' : ''}"><span>${tag}${name}</span><button class="bind-btn${wait ? ' wait' : ''}" data-act="${id}">${wait ? '…' : padBtnLabel(binds.pad[id])}</button></div>`;
+          }).join('');
+        }
+      }
+      function openBinds(tab) {
+        bindTab = tab || (pad.active ? 'pad' : 'kb');
+        bindListen = null;
+        renderBinds();
+        document.getElementById('binds-modal').classList.add('active');
+      }
+      function closeBinds() {
+        bindListen = null;
+        clearTimeout(bindTimer);
+        document.getElementById('binds-modal').classList.remove('active');
+      }
+      document.getElementById('binds-list').addEventListener('click', e => {
+        const btn = e.target.closest('.bind-btn');
+        if (btn) startBindListen(btn.dataset.act);
+      });
+      document.getElementById('binds-tab-kb').addEventListener('click', () => { bindTab = 'kb'; bindListen = null; renderBinds(); });
+      document.getElementById('binds-tab-pad').addEventListener('click', () => { bindTab = 'pad'; bindListen = null; renderBinds(); });
+      document.getElementById('binds-reset').addEventListener('click', () => {
+        if (bindTab === 'kb') KB_ACTIONS.forEach(([id, , def]) => { binds.kb[id] = def; });
+        else PAD_ACTIONS.forEach(([id, , def]) => { binds.pad[id] = def; });
+        bindListen = null;
+        saveBinds();
+        renderBinds();
+      });
+      document.getElementById('close-binds').addEventListener('click', closeBinds);
+      document.getElementById('pm-binds').addEventListener('click', () => openBinds());
+      document.getElementById('ctrl-binds').addEventListener('click', () => openBinds());
+      loadBinds();
+
+      // Troca as teclas dos avisos na tela pelos botões/teclas configurados
       function padPromptLabels() {
-        if (!pad.active || state.touch.enabled) return;
+        if (state.touch.enabled) return;
         const el = document.getElementById('interact-prompt');
         if (!el || el.style.display === 'none') return;
-        const ps = pad.kind === 'ps';
+        let one, both, jump, para = null;
+        if (pad.active) {
+          one = both = padBtnLabel(binds.pad.interact);
+          jump = padBtnLabel(binds.pad.jump);
+          para = `Analógico: planar • [${padBtnLabel(binds.pad.brake)}] Frear • [${padBtnLabel(binds.pad.vehAlt2)}] Fumaça`;
+        } else {
+          if (binds.kb.interact === 'KeyE' && binds.kb.interact2 === 'KeyF' && binds.kb.jump === 'Space' &&
+              binds.kb.up === 'KeyW' && binds.kb.down === 'KeyS' && binds.kb.rocket === 'KeyX') return;
+          one = keyLabel(binds.kb.interact);
+          both = `${keyLabel(binds.kb.interact)} / ${keyLabel(binds.kb.interact2)}`;
+          jump = keyLabel(binds.kb.jump);
+          para = `[${keyLabel(binds.kb.up)}/${keyLabel(binds.kb.down)}] Planar/Frear • [${keyLabel(binds.kb.rocket)}] Fumaça`;
+        }
         const t = el.textContent;
         const n = t
-          .replace(/\[E \/ F\]|\[E\]/g, ps ? '[△]' : '[Y]')
-          .replace(/\[ESPAÇO\]/g, ps ? '[✕]' : '[A]')
-          .replace(/\[W\/S\] Planar\/Frear • \[X\] Fumaça/, ps ? 'Analógico: planar • [L2] Frear • [R1] Fumaça' : 'Analógico: planar • [LT] Frear • [RB] Fumaça');
+          .replace(/\[E \/ F\]/g, `[${both}]`)
+          .replace(/\[E\]/g, `[${one}]`)
+          .replace(/\[ESPAÇO\]/g, `[${jump}]`)
+          .replace(/\[W\/S\] Planar\/Frear • \[X\] Fumaça/, para);
         if (n !== t) el.textContent = n;
       }
 
