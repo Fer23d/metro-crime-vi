@@ -1213,6 +1213,7 @@
         <div class="ctrl-item"><span>Atirar a pé / Acelerar / Subir helicóptero</span><span class="ctrl-key">RT / R2</span></div>
         <div class="ctrl-item"><span>Mirar a pé (trava no alvo à frente) / Frear e dar ré / Frear helicóptero</span><span class="ctrl-key">LT / L2</span></div>
         <div class="ctrl-item"><span>Atirar de dentro do veículo / Canhão d'água</span><span class="ctrl-key">B / ○</span></div>
+        <div class="ctrl-item"><span>Mirar e soltar o jato d'água (caminhão de bombeiros)</span><span class="ctrl-key">ANALÓG. DIR.</span></div>
         <div class="ctrl-item"><span>Freio de mão / Subir avião / Abrir paraquedas / Confirmar</span><span class="ctrl-key">A / ✕</span></div>
         <div class="ctrl-item"><span>Correr / Nitro / Descer helicóptero e avião</span><span class="ctrl-key">X / □</span></div>
         <div class="ctrl-item"><span>Entrar / Sair de veículo / Lojas, casa e banco</span><span class="ctrl-key">Y / △</span></div>
@@ -5031,18 +5032,29 @@
       }
 
       // Reforço durante plantão de emergência (polícia, bombeiros ou SAMU)
-      const DUTY_BACKUP_COOLDOWN = 45;
-      function dutyBackupWait() {
-        return state.job ? Math.max(0, Math.ceil((state.job.backupReadyAt || 0) - state.time)) : 0;
+      // Tipos que dá para escolher no app Reforços do celular; cada um tem a própria recarga.
+      const BACKUP_TYPES = [
+        { id: 'auto', icon: '📡', name: 'Reforço da minha corporação', cd: 45 },
+        { id: 'patrol', icon: '🚓', name: 'Viaturas de apoio', desc: '2 viaturas da PM vêm te dar cobertura', cd: 40 },
+        { id: 'swat', icon: '🛡️', name: 'BOPE / SWAT', desc: 'Blindado + 4 agentes do BOPE a pé', cd: 75 },
+        { id: 'fire', icon: '🚒', name: 'Caminhão de bombeiros', desc: 'Vai direto ao foco de incêndio mais perto', cd: 45 },
+        { id: 'ems', icon: '🚑', name: 'Ambulância do SAMU', desc: 'Vem até você e restaura sua vida (grátis em serviço)', cd: 60 }
+      ];
+      const AUTO_BACKUP_DESC = { police: '2 viaturas + 2 agentes do BOPE', fire: 'Caminhão de apoio + escolta policial', ems: 'Escolta policial + atendimento rápido' };
+      function dutyBackupWait(kind = 'auto') {
+        if (!state.job) return 0;
+        const cd = state.job.backupCd || {};
+        return Math.max(0, Math.ceil((cd[kind] || 0) - state.time));
       }
-      function callDutyBackup() {
+      function callDutyBackup(kind = 'auto') {
         if (!onEmergencyDuty()) {
           showBanner('REFORÇO SÓ EM PLANTÃO DE POLÍCIA, BOMBEIROS OU SAMU [N]', '#ef4444', 2.2);
           return;
         }
-        const wait = dutyBackupWait();
+        const def = BACKUP_TYPES.find(b => b.id === kind) || BACKUP_TYPES[0];
+        const wait = dutyBackupWait(def.id);
         if (wait > 0) {
-          showBanner(`REFORÇO A CAMINHO / RECARREGANDO: ${wait}s`, '#facc15', 1.6);
+          showBanner(`${def.name.toUpperCase()}: DISPONÍVEL EM ${wait}s`, '#facc15', 1.6);
           return;
         }
         const jt = state.job.type;
@@ -5060,33 +5072,78 @@
           vehicles.push(u);
           return u;
         };
-        if (jt === 'police') {
-          spawn('interceptor', 'ai_ally_cop', rand(380, 560), rand(-200, 200));
-          spawn('swat', 'ai_ally_cop', -rand(380, 560), rand(-200, 200));
+        const agents = (n) => {
           const allies = peds.filter(p => p.role === 'ally_swat' && !p.dead).length;
-          for (let k = 0; k < 2 && allies + k < 12; k++) {
+          for (let k = 0; k < n && allies + k < 12; k++) {
             const spot = findSafeWalkableSpot(ox + rand(-70, 70), oy + rand(-70, 70), 24, 90);
             const agent = createPed(spot.x, spot.y, 'ally_swat');
             agent.despawnAt = state.time + 120;
             peds.push(agent);
           }
-          showBanner('COPOM: REFORÇO POLICIAL DESPACHADO! (2 VIATURAS + 2 AGENTES)', '#38bdf8', 2.4);
-        } else if (jt === 'fire') {
+        };
+        const fireTruck = () => {
           let fx = ox, fy = oy, best = Infinity;
           fires.forEach(f => { const d = dist(f.x, f.y, ox, oy); if (d < best) { best = d; fx = f.x; fy = f.y; } });
           const t = spawn('firetruck', 'ai_fire', rand(-600, 600), rand(-600, 600));
           t.aiTarget = { x: fx, y: fy };
           t.fireStationPos = { x: t.x, y: t.y };
-          spawn('police', 'ai_ally_cop', rand(-500, 500), rand(-500, 500));
-          showBanner('CENTRAL: CAMINHÃO DE APOIO + ESCOLTA POLICIAL A CAMINHO!', '#f97316', 2.4);
-        } else {
-          spawn('police', 'ai_ally_cop', rand(400, 600), rand(-250, 250));
-          spawn('interceptor', 'ai_ally_cop', -rand(400, 600), rand(-250, 250));
-          if (player.hp < player.maxHp) player.hp = Math.min(player.maxHp, player.hp + 35);
-          showBanner('REGULAÇÃO SAMU: ESCOLTA POLICIAL A CAMINHO! (+35 VIDA)', '#f43f5e', 2.4);
+        };
+        const ambulance = () => {
+          const a = rand(0, Math.PI * 2);
+          const amb = spawn('ambulance', 'ai_called', Math.cos(a) * 800, Math.sin(a) * 800);
+          amb.callType = 'ems';
+          amb.callTimer = 75;
+          amb.dutyFree = true;
+        };
+        let kind2 = def.id;
+        if (kind2 === 'auto') {
+          if (jt === 'police') {
+            spawn('interceptor', 'ai_ally_cop', rand(380, 560), rand(-200, 200));
+            spawn('swat', 'ai_ally_cop', -rand(380, 560), rand(-200, 200));
+            agents(2);
+            showBanner('COPOM: REFORÇO POLICIAL DESPACHADO! (2 VIATURAS + 2 AGENTES)', '#38bdf8', 2.4);
+          } else if (jt === 'fire') {
+            fireTruck();
+            spawn('police', 'ai_ally_cop', rand(-500, 500), rand(-500, 500));
+            showBanner('CENTRAL: CAMINHÃO DE APOIO + ESCOLTA POLICIAL A CAMINHO!', '#f97316', 2.4);
+          } else {
+            spawn('police', 'ai_ally_cop', rand(400, 600), rand(-250, 250));
+            spawn('interceptor', 'ai_ally_cop', -rand(400, 600), rand(-250, 250));
+            if (player.hp < player.maxHp) player.hp = Math.min(player.maxHp, player.hp + 35);
+            showBanner('REGULAÇÃO SAMU: ESCOLTA POLICIAL A CAMINHO! (+35 VIDA)', '#f43f5e', 2.4);
+          }
+        } else if (kind2 === 'patrol') {
+          spawn('police', 'ai_ally_cop', rand(380, 560), rand(-220, 220));
+          spawn('interceptor', 'ai_ally_cop', -rand(380, 560), rand(-220, 220));
+          showBanner('COPOM: 2 VIATURAS DE APOIO A CAMINHO!', '#38bdf8', 2.2);
+        } else if (kind2 === 'swat') {
+          spawn('swat', 'ai_ally_cop', rand(-500, 500), rand(380, 520));
+          agents(4);
+          showBanner('BOPE NO LOCAL! BLINDADO A CAMINHO!', '#38bdf8', 2.4);
+        } else if (kind2 === 'fire') {
+          fireTruck();
+          showBanner(fires.length ? 'BOMBEIROS: CAMINHÃO INDO AO FOCO DE INCÊNDIO!' : 'BOMBEIROS: CAMINHÃO A CAMINHO!', '#f97316', 2.2);
+        } else if (kind2 === 'ems') {
+          ambulance();
+          showBanner('SAMU: AMBULÂNCIA A CAMINHO DA SUA POSIÇÃO!', '#f43f5e', 2.2);
         }
-        state.job.backupReadyAt = state.time + DUTY_BACKUP_COOLDOWN;
+        state.job.backupCd = state.job.backupCd || {};
+        state.job.backupCd[def.id] = state.time + def.cd;
         sound.playBeep(820, 0.14);
+      }
+
+      function backupItems() {
+        if (!onEmergencyDuty()) {
+          return [
+            { icon: '📡', title: 'Reforços indisponíveis', sub: 'Inicie um plantão de polícia, bombeiros ou SAMU [N] para pedir reforço', info: true }
+          ];
+        }
+        const jt = state.job.type;
+        return BACKUP_TYPES.map(b => {
+          const w = dutyBackupWait(b.id);
+          const desc = b.id === 'auto' ? `${JOBS[jt].short}: ${AUTO_BACKUP_DESC[jt]}` : b.desc;
+          return { icon: b.icon, title: b.name, sub: w > 0 ? `⏳ Disponível em ${w}s` : `${desc} • recarga ${b.cd}s`, run: () => { togglePhone(false); callDutyBackup(b.id); } };
+        });
       }
 
       function startPoliceCase(fromJob = false) {
@@ -5469,8 +5526,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.14';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • novos bairros, 31 imóveis à venda e helicópteros mais rápidos`;
+      const GAME_VERSION = '2.15';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • app Reforços no celular e jato dos bombeiros no analógico direito`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -6472,11 +6529,14 @@
 
             // Canhão d'água do caminhão de bombeiros
             if (v.emergency === 'fire') {
-              const spraying = state.mouse.down || !!state.touch.buttons['fire'];
+              const stickAim = pad.active && pad.ownsAim && state.touch.aim.active;
+              const spraying = state.mouse.down || !!state.touch.buttons['fire'] || stickAim;
               v.spraying = spraying;
               if (spraying) {
                 let aim = Math.atan2(state.mouse.worldY - v.y, state.mouse.worldX - v.x);
-                if (aimAssist()) {
+                if (stickAim) {
+                  aim = Math.atan2(state.touch.aim.y, state.touch.aim.x);
+                } else if (aimAssist()) {
                   let best = null, bd = 320;
                   fires.forEach(f => { const d = dist(v.x, v.y, f.x, f.y); if (d < bd) { bd = d; best = f; } });
                   aim = best ? Math.atan2(best.y - v.y, best.x - v.x) : v.angle;
@@ -10994,6 +11054,7 @@
         { id: 'emergency', icon: '🚨', name: 'Emergência', bg: 'linear-gradient(145deg,#f87171,#b91c1c)' },
         { id: 'messages', icon: '💬', name: 'SMS', bg: 'linear-gradient(145deg,#60a5fa,#1d4ed8)' },
         { id: 'jobs', icon: '📟', name: 'Plantão', bg: 'linear-gradient(145deg,#fb923c,#c2410c)' },
+        { id: 'reforco', icon: '📡', name: 'Reforços', bg: 'linear-gradient(145deg,#38bdf8,#1e3a8a)' },
         { id: 'camera', icon: '📷', name: 'Câmera', bg: 'linear-gradient(145deg,#94a3b8,#334155)' },
         { id: 'bank', icon: '🏦', name: 'Banco', bg: 'linear-gradient(145deg,#34d399,#047857)' },
         { id: 'settings', icon: '⚙️', name: 'Ajustes', bg: 'linear-gradient(145deg,#64748b,#1e293b)' },
@@ -11818,7 +11879,7 @@
           phoneMsg('COPOM 190', '🚓', 'A viatura chegou. Os policiais vão te dar cobertura contra criminosos.');
         } else if (v.callType === 'ems') {
           if (player.hp < player.maxHp - 1) {
-            const cost = Math.min(player.money, 100);
+            const cost = v.dutyFree ? 0 : Math.min(player.money, 100);
             player.money -= cost;
             player.hp = player.maxHp;
             state.hurtFlash = 0;
@@ -12022,8 +12083,7 @@
             run: () => toggleDuty()
           }];
           if (onEmergencyDuty()) {
-            const w = dutyBackupWait();
-            items.push({ icon: '🚨', title: 'Chamar reforço', sub: w > 0 ? `Disponível em ${w}s` : (state.job.type === 'police' ? '2 viaturas + 2 agentes do BOPE' : state.job.type === 'fire' ? 'Caminhão de apoio + escolta policial' : 'Escolta policial + atendimento rápido'), run: () => { togglePhone(false); callDutyBackup(); } });
+            items.push({ icon: '📡', title: 'Chamar reforço', sub: 'Abre o app Reforços para escolher o tipo', run: () => openApp('reforco') });
           }
           ['police', 'fire', 'ems', 'taxi'].forEach(k => {
             items.push({ icon: k === 'police' ? '🚓' : k === 'fire' ? '🚒' : k === 'ems' ? '🚑' : '🚕', title: `${JOBS[k].name} — Nível ${jobLevel(k)}`, sub: `${state.jobXp[k] || 0} chamado(s) atendido(s) • pagamento +${Math.round((jobMult(k) - 1) * 100)}%`, info: true });
@@ -12048,6 +12108,7 @@
         }
         if (phone.screen === 'dealer') return dealerItems();
         if (phone.screen === 'oficina') return workshopItems();
+        if (phone.screen === 'reforco') return backupItems();
         if (phone.screen === 'taxi') {
           const v = taxiCall && taxiCall.v;
           if (!v) return [{ icon: '🚕', title: 'Nenhum táxi esperando', sub: 'Ligue 555-0106 para chamar um', info: true }];
@@ -12206,7 +12267,7 @@
           });
           html += '</div>';
         } else {
-          const titles = { contacts: 'Contatos', emergency: 'Emergência', jobs: 'Plantão', settings: 'Ajustes', houses: 'Imóveis', oficina: 'Oficina Turbo 🔧', taxi: 'Táxi — para onde?', dealer: (DEALERS.find(x => x.id === phone.dealer) || DEALERS[0]).name };
+          const titles = { contacts: 'Contatos', emergency: 'Emergência', jobs: 'Plantão', reforco: 'Reforços 📡', settings: 'Ajustes', houses: 'Imóveis', oficina: 'Oficina Turbo 🔧', taxi: 'Táxi — para onde?', dealer: (DEALERS.find(x => x.id === phone.dealer) || DEALERS[0]).name };
           html += back(titles[phone.screen] || '');
           html += '<div class="ph-list">';
           getPhoneItems().forEach((it, i) => {
@@ -13370,7 +13431,7 @@
         ['aim', 'Mirar com trava no alvo (a pé)', 6, 'foot'],
         ['accel', 'Acelerar / Subir helicóptero', 7, 'veh'],
         ['brake', 'Frear e ré / Frear helicóptero / Frear paraquedas', 6, 'veh'],
-        ['vehFire', 'Atirar do veículo / Canhão d\'água', 1, 'veh'],
+        ['vehFire', 'Atirar do veículo / Canhão d\'água (mire no analógico direito)', 1, 'veh'],
         ['jump', 'Freio de mão / Subir avião / Abrir paraquedas', 0, 'all'],
         ['sprint', 'Correr / Nitro / Descer helicóptero e avião', 2, 'all'],
         ['interact', 'Entrar / Sair / Interagir', 3, 'all'],

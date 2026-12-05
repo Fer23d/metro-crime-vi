@@ -11,7 +11,7 @@ O jogo pode ser instalado como app no celular ou no PC e funciona **sem internet
 
 ## Destaques
 - Cidade aberta 18000×18000 com praia, aeroporto, carros, motos, helicópteros e caça
-- Polícia, bombeiros e SAMU: trabalhe de plantão atendendo chamados, peça reforço quando o bicho pegar e aja como autoridade (em serviço, a polícia só vira contra você se matar 10 inocentes seguidos)
+- Polícia, bombeiros e SAMU: trabalhe de plantão atendendo chamados, peça reforço pelo app Reforços do celular (viaturas, BOPE, bombeiros ou ambulância) e aja como autoridade (em serviço, a polícia só vira contra você se matar 10 inocentes seguidos)
 - Sirenes (com modo silencioso) e trânsito que abre caminho para emergências
 - Celular no jogo: ligue para 190, 192 e 193, contatos, SMS, câmera e ajustes
 - Mapa completo interativo: arrastar, zoom, marcar destino com rota pelas ruas
@@ -50,7 +50,7 @@ Conecte a manete por USB ou Bluetooth e aperte qualquer botão; o jogo reconhece
 | Xbox | PlayStation | Ação |
 |---|---|---|
 | Analógico esq. | Analógico esq. | Andar / esterçar / pilotar (no helicóptero: mover para frente, trás e lados) |
-| Analógico dir. | Analógico dir. | Mirar (trava automática no alvo) / virar o helicóptero |
+| Analógico dir. | Analógico dir. | Mirar (trava automática no alvo) / virar o helicóptero / mirar e soltar o jato d'água do caminhão de bombeiros |
 | RT | R2 | Atirar a pé / acelerar / subir helicóptero |
 | LT | L2 | Mirar a pé (trava no alvo) / frear e dar ré / frear helicóptero |
 | B | ○ | Atirar de dentro do veículo / canhão d'água |
