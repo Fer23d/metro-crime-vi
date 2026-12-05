@@ -21,7 +21,9 @@ O jogo pode ser instalado como app no celular ou no PC e funciona **sem internet
 - 🎮 Suporte a manete de PS4, PS5 e Xbox (USB ou Bluetooth), com mira no L2/LT, trava no alvo e menus navegáveis
 - 🗺️ Mapa maior (18000×18000) com bairros diferentes: Distrito Neon, Morro Colorido, Porto Metro, Jardim Atlântico, Vila Verde, Parque do Lago, Centro Novo e Zona Rural, além de estádio, shopping e universidade
 - 🔧 Oficinas Turbo: melhore motor, pneus, blindagem e nitro de qualquer carro, inclusive viaturas, ambulâncias, bombeiros e táxis
-- 🚓 3 delegacias, 3 hospitais, 3 quartéis de bombeiros e 2 centrais de táxi, com veículos estacionados
+- 🚓 4 delegacias, 4 hospitais, 4 quartéis de bombeiros e 2 centrais de táxi, com veículos estacionados
+- ⚓ Porto Metro: cais com guindastes, navios de contêiner atracados, rebocadores, armazéns, pátios de contêineres, terminal de combustível (explode!) e farol no quebra-mar
+- 🌾 Zona rural maior: plantações, pastos com vacas, ovelhas e cavalos, pomares, sedes de fazenda, pivôs de irrigação, turbinas eólicas e usinas solares
 - ⚙️ Controles personalizáveis: troque qualquer tecla ou botão da manete em Pausa → Personalizar
 
 ## Controles (teclado)

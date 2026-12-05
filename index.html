@@ -1260,6 +1260,8 @@
       const AIRPORT_MAX_X = 4800;
       // Base Militar Forte Águia (extremo norte, longe do aeroporto)
       const MILBASE = { x: 6180, y: 180, w: 5200, h: 2200 };
+      // Porto Metro: cais de concreto no lugar da praia, do topo do mapa até aqui
+      const PORT_Y1 = 2560;
       const inMilBase = (x, y, pad = 0) => x > MILBASE.x - pad && x < MILBASE.x + MILBASE.w + pad && y > MILBASE.y - pad && y < MILBASE.y + MILBASE.h + pad;
       const SPEED_TO_KMH = 0.36;
 
@@ -2129,10 +2131,18 @@
         '9,21': 'lake', '11,21': 'lake', '10,22': 'lake', '9,23': 'lake', '11,23': 'lake',
         '10,21': 'park', '9,22': 'park', '11,22': 'park', '10,23': 'park'
       };
+      // Bases extras (uma de cada serviço de emergência), inclusive em quarteirões antigos
+      const EXTRA_BASES = { '16,5': 'hospital', '24,26': 'police', '13,26': 'fire' };
+      const BASE_NAMES = { '16,5': 'HOSPITAL NORTE', '24,26': 'POLÍCIA — 4º DP', '13,26': 'BOMBEIROS — ZONA RURAL' };
+      // Quarteirões especiais do porto
+      const PORT_SPECIAL = { '26,0': 'admin', '19,3': 'fuel', '23,0': 'fuel' };
+      const FARM_VARIANTS = ['crops', 'pasture', 'orchard', 'farmhouse', 'pivot', 'turbines'];
+      const FARM_NAMES = ['FAZENDA BOA VISTA', 'SÍTIO SÃO JOÃO', 'FAZENDA ESPERANÇA', 'SÍTIO DO VALE', 'FAZENDA AURORA', 'SÍTIO PÉ DE SERRA', 'FAZENDA SANTA LUZIA'];
       const isOldBlock = (gx, gy) => gx <= 18 && (gy <= 17 || (gy <= 19 && gx >= 8));
       function newDistrictKind(gx, gy) {
         const sp = NEW_SPECIAL_BLOCKS[gx + ',' + gy];
         if (sp) return sp;
+        if (gy >= 28) return (gx * 5 + gy) % 7 === 2 ? 'solar' : 'farm';
         if (gx >= 19) {
           if (gy <= 3) return 'port';
           if (gy <= 9) return 'neon';
@@ -2150,6 +2160,7 @@
           if (gx >= 4 && gx <= 9 && gy >= 3 && gy <= 8) return '🏢 CENTRO';
           return '🌆 METRO CITY';
         }
+        if (gy >= 28) return '🌾 ZONA RURAL';
         if (gx >= 19) {
           if (gy <= 3) return '⚓ PORTO METRO';
           if (gy <= 9) return '🌃 DISTRITO NEON';
@@ -2173,7 +2184,7 @@
       }
       const BLOCK_MAP_COLORS = {
         park: '#166534', hospital: '#7f1d1d', police: '#1e3a8a', fire: '#7c2d12', lake: '#0e7490', suburb: '#14532d',
-        farm: '#4d7c0f', campus: '#14532d', stadium: '#166534', port: '#374151', neon: '#3b0764', morro: '#78350f', taxibase: '#854d0e', mall: '#155e75'
+        farm: '#4d7c0f', solar: '#1e3a8a', campus: '#14532d', stadium: '#166534', port: '#374151', neon: '#3b0764', morro: '#78350f', taxibase: '#854d0e', mall: '#155e75'
       };
       const BRIGHT_HOUSES = [['#f43f5e', '#9f1239'], ['#f59e0b', '#b45309'], ['#22c55e', '#15803d'], ['#38bdf8', '#0369a1'], ['#a855f7', '#6b21a8'], ['#fde047', '#ca8a04'], ['#fb923c', '#c2410c'], ['#f1f5f9', '#94a3b8']];
       const CONTAINER_COLORS = ['#dc2626', '#2563eb', '#16a34a', '#ea580c', '#0891b2', '#ca8a04', '#7c3aed'];
@@ -2207,6 +2218,12 @@
         city.fireStations = [];
         city.taxiBases = [];
         city.districtGrid = {};
+        city.portCranes = [];
+        city.turbines = [];
+        city.animals = [];
+        city.ships = [];
+        city.ruralParking = [];
+        let warehouseNo = 1;
 
         for (let i = 0; i < GRID_CELLS; i++) {
           city.roadCenters.push(i * STRIDE + ROAD_WIDTH / 2);
@@ -2244,7 +2261,7 @@
         ];
 
         for (let gx = 0; gx < GRID_CELLS - 2; gx++) {
-          for (let gy = 0; gy < GRID_CELLS - 2; gy++) {
+          for (let gy = 0; gy < GRID_CELLS; gy++) {
             const bx = ROAD_WIDTH + gx * STRIDE;
             const by = ROAD_WIDTH + gy * STRIDE;
 
@@ -2258,6 +2275,7 @@
             const dealerDef = DEALERS.find(dd => dd.gx === gx && dd.gy === gy);
             if (houseDef) kind = 'house';
             else if (dealerDef) kind = 'dealer';
+            else if (EXTRA_BASES[gx + ',' + gy]) kind = EXTRA_BASES[gx + ',' + gy];
             else if (!isOld) kind = newDistrictKind(gx, gy);
             else if ((gx === 6 && gy === 6) || (gx === 15 && gy === 9) || (gx === 3 && gy === 14) || (gx === 12 && gy === 15)) kind = 'park';
             else if (gx === 3 && gy === 4) kind = 'hospital';
@@ -2288,23 +2306,23 @@
                 }
               }
             } else if (kind === 'hospital') {
-              const name = isOld ? 'HOSPITAL CENTRAL' : (gx >= 19 ? 'HOSPITAL LESTE' : 'HOSPITAL SUL');
+              const name = BASE_NAMES[gx + ',' + gy] || (isOld ? 'HOSPITAL CENTRAL' : (gx >= 19 ? 'HOSPITAL LESTE' : 'HOSPITAL SUL'));
               city.buildings.push({ x: bx + 55, y: by + 55, w: 330, h: 250, h25d: 0.25, color: '#e2e8f0', roof: '#f8fafc', trim: '#cbd5e1', arch: 'modern', label: name, labelColor: '#dc2626', cross: true });
               const pos = { x: bx + BLOCK_SIZE / 2, y: by + BLOCK_SIZE - 26, name };
               city.hospitals.push(pos);
-              if (isOld) city.hospital = pos;
+              if (isOld && !city.hospital) city.hospital = pos;
             } else if (kind === 'fire') {
-              const name = isOld ? 'BOMBEIROS' : (gx >= 19 ? 'BOMBEIROS — LESTE' : 'BOMBEIROS — VILA VERDE');
+              const name = BASE_NAMES[gx + ',' + gy] || (isOld ? 'BOMBEIROS' : (gx >= 19 ? 'BOMBEIROS — LESTE' : 'BOMBEIROS — VILA VERDE'));
               city.buildings.push({ x: bx + 55, y: by + 55, w: 330, h: 250, h25d: 0.22, color: '#b91c1c', roof: '#7f1d1d', trim: '#fca5a5', arch: 'brick', label: name, labelColor: '#facc15' });
               const pos = { x: bx + BLOCK_SIZE / 2, y: by + BLOCK_SIZE - 26, name };
               city.fireStations.push(pos);
-              if (isOld) city.fireStation = pos;
+              if (isOld && !city.fireStation) city.fireStation = pos;
             } else if (kind === 'police') {
-              const name = isOld ? 'POLÍCIA HQ' : (gx >= 19 ? 'POLÍCIA — 2º DP' : 'POLÍCIA — 3º DP');
+              const name = BASE_NAMES[gx + ',' + gy] || (isOld ? 'POLÍCIA HQ' : (gx >= 19 ? 'POLÍCIA — 2º DP' : 'POLÍCIA — 3º DP'));
               city.buildings.push({ x: bx + 55, y: by + 55, w: 330, h: 250, h25d: 0.26, color: '#1e3a8a', roof: '#0f172a', trim: '#60a5fa', arch: 'modern', label: name, labelColor: '#38bdf8' });
               const pos = { x: bx + BLOCK_SIZE / 2, y: by + BLOCK_SIZE - 26, name };
               city.policeHQs.push(pos);
-              if (isOld) city.policeHQ = pos;
+              if (isOld && !city.policeHQ) city.policeHQ = pos;
             } else if (kind === 'taxibase') {
               city.buildings.push({ x: bx + 55, y: by + 55, w: 330, h: 210, h25d: 0.18, color: '#ca8a04', roof: '#854d0e', trim: '#fde047', arch: 'modern', windows: true, label: 'CENTRAL DE TÁXI', labelColor: '#111827' });
               city.taxiBases.push({ x: bx + BLOCK_SIZE / 2, y: by + BLOCK_SIZE - 26, name: gx >= 19 ? 'Central de Táxi Leste' : 'Central de Táxi Vila Verde' });
@@ -2326,13 +2344,31 @@
                 city.trees.push({ x: bx + 220 + Math.cos(a) * rand(178, 192), y: by + 220 + Math.sin(a) * rand(152, 182), r: rand(15, 22), palm: false });
               }
             } else if (kind === 'port') {
-              city.buildings.push({ x: bx + 24, y: by + 24, w: 392, h: 120, h25d: 0.16, color: '#64748b', roof: '#475569', trim: '#cbd5e1', arch: 'concrete', label: (gx + gy) % 3 === 0 ? 'ARMAZÉM ' + (gx * 3 + gy) : null, labelColor: '#e2e8f0' });
-              for (let r = 0; r < 4; r++) {
-                for (let c = 0; c < 5; c++) {
-                  if (Math.random() < 0.18) continue;
-                  const col = CONTAINER_COLORS[randInt(0, CONTAINER_COLORS.length - 1)];
-                  city.buildings.push({ x: bx + 26 + c * 78, y: by + 168 + r * 62, w: 68, h: 40, h25d: rand(0.05, 0.09), color: col, roof: col, trim: '#0f172a', arch: 'concrete', container: true });
+              const blk = city.blocks[city.blocks.length - 1];
+              const variant = PORT_SPECIAL[gx + ',' + gy] || ((gx + gy) % 3 === 0 ? 'warehouse' : 'yard');
+              blk.variant = variant;
+              if (variant === 'admin') {
+                city.buildings.push({ x: bx + 40, y: by + 40, w: 240, h: 170, h25d: 0.3, color: '#1e3a5f', roof: '#0f172a', trim: '#38bdf8', arch: 'glass', windows: true, hasSatellite: true, label: 'ADMINISTRAÇÃO DO PORTO', labelColor: '#38bdf8' });
+                city.buildings.push({ x: bx + 310, y: by + 40, w: 90, h: 90, h25d: 0.52, color: '#475569', roof: '#334155', trim: '#facc15', arch: 'glass', isTower: true, label: 'CONTROLE', labelColor: '#facc15' });
+                city.buildings.push({ x: bx + 40, y: by + 300, w: 200, h: 100, h25d: 0.15, color: '#64748b', roof: '#475569', trim: '#e2e8f0', arch: 'concrete', label: 'ALFÂNDEGA', labelColor: '#fde047' });
+              } else if (variant === 'fuel') {
+                city.buildings.push({ x: bx + 30, y: by + 30, w: 170, h: 76, h25d: 0.14, color: '#334155', roof: '#1e293b', trim: '#f97316', arch: 'concrete', label: 'TERMINAL DE COMBUSTÍVEL', labelColor: '#fb923c' });
+                for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) city.fuelTanks.push({ x: bx + 90 + c * 130, y: by + 200 + r * 140, r: 44, exploded: false });
+              } else if (variant === 'warehouse') {
+                const wh = { h25d: 0.17, color: '#64748b', roof: '#475569', trim: '#cbd5e1', arch: 'concrete', labelColor: '#fde047' };
+                city.buildings.push({ ...wh, x: bx + 24, y: by + 30, w: 392, h: 150, label: 'ARMAZÉM ' + (warehouseNo++) });
+                city.buildings.push({ ...wh, x: bx + 24, y: by + 250, w: 392, h: 160, color: '#57534e', roof: '#44403c', label: 'ARMAZÉM ' + (warehouseNo++) });
+              } else {
+                // Pátio de contêineres empilhados (1 a 3 de altura) com pórtico sobre pneus
+                for (let r = 0; r < 5; r++) {
+                  for (let c = 0; c < 6; c++) {
+                    if (Math.random() < 0.15) continue;
+                    const col = CONTAINER_COLORS[randInt(0, CONTAINER_COLORS.length - 1)];
+                    const stack = randInt(1, 3);
+                    city.buildings.push({ x: bx + 24 + c * 68, y: by + 34 + r * 80, w: 60, h: 36, h25d: 0.025 + stack * 0.035, color: col, roof: col, trim: '#0f172a', arch: 'concrete', container: true });
+                  }
                 }
+                city.portCranes.push({ kind: 'rtg', x: bx + 220, y: by + 220, span: 420, amp: 150, ph: rand(0, 6.28) });
               }
             } else if (kind === 'neon') {
               const pad = 16, cw = (BLOCK_SIZE - pad * 4) / 3;
@@ -2374,13 +2410,44 @@
                 }
               }
               [[220, 210], [22, 200], [420, 200], [210, 22], [210, 420]].forEach(([tx, ty]) => city.trees.push({ x: bx + tx + rand(-6, 6), y: by + ty + rand(-6, 6), r: rand(15, 22), palm: gx >= 19 }));
+            } else if (kind === 'solar') {
+              city.buildings.push({ x: bx + 30, y: by + 30, w: 130, h: 64, h25d: 0.12, color: '#e2e8f0', roof: '#94a3b8', trim: '#38bdf8', arch: 'modern', label: 'USINA SOLAR', labelColor: '#1d4ed8' });
+              city.turbines.push({ x: bx + 330, y: by + 62, ph: rand(0, 6.28) });
             } else if (kind === 'farm') {
               const blk = city.blocks[city.blocks.length - 1];
               blk.crop = ['#65a30d', '#ca8a04', '#15803d', '#a3e635'][(gx * 3 + gy) % 4];
-              if ((gx + gy * 2) % 5 < 2) {
-                blk.barn = true;
-                city.buildings.push({ x: bx + 40, y: by + 40, w: 130, h: 90, h25d: 0.13, color: '#991b1b', roof: '#7f1d1d', trim: '#fef3c7', arch: 'brick', label: (gx + gy) % 4 === 0 ? 'FAZENDA' : null, labelColor: '#fef3c7' });
-                city.buildings.push({ x: bx + 196, y: by + 48, w: 46, h: 46, h25d: 0.32, color: '#cbd5e1', roof: '#94a3b8', trim: '#e2e8f0', arch: 'concrete' });
+              const variant = FARM_VARIANTS[(gx * 7 + gy * 13) % FARM_VARIANTS.length];
+              const fname = FARM_NAMES[(gx + gy * 3) % FARM_NAMES.length];
+              blk.variant = variant;
+              if (variant === 'crops' || variant === 'turbines') {
+                if ((gx + gy * 2) % 5 < 2) {
+                  blk.barn = true;
+                  city.buildings.push({ x: bx + 40, y: by + 40, w: 130, h: 90, h25d: 0.13, color: '#991b1b', roof: '#7f1d1d', trim: '#fef3c7', arch: 'brick', label: fname, labelColor: '#fef3c7' });
+                  city.buildings.push({ x: bx + 196, y: by + 48, w: 46, h: 46, h25d: 0.32, color: '#cbd5e1', roof: '#94a3b8', trim: '#e2e8f0', arch: 'concrete' });
+                }
+                if (variant === 'turbines') {
+                  city.turbines.push({ x: bx + 120, y: by + 320, ph: rand(0, 6.28) });
+                  city.turbines.push({ x: bx + 330, y: by + 200, ph: rand(0, 6.28) });
+                }
+              } else if (variant === 'pasture') {
+                const animal = ['cow', 'sheep', 'horse'][(gx + gy) % 3];
+                city.buildings.push({ x: bx + 40, y: by + 40, w: 110, h: 70, h25d: 0.1, color: '#92400e', roof: '#78350f', trim: '#fde68a', arch: 'brick', label: animal === 'horse' ? 'HARAS' : animal === 'sheep' ? 'APRISCO' : 'CURRAL', labelColor: '#fef3c7' });
+                const n = randInt(5, 8);
+                for (let k = 0; k < n; k++) {
+                  city.animals.push({ hx: bx + rand(150, 300), hy: by + rand(150, 280), rx: rand(30, 95), ry: rand(20, 70), kind: animal, ph: rand(0, 6.28) });
+                }
+              } else if (variant === 'orchard') {
+                const fruit = ['#ef4444', '#f97316', '#facc15'][(gx + gy) % 3];
+                for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
+                  if ((i + j * 2) % 7 === 3) continue;
+                  city.trees.push({ x: bx + 55 + i * 66, y: by + 55 + j * 66, r: rand(11, 14), palm: false, fruit });
+                }
+              } else if (variant === 'farmhouse') {
+                city.buildings.push({ x: bx + 40, y: by + 40, w: 150, h: 100, h25d: 0.13, color: '#f5f5f4', roof: '#b91c1c', trim: '#f8fafc', arch: 'brick', hasSatellite: true, label: fname, labelColor: '#fef3c7' });
+                city.buildings.push({ x: bx + 250, y: by + 40, w: 150, h: 110, h25d: 0.15, color: '#991b1b', roof: '#7f1d1d', trim: '#fef3c7', arch: 'brick', label: 'CELEIRO', labelColor: '#fef3c7' });
+                city.buildings.push({ x: bx + 250, y: by + 170, w: 42, h: 42, h25d: 0.36, color: '#cbd5e1', roof: '#94a3b8', trim: '#e2e8f0', arch: 'concrete' });
+                city.buildings.push({ x: bx + 305, y: by + 170, w: 42, h: 42, h25d: 0.36, color: '#cbd5e1', roof: '#94a3b8', trim: '#e2e8f0', arch: 'concrete' });
+                city.ruralParking.push({ x: bx + 110, y: by + 200 });
               }
               [[30, 420], [420, 30], [420, 420]].forEach(([tx, ty]) => { if (Math.random() < 0.7) city.trees.push({ x: bx + tx, y: by + ty, r: rand(16, 24), palm: false }); });
             } else {
@@ -2418,6 +2485,16 @@
           }
         }
 
+        // Porto Metro: guindastes de cais (pórticos) e navios atracados
+        for (let k = 0; k < 7; k++) {
+          city.portCranes.push({ kind: 'sts', x: OCEAN_START_X - 105, y: 260 + k * 340, color: k % 2 ? '#dc2626' : '#2563eb', ph: k * 1.7 });
+        }
+        city.ships = [
+          { x: OCEAN_START_X + 92, y: 520, len: 620, wid: 118, color: '#b91c1c', deck: '#7f1d1d', funnel: '#facc15', name: 'METRO STAR', seed: 1, ph: 0 },
+          { x: OCEAN_START_X + 92, y: 1320, len: 640, wid: 122, color: '#1e3a8a', deck: '#172554', funnel: '#ef4444', name: 'OCEAN QUEEN', seed: 4, ph: 2 },
+          { x: OCEAN_START_X + 92, y: 2090, len: 540, wid: 112, color: '#065f46', deck: '#064e3b', funnel: '#f8fafc', name: 'ATLÂNTICO', seed: 6, ph: 4 }
+        ];
+
         // Estruturas 2.5D do Aeroporto Internacional
         const ap = city.airport;
         city.buildings.push({ x: ap.x + 260, y: ap.y + 110, w: 940, h: 185, h25d: 0.24, color: '#475569', roof: '#334155', trim: '#38bdf8', arch: 'glass', label: 'TERMINAL INTERNACIONAL', labelColor: '#38bdf8' });
@@ -2433,6 +2510,7 @@
         // Palmeiras, Guarda-sóis na Praia do Sol + Iates no Oceano
         const umbrellaColors = ['#f43f5e', '#38bdf8', '#facc15', '#a855f7', '#22c55e'];
         for (let py = 260; py < WORLD_SIZE - 260; py += 210) {
+          if (py < PORT_Y1 + 140) continue;
           city.trees.push({ x: BEACH_START_X + 110 + rand(-25, 25), y: py, r: rand(22, 30), palm: true });
           city.trees.push({ x: BEACH_START_X + 420 + rand(-35, 35), y: py + 80, r: rand(22, 30), palm: true });
           if (py % 420 < 210) {
@@ -2446,6 +2524,7 @@
           }
         }
         for (let by = 700; by < WORLD_SIZE - 700; by += 1450) {
+          if (by < PORT_Y1 + 500) continue;
           city.boats.push({
             x: OCEAN_START_X + rand(220, 620),
             y: by,
@@ -2552,6 +2631,371 @@
             angle: horiz ? 0 : Math.PI / 2,
             len: 78, wid: 128
           });
+        });
+      }
+
+      // ==================== PORTO METRO E ZONA RURAL (DESENHO) ====================
+      function drawPortBlock(b, ins) {
+        const v = b.variant;
+        if (v === 'warehouse') {
+          // Portas de carga e vagas de caminhão entre os dois armazéns
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+          for (let k = 0; k < 6; k++) {
+            ctx.fillRect(b.x + 44 + k * 62, b.y + 180, 34, 7);
+            ctx.fillRect(b.x + 44 + k * 62, b.y + 243, 34, 7);
+          }
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.6)'; ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let k = 0; k <= 6; k++) { ctx.moveTo(b.x + 36 + k * 62, b.y + 192); ctx.lineTo(b.x + 36 + k * 62, b.y + 236); }
+          ctx.stroke();
+        } else if (v === 'yard') {
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.4)'; ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let r = 0; r <= 5; r++) { ctx.moveTo(b.x + ins + 6, b.y + 26 + r * 80); ctx.lineTo(b.x + b.w - ins - 6, b.y + 26 + r * 80); }
+          ctx.stroke();
+        } else if (v === 'fuel') {
+          ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 6;
+          ctx.strokeRect(b.x + 30, b.y + 135, 380, 270);
+          ctx.strokeStyle = '#64748b'; ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(b.x + 115, b.y + 106); ctx.lineTo(b.x + 115, b.y + 130); ctx.lineTo(b.x + 350, b.y + 130);
+          for (let c = 0; c < 3; c++) { ctx.moveTo(b.x + 90 + c * 130, b.y + 130); ctx.lineTo(b.x + 90 + c * 130, b.y + 156); }
+          ctx.stroke();
+          // Faixa de perigo
+          for (let k = 0; k < 12; k++) { ctx.fillStyle = k % 2 ? '#0f172a' : '#facc15'; ctx.fillRect(b.x + 30 + k * 32, b.y + 412, 32, 8); }
+        } else if (v === 'admin') {
+          ctx.fillStyle = textures.grass;
+          ctx.fillRect(b.x + 290, b.y + 150, 120, 120);
+          ctx.strokeStyle = 'rgba(248, 250, 252, 0.6)'; ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let k = 0; k < 8; k++) { ctx.moveTo(b.x + 260 + k * 20, b.y + 300); ctx.lineTo(b.x + 260 + k * 20, b.y + 340); ctx.moveTo(b.x + 260 + k * 20, b.y + 360); ctx.lineTo(b.x + 260 + k * 20, b.y + 400); }
+          ctx.stroke();
+          // Mastro com bandeira
+          ctx.fillStyle = '#e2e8f0'; ctx.fillRect(b.x + 348, b.y + 200, 4, 4);
+          ctx.fillStyle = '#16a34a'; ctx.fillRect(b.x + 352, b.y + 196 + Math.sin(state.time * 3) * 1.5, 22, 13);
+          ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.moveTo(b.x + 363, b.y + 198); ctx.lineTo(b.x + 372, b.y + 203); ctx.lineTo(b.x + 363, b.y + 208); ctx.lineTo(b.x + 354, b.y + 203); ctx.fill();
+        }
+      }
+
+      function drawSolarBlock(b, ins) {
+        ctx.fillStyle = textures.grass;
+        roundBox(ctx, b.x + ins, b.y + ins, b.w - ins * 2, b.h - ins * 2, 8);
+        ctx.fill();
+        const glint = state.nightLevel < 0.5 ? 0.35 * (1 - state.nightLevel * 2) : 0;
+        for (let yy = b.y + 120; yy < b.y + b.h - 40; yy += 46) {
+          for (let xx = b.x + 26; xx < b.x + b.w - 70; xx += 72) {
+            ctx.fillStyle = '#1e3a8a'; ctx.fillRect(xx, yy, 64, 28);
+            ctx.strokeStyle = 'rgba(147, 197, 253, 0.6)'; ctx.lineWidth = 1;
+            ctx.strokeRect(xx + 0.5, yy + 0.5, 63, 27);
+            ctx.beginPath(); ctx.moveTo(xx + 21, yy); ctx.lineTo(xx + 21, yy + 28); ctx.moveTo(xx + 43, yy); ctx.lineTo(xx + 43, yy + 28); ctx.moveTo(xx, yy + 14); ctx.lineTo(xx + 64, yy + 14); ctx.stroke();
+            if (glint > 0) { ctx.fillStyle = `rgba(255, 255, 255, ${glint * (0.5 + 0.5 * Math.sin(state.time * 1.5 + xx * 0.05 + yy * 0.03))})`; ctx.fillRect(xx + 4, yy + 3, 14, 4); }
+          }
+        }
+      }
+
+      function drawTractor(x, y, ang) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+        ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(-15, -9, 34, 22);
+        ctx.fillStyle = '#111827';
+        ctx.fillRect(-14, -14, 14, 6); ctx.fillRect(-14, 8, 14, 6);
+        ctx.fillRect(8, -11, 8, 4); ctx.fillRect(8, 7, 8, 4);
+        ctx.fillStyle = '#16a34a'; ctx.fillRect(-12, -8, 30, 16);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(-10, -7, 10, 14);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(14, -2, 3, 4);
+        ctx.restore();
+      }
+
+      function drawFarmBlock(b, ins) {
+        const x0 = b.x + ins, y0 = b.y + ins, w = b.w - ins * 2, h = b.h - ins * 2;
+        const v = b.variant || 'crops';
+        ctx.fillStyle = v === 'pasture' || v === 'orchard' ? textures.grass : '#6b4f2a';
+        roundBox(ctx, x0, y0, w, h, 8);
+        ctx.fill();
+        const crop = b.crop || '#65a30d';
+        const rows = (top) => { ctx.fillStyle = crop; for (let yy = top; yy < y0 + h - 10; yy += 24) ctx.fillRect(x0 + 8, yy, w - 16, 12); };
+        if (v === 'crops' || v === 'turbines') {
+          rows(b.barn ? b.y + 150 : y0 + 8);
+          if (v === 'crops') {
+            // Espantalho no meio da plantação
+            const sx = b.x + 330, sy = b.y + 300;
+            ctx.strokeStyle = '#78350f'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(sx, sy - 14); ctx.lineTo(sx, sy + 16); ctx.moveTo(sx - 13, sy - 5); ctx.lineTo(sx + 13, sy - 5); ctx.stroke();
+            ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(sx, sy - 16, 6, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#7f1d1d'; ctx.fillRect(sx - 8, sy - 24, 16, 5);
+          }
+        } else if (v === 'pasture') {
+          // Lago, cocho e cerca de madeira
+          ctx.fillStyle = '#a16207';
+          ctx.beginPath(); ctx.ellipse(b.x + 340, b.y + 330, 60, 42, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0284c7';
+          ctx.beginPath(); ctx.ellipse(b.x + 340, b.y + 330, 54, 36, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(224, 242, 254, 0.4)'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.ellipse(b.x + 340, b.y + 330, 20 + (state.time * 8 % 30), 14 + (state.time * 5.6 % 21), 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#78350f'; ctx.fillRect(b.x + 90, b.y + 340, 60, 14);
+          ctx.fillStyle = '#38bdf8'; ctx.fillRect(b.x + 94, b.y + 343, 52, 8);
+          ctx.strokeStyle = '#a16207'; ctx.lineWidth = 3;
+          ctx.strokeRect(x0 + 12, y0 + 12, w - 24, h - 24);
+          ctx.fillStyle = '#713f12';
+          for (let k = 0; k <= w - 24; k += 40) { ctx.fillRect(x0 + 9 + k, y0 + 9, 6, 6); ctx.fillRect(x0 + 9 + k, y0 + h - 15, 6, 6); }
+          for (let k = 0; k <= h - 24; k += 40) { ctx.fillRect(x0 + 9, y0 + 9 + k, 6, 6); ctx.fillRect(x0 + w - 15, y0 + 9 + k, 6, 6); }
+        } else if (v === 'orchard') {
+          ctx.fillStyle = 'rgba(107, 79, 42, 0.55)';
+          for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { ctx.beginPath(); ctx.arc(b.x + 55 + i * 66, b.y + 55 + j * 66, 17, 0, Math.PI * 2); ctx.fill(); }
+        } else if (v === 'farmhouse') {
+          rows(b.y + 272);
+          // Fardos de feno e trator
+          for (let k = 0; k < 5; k++) {
+            ctx.fillStyle = '#eab308'; ctx.beginPath(); ctx.arc(b.x + 62 + k * 28, b.y + 250, 11, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#a16207'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x + 62 + k * 28, b.y + 250, 6, 0, Math.PI * 2); ctx.stroke();
+          }
+          drawTractor(b.x + 395, b.y + 232, Math.PI / 2);
+          // Horta
+          ctx.fillStyle = '#4d7c0f';
+          for (let k = 0; k < 4; k++) ctx.fillRect(b.x + 44 + k * 36, b.y + 160, 26, 50);
+        } else if (v === 'pivot') {
+          // Pivô central de irrigação girando
+          const cx = b.x + b.w / 2, cy = b.y + b.h / 2, R = 196;
+          ctx.fillStyle = crop;
+          ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(20, 83, 45, 0.45)'; ctx.lineWidth = 2;
+          for (let r = 32; r < R; r += 28) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); }
+          const a = state.time * 0.08 + b.gx;
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a - 0.45, a); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); ctx.stroke();
+          ctx.fillStyle = '#334155';
+          for (let k = 1; k <= 4; k++) ctx.fillRect(cx + Math.cos(a) * R * k / 4 - 5, cy + Math.sin(a) * R * k / 4 - 5, 10, 10);
+          ctx.fillStyle = '#64748b'; ctx.beginPath(); ctx.arc(cx, cy, 11, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      function drawAnimal(an) {
+        const t = state.time * 0.12;
+        const x = an.hx + Math.sin(t + an.ph) * an.rx;
+        const y = an.hy + Math.sin(t * 0.8 + an.ph * 1.7) * an.ry;
+        const ang = Math.atan2(0.8 * Math.cos(t * 0.8 + an.ph * 1.7) * an.ry, Math.cos(t + an.ph) * an.rx + 0.001);
+        const graze = Math.sin(state.time * 2 + an.ph) * 1.5;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath(); ctx.ellipse(3, 3, 15, 8, 0, 0, Math.PI * 2); ctx.fill();
+        if (an.kind === 'sheep') {
+          ctx.fillStyle = '#f1f5f9';
+          [[-6, -3], [-6, 3], [0, -4], [0, 4], [6, 0], [-2, 0]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.arc(dx, dy, 5.5, 0, Math.PI * 2); ctx.fill(); });
+          ctx.fillStyle = '#1f2937'; ctx.beginPath(); ctx.ellipse(12 + graze, 0, 4.5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (an.kind === 'horse') {
+          ctx.fillStyle = an.ph > 3 ? '#78350f' : '#a16207';
+          ctx.beginPath(); ctx.ellipse(0, 0, 16, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(16 + graze, 0, 6, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#1c1917'; ctx.fillRect(4, -1.5, 10, 3); ctx.fillRect(-20, -1.2, 6, 2.4);
+        } else {
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath(); ctx.ellipse(0, 0, 15, 8.5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#111827';
+          ctx.beginPath(); ctx.arc(-5, -3, 3.5, 0, Math.PI * 2); ctx.arc(4, 3, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#e7e5e4'; ctx.beginPath(); ctx.ellipse(16 + graze, 0, 5.5, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fda4af'; ctx.fillRect(19 + graze, -2, 3, 4);
+        }
+        ctx.restore();
+      }
+
+      function drawShip(sh) {
+        const bob = Math.sin(state.time * 0.8 + sh.ph) * 3;
+        const L = sh.len, W = sh.wid;
+        ctx.save(); ctx.translate(sh.x, sh.y + bob);
+        const hull = () => {
+          ctx.beginPath();
+          ctx.moveTo(0, -L / 2);
+          ctx.quadraticCurveTo(W / 2, -L / 2 + 60, W / 2, -L / 2 + 130);
+          ctx.lineTo(W / 2, L / 2 - 12);
+          ctx.quadraticCurveTo(W / 2, L / 2, W / 2 - 12, L / 2);
+          ctx.lineTo(-W / 2 + 12, L / 2);
+          ctx.quadraticCurveTo(-W / 2, L / 2, -W / 2, L / 2 - 12);
+          ctx.lineTo(-W / 2, -L / 2 + 130);
+          ctx.quadraticCurveTo(-W / 2, -L / 2 + 60, 0, -L / 2);
+          ctx.closePath();
+        };
+        ctx.save(); ctx.translate(14, 16); ctx.fillStyle = 'rgba(8, 47, 73, 0.4)'; hull(); ctx.fill(); ctx.restore();
+        ctx.fillStyle = sh.color; hull(); ctx.fill();
+        ctx.fillStyle = sh.deck;
+        roundBox(ctx, -W / 2 + 8, -L / 2 + 112, W - 16, L - 128, 6); ctx.fill();
+        let i = 0;
+        for (let yy = -L / 2 + 124; yy < L / 2 - 120; yy += 42, i++) {
+          let j = 0;
+          for (let xx = -W / 2 + 13; xx < W / 2 - 30; xx += 23, j++) {
+            if ((i * 7 + j * 3 + sh.seed) % 9 === 0) continue;
+            ctx.fillStyle = CONTAINER_COLORS[(i * 3 + j * 5 + sh.seed) % CONTAINER_COLORS.length];
+            ctx.fillRect(xx, yy, 20, 37);
+            ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(xx, yy + 33, 20, 4);
+          }
+        }
+        // Ponte de comando e chaminé na popa
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(-W / 2 + 10, L / 2 - 104, W - 20, 58);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(-W / 2 + 16, L / 2 - 98, W - 32, 8);
+        ctx.fillStyle = sh.funnel; ctx.fillRect(-13, L / 2 - 40, 26, 22);
+        ctx.fillStyle = '#111827'; ctx.fillRect(-13, L / 2 - 40, 26, 5);
+        ctx.fillStyle = '#f8fafc'; ctx.font = '900 11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(sh.name, 0, L / 2 - 6);
+        ctx.restore();
+      }
+
+      function drawTug(k, minX, maxX, minY, maxY) {
+        const t = state.time * 0.045 + k * 3.1;
+        const x = OCEAN_START_X + 430 + Math.sin(t * 1.3) * 150;
+        const y = 1300 + Math.sin(t) * 1150;
+        if (x < minX - 120 || x > maxX + 120 || y < minY - 120 || y > maxY + 120) return;
+        const ang = Math.atan2(Math.cos(t) * 1150, Math.cos(t * 1.3) * 1.3 * 150);
+        ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.35)';
+        ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(-90, -22); ctx.lineTo(-90, 22); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#111827';
+        ctx.beginPath(); ctx.moveTo(34, 0); ctx.lineTo(18, -15); ctx.lineTo(-28, -15); ctx.lineTo(-28, 15); ctx.lineTo(18, 15); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = k ? '#dc2626' : '#ea580c'; ctx.fillRect(-24, -11, 40, 22);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(-6, -8, 16, 16);
+        ctx.fillStyle = '#111827'; ctx.fillRect(-18, -5, 8, 10);
+        ctx.restore();
+      }
+
+      function drawPortAndCountry(minX, maxX, minY, maxY) {
+        // Cais de concreto do Porto Metro (no lugar da areia)
+        if (maxX > BEACH_START_X && minY < PORT_Y1 + 800) {
+          const y0 = Math.max(0, minY), y1 = Math.min(PORT_Y1, maxY);
+          if (y1 > y0) {
+            const qx = BEACH_START_X, qw = OCEAN_START_X - BEACH_START_X + 16;
+            ctx.fillStyle = textures.concrete; ctx.fillRect(qx, y0, qw, y1 - y0);
+            // Cerca do porto junto à avenida
+            ctx.fillStyle = '#94a3b8'; ctx.fillRect(qx + 6, y0, 3, y1 - y0);
+            // Trilhos dos guindastes
+            ctx.fillStyle = '#9ca3af';
+            [OCEAN_START_X - 170, OCEAN_START_X - 40].forEach(rx => { ctx.fillRect(rx - 5, y0, 2, y1 - y0); ctx.fillRect(rx + 3, y0, 2, y1 - y0); });
+            // Faixa de segurança e borda do cais
+            ctx.fillStyle = 'rgba(250, 204, 21, 0.75)';
+            for (let yy = Math.floor(y0 / 60) * 60; yy < y1; yy += 60) ctx.fillRect(OCEAN_START_X - 22, yy, 4, 34);
+            ctx.fillStyle = '#1f2937'; ctx.fillRect(OCEAN_START_X + 8, y0, 10, y1 - y0);
+            ctx.fillStyle = '#0f172a';
+            for (let yy = Math.floor(y0 / 90) * 90 + 45; yy < y1; yy += 90) { ctx.beginPath(); ctx.arc(OCEAN_START_X + 2, yy, 6, 0, Math.PI * 2); ctx.fill(); }
+            // Faixas de circulação de caminhões
+            ctx.strokeStyle = 'rgba(248, 250, 252, 0.35)'; ctx.lineWidth = 2; ctx.setLineDash([30, 26]);
+            ctx.beginPath(); ctx.moveTo(qx + 240, y0); ctx.lineTo(qx + 240, y1); ctx.stroke();
+            ctx.setLineDash([]);
+            // Nome pintado no chão
+            if (minY < 1500 && maxY > 900) {
+              ctx.save(); ctx.translate(qx + 160, 1200); ctx.rotate(-Math.PI / 2);
+              ctx.fillStyle = 'rgba(248, 250, 252, 0.22)'; ctx.font = '900 64px sans-serif'; ctx.textAlign = 'center';
+              ctx.fillText('PORTO METRO', 0, 0);
+              ctx.restore();
+            }
+            // Fim do cais: faixa zebrada
+            if (y1 === PORT_Y1) {
+              for (let k = 0; k * 30 < qw; k++) { ctx.fillStyle = k % 2 ? '#0f172a' : '#facc15'; ctx.fillRect(qx + k * 30, PORT_Y1 - 12, 30, 12); }
+            }
+          }
+          // Quebra-mar com farol
+          if (maxX > OCEAN_START_X && minY < PORT_Y1 + 300 && maxY > PORT_Y1 - 100) {
+            const by = PORT_Y1 + 60, ex = OCEAN_START_X + 640;
+            ctx.fillStyle = '#57534e'; ctx.fillRect(OCEAN_START_X, by - 26, ex - OCEAN_START_X, 52);
+            ctx.fillStyle = '#78716c';
+            for (let xx = OCEAN_START_X + 10; xx < ex; xx += 34) { ctx.beginPath(); ctx.arc(xx, by - 26 + ((xx * 7) % 9), 13, 0, Math.PI * 2); ctx.arc(xx + 15, by + 26 - ((xx * 5) % 9), 13, 0, Math.PI * 2); ctx.fill(); }
+            ctx.fillStyle = '#a8a29e'; ctx.fillRect(OCEAN_START_X, by - 8, ex - OCEAN_START_X, 16);
+            ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.arc(ex + 10, by + 10, 26, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(ex, by, 24, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 6;
+            ctx.beginPath(); ctx.arc(ex, by, 17, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(ex, by, 8, 0, Math.PI * 2); ctx.fill();
+            if (state.nightLevel > 0.3) {
+              const a = state.time * 1.2;
+              const g = ctx.createRadialGradient(ex, by, 10, ex, by, 520);
+              g.addColorStop(0, `rgba(254, 240, 138, ${0.45 * state.nightLevel})`);
+              g.addColorStop(1, 'rgba(254, 240, 138, 0)');
+              ctx.fillStyle = g;
+              ctx.beginPath(); ctx.moveTo(ex, by); ctx.arc(ex, by, 520, a - 0.18, a + 0.18); ctx.closePath(); ctx.fill();
+            }
+          }
+          (city.ships || []).forEach(sh => {
+            if (sh.x < minX - 200 || sh.x > maxX + 200 || sh.y + sh.len / 2 < minY - 60 || sh.y - sh.len / 2 > maxY + 60) return;
+            drawShip(sh);
+          });
+          for (let k = 0; k < 2; k++) drawTug(k, minX, maxX, minY, maxY);
+        }
+        // Animais nos pastos
+        (city.animals || []).forEach(an => {
+          if (an.hx < minX - 140 || an.hx > maxX + 140 || an.hy < minY - 140 || an.hy > maxY + 140) return;
+          drawAnimal(an);
+        });
+      }
+
+      function drawStsCrane(c) {
+        const x = c.x, y = c.y;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+        ctx.fillRect(x - 230 + 40, y - 11 + 40, 620, 22);
+        ctx.fillRect(x - 65 + 30, y - 52 + 30, 130, 104);
+        ctx.fillStyle = c.color;
+        [[-65, -52], [65, -52], [-65, 52], [65, 52]].forEach(([dx, dy]) => ctx.fillRect(x + dx - 8, y + dy - 8, 16, 16));
+        ctx.fillRect(x - 70, y - 52, 10, 104); ctx.fillRect(x + 60, y - 52, 10, 104);
+        ctx.fillRect(x - 65, y - 56, 130, 8); ctx.fillRect(x - 65, y + 48, 130, 8);
+        ctx.fillRect(x - 230, y - 11, 620, 22);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)'; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let k = x - 230; k < x + 380; k += 26) { ctx.moveTo(k, y - 11); ctx.lineTo(k + 13, y + 11); ctx.lineTo(k + 26, y - 11); }
+        ctx.stroke();
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(x - 226, y - 20, 62, 40);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(x - 220, y - 14, 12, 8);
+        const tp = x - 110 + (Math.sin(state.time * 0.35 + c.ph) * 0.5 + 0.5) * 470;
+        if (Math.sin(state.time * 0.7 + c.ph) > -0.2) {
+          ctx.fillStyle = CONTAINER_COLORS[Math.floor(c.ph * 3) % CONTAINER_COLORS.length];
+          ctx.fillRect(tp - 12, y - 22, 24, 44);
+        }
+        ctx.fillStyle = '#111827'; ctx.fillRect(tp - 14, y - 13, 28, 26);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(tp - 5, y - 5, 10, 10);
+        if (state.nightLevel > 0.4 && Math.sin(state.time * 4 + c.ph) > 0) {
+          ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(x + 388, y, 5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      function drawRtgCrane(c) {
+        const y = c.y + Math.sin(state.time * 0.15 + c.ph) * c.amp;
+        const x0 = c.x - c.span / 2, x1 = c.x + c.span / 2;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.2)'; ctx.fillRect(x0 + 24, y - 30 + 24, c.span, 60);
+        ctx.fillStyle = '#eab308';
+        ctx.fillRect(x0 - 6, y - 32, 12, 64); ctx.fillRect(x1 - 6, y - 32, 12, 64);
+        ctx.fillRect(x0, y - 30, c.span, 8); ctx.fillRect(x0, y + 22, c.span, 8);
+        ctx.fillStyle = '#111827';
+        [[x0, y - 32], [x0, y + 32], [x1, y - 32], [x1, y + 32]].forEach(([wx, wy]) => ctx.fillRect(wx - 8, wy - 4, 16, 8));
+        const tp = c.x + Math.sin(state.time * 0.5 + c.ph) * c.span * 0.38;
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(tp - 16, y - 24, 32, 48);
+        ctx.fillStyle = '#f97316'; ctx.fillRect(tp - 4, y - 4, 8, 8);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(x0 + 6, y - 12, 18, 24);
+      }
+
+      function drawTurbine(tb) {
+        const a = state.time * 1.3 + tb.ph, L = 92;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)'; ctx.lineWidth = 7;
+        ctx.beginPath();
+        for (let k = 0; k < 3; k++) { ctx.moveTo(tb.x + 46, tb.y + 46); ctx.lineTo(tb.x + 46 + Math.cos(a + k * 2.094) * L, tb.y + 46 + Math.sin(a + k * 2.094) * L); }
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.2)'; ctx.fillRect(tb.x, tb.y, 46, 6);
+        ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.arc(tb.x, tb.y, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 6;
+        ctx.beginPath();
+        for (let k = 0; k < 3; k++) { ctx.moveTo(tb.x, tb.y); ctx.lineTo(tb.x + Math.cos(a + k * 2.094) * L, tb.y + Math.sin(a + k * 2.094) * L); }
+        ctx.stroke();
+        ctx.lineCap = 'butt';
+        ctx.fillStyle = '#94a3b8'; ctx.beginPath(); ctx.arc(tb.x, tb.y, 7, 0, Math.PI * 2); ctx.fill();
+        if (state.nightLevel > 0.4 && Math.sin(state.time * 3 + tb.ph) > 0.3) {
+          ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(tb.x, tb.y, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      function drawOverheadProps(minX, maxX, minY, maxY) {
+        (city.portCranes || []).forEach(c => {
+          const r = c.kind === 'sts' ? 420 : 260;
+          if (c.x < minX - r || c.x > maxX + r || c.y < minY - r || c.y > maxY + r) return;
+          if (c.kind === 'sts') drawStsCrane(c); else drawRtgCrane(c);
+        });
+        (city.turbines || []).forEach(tb => {
+          if (tb.x < minX - 150 || tb.x > maxX + 150 || tb.y < minY - 150 || tb.y > maxY + 150) return;
+          drawTurbine(tb);
         });
       }
 
@@ -4819,6 +5263,8 @@
         city.hospitals.forEach(h => { if (h !== city.hospital) { vehicles.push(createVehicle('ambulance', h.x - 50, h.y + 35, 0)); vehicles.push(createVehicle('ambulance', h.x + 50, h.y + 35, 0)); } });
         city.fireStations.forEach(f => { if (f !== city.fireStation) vehicles.push(createVehicle('firetruck', f.x, f.y + 35, 0)); });
         city.taxiBases.forEach(t => { [-100, 0, 100].forEach(dx => vehicles.push(createVehicle('taxi', t.x + dx, t.y + 35, 0))); });
+        for (let k = 0; k < 6; k++) vehicles.push(createVehicle(k % 2 ? 'van' : 'pickup', BEACH_START_X + 120, 330 + k * 380, Math.PI / 2));
+        (city.ruralParking || []).forEach(rp => vehicles.push(createVehicle('pickup', rp.x, rp.y, 0)));
 
         spawnHomeAndStandVehicles();
 
@@ -4980,8 +5426,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.12';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • reforço no plantão, polícia que não te persegue em serviço e esportivos sem trava`;
+      const GAME_VERSION = '2.13';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • Porto Metro com navios e guindastes, zona rural nova e mais bases`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -5490,7 +5936,7 @@
               player.y += (my / len) * spd * dt;
               player.walkPhase = (player.walkPhase || 0) + spd * 0.085 * dt;
               player.stepDist = (player.stepDist || 0) + Math.hypot(player.x - prevX, player.y - prevY);
-              if (player.x > BEACH_START_X + 20 && player.x < OCEAN_START_X - 10 && player.stepDist > 16) {
+              if (player.x > BEACH_START_X + 20 && player.x < OCEAN_START_X - 10 && player.y > PORT_Y1 && player.stepDist > 16) {
                 player.stepDist = 0;
                 footprints.push({ x: player.x, y: player.y, angle: player.angle, life: 8 });
                 if (footprints.length > 180) footprints.shift();
@@ -7515,12 +7961,9 @@
               ctx.stroke();
             }
           } else if (b.kind === 'farm') {
-            ctx.fillStyle = '#6b4f2a';
-            roundBox(ctx, b.x + ins, b.y + ins, b.w - ins * 2, b.h - ins * 2, 8);
-            ctx.fill();
-            ctx.fillStyle = b.crop || '#65a30d';
-            const top = b.barn ? b.y + 150 : b.y + ins + 8;
-            for (let yy = top; yy < b.y + b.h - ins - 10; yy += 24) ctx.fillRect(b.x + ins + 8, yy, b.w - ins * 2 - 16, 12);
+            drawFarmBlock(b, ins);
+          } else if (b.kind === 'solar') {
+            drawSolarBlock(b, ins);
           } else if (b.kind === 'morro') {
             ctx.fillStyle = textures.dirt;
             roundBox(ctx, b.x + ins, b.y + ins, b.w - ins * 2, b.h - ins * 2, 8);
@@ -7546,8 +7989,7 @@
             roundBox(ctx, b.x + ins, b.y + ins, b.w - ins * 2, b.h - ins * 2, 8);
             ctx.fill();
             if (b.kind === 'port') {
-              ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)'; ctx.lineWidth = 3;
-              ctx.beginPath(); ctx.moveTo(b.x + ins + 6, b.y + 156); ctx.lineTo(b.x + b.w - ins - 6, b.y + 156); ctx.stroke();
+              drawPortBlock(b, ins);
             } else if (b.kind === 'mall') {
               ctx.strokeStyle = 'rgba(248, 250, 252, 0.55)'; ctx.lineWidth = 2;
               for (let k = 0; k < 11; k++) { ctx.beginPath(); ctx.moveTo(b.x + 40 + k * 36, b.y + 300); ctx.lineTo(b.x + 40 + k * 36, b.y + 345); ctx.moveTo(b.x + 40 + k * 36, b.y + 365); ctx.lineTo(b.x + 40 + k * 36, b.y + 410); ctx.stroke(); }
@@ -7579,6 +8021,7 @@
         });
 
         drawTaxiStand();
+        drawPortAndCountry(minX, maxX, minY, maxY);
 
         // Manchas, sangue, marcas de queimado e corpos (decals no chão)
         decals.forEach(dc => {
@@ -8240,6 +8683,9 @@
           }
         });
 
+        // Guindastes e turbinas eólicas (acima dos carros)
+        drawOverheadProps(minX, maxX, minY, maxY);
+
         // 11. Árvores e Palmeiras
         city.trees.forEach(t => {
           if (t.x < minX - 60 || t.x > maxX + 60 || t.y < minY - 60 || t.y > maxY + 60) return;
@@ -8276,6 +8722,13 @@
             ctx.beginPath(); ctx.arc(t.x - 3 + sway, t.y - 3, t.r * 0.7, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = 'rgba(134, 239, 172, 0.55)';
             ctx.beginPath(); ctx.arc(t.x - t.r * 0.3 + sway, t.y - t.r * 0.3, t.r * 0.32, 0, Math.PI * 2); ctx.fill();
+            if (t.fruit) {
+              ctx.fillStyle = t.fruit;
+              for (let k = 0; k < 5; k++) {
+                const a = k * 1.3 + t.x;
+                ctx.beginPath(); ctx.arc(t.x + Math.cos(a) * t.r * 0.5 + sway, t.y + Math.sin(a) * t.r * 0.5, 2.2, 0, Math.PI * 2); ctx.fill();
+              }
+            }
           }
         });
 
@@ -10029,10 +10482,13 @@
         mmCtx.fillRect(BEACH_START_X, 0, OCEAN_START_X - BEACH_START_X, WORLD_SIZE);
         mmCtx.fillStyle = '#0369a1';
         mmCtx.fillRect(OCEAN_START_X, 0, WORLD_SIZE - OCEAN_START_X, WORLD_SIZE);
+        mmCtx.fillStyle = '#6b7280';
+        mmCtx.fillRect(BEACH_START_X, 0, OCEAN_START_X - BEACH_START_X + 16, PORT_Y1);
+        (city.ships || []).forEach(sh => { mmCtx.fillStyle = sh.color; mmCtx.fillRect(sh.x - sh.wid / 2, sh.y - sh.len / 2, sh.wid, sh.len); });
 
         // Quarteirões
         city.blocks.forEach(b => {
-          mmCtx.fillStyle = b.kind === 'park' || b.kind === 'suburb' || b.kind === 'campus' ? '#16a34a' : b.kind === 'lake' ? '#0284c7' : b.kind === 'farm' ? '#65a30d' : b.kind === 'morro' ? '#a16207' : b.kind === 'neon' ? '#6b21a8' : '#334155';
+          mmCtx.fillStyle = b.kind === 'park' || b.kind === 'suburb' || b.kind === 'campus' ? '#16a34a' : b.kind === 'lake' ? '#0284c7' : b.kind === 'farm' ? '#65a30d' : b.kind === 'solar' ? '#1e40af' : b.kind === 'morro' ? '#a16207' : b.kind === 'neon' ? '#6b21a8' : '#334155';
           mmCtx.fillRect(b.x, b.y, b.w, b.h);
         });
 
@@ -10166,6 +10622,8 @@
         g.fillStyle = '#0c4a6e'; g.fillRect(OCEAN_START_X, 0, WORLD_SIZE - OCEAN_START_X, WORLD_SIZE);
         g.fillStyle = 'rgba(56, 189, 248, 0.25)';
         for (let y = 120; y < WORLD_SIZE; y += 240) g.fillRect(OCEAN_START_X + 80, y, WORLD_SIZE - OCEAN_START_X - 160, 10);
+        g.fillStyle = '#6b7280'; g.fillRect(BEACH_START_X, 0, OCEAN_START_X - BEACH_START_X + 16, PORT_Y1);
+        (city.ships || []).forEach(sh => { g.fillStyle = sh.color; g.fillRect(sh.x - sh.wid / 2, sh.y - sh.len / 2, sh.wid, sh.len); });
         const KCOL = BLOCK_MAP_COLORS;
         city.blocks.forEach(b => {
           g.fillStyle = KCOL[b.kind] || '#1f2937';
