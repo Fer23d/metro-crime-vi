@@ -791,6 +791,7 @@
       user-select: none;
     }
     #phone.open { bottom: 24px; bottom: max(12px, env(safe-area-inset-bottom)); }
+    body.touch-active #phone { right: auto; left: 150px; transform: scale(0.8); transform-origin: bottom left; }
     #phone-screen {
       position: relative; width: 100%; height: 100%; border-radius: 31px; overflow: hidden;
       display: flex; flex-direction: column; color: #f8fafc; font-family: var(--font-ui);
@@ -1337,7 +1338,8 @@
         police: { name: 'POLÍCIA MILITAR', short: 'POLÍCIA', color: '#38bdf8' },
         fire: { name: 'CORPO DE BOMBEIROS', short: 'BOMBEIROS', color: '#f97316' },
         ems: { name: 'SAMU 192', short: 'SAMU', color: '#f43f5e' },
-        taxi: { name: 'TÁXI METRO', short: 'TÁXI', color: '#facc15' }
+        taxi: { name: 'TÁXI METRO', short: 'TÁXI', color: '#facc15' },
+        delivery: { name: 'METRO ENTREGAS', short: 'ENTREGAS', color: '#22c55e' }
       };
       const FIRE_CALLS = ['INCÊNDIO EM PRÉDIO RESIDENCIAL', 'FOGO EM LOJA COMERCIAL', 'INCÊNDIO EM ESCRITÓRIO', 'CURTO-CIRCUITO EM EDIFÍCIO'];
       const EMS_CALLS = ['PARADA CARDÍACA', 'VÍTIMA DE ATROPELAMENTO', 'ACIDENTE DE MOTO', 'MAL SÚBITO NA CALÇADA', 'QUEDA DE ANDAIME'];
@@ -3116,6 +3118,7 @@
       // ==================== PLANTÃO: POLÍCIA / BOMBEIROS / SAMU ====================
       function jobTypeForVehicle(v) {
         if (v && v.type === 'taxi') return 'taxi';
+        if (v && v.type === 'moto') return 'delivery';
         if (!v || !v.emergency) return null;
         return v.emergency === 'fire' ? 'fire' : v.emergency === 'ems' ? 'ems' : 'police';
       }
@@ -3127,13 +3130,14 @@
           const j = state.job;
           if (mission && mission.jobType) mission = null;
           state.job = null;
+          vehicles.forEach(o => { if (o.driver === 'ai_ally_cop' && !o.destroyed) releaseAllyCop(o); });
           showBanner(`PLANTÃO ENCERRADO: ${j.calls} chamado(s) • $${j.earned.toLocaleString('pt-BR')}`, '#cbd5e1', 3);
           saveGame();
           return;
         }
         const jt = jobTypeForVehicle(player.vehicle);
         if (!jt) {
-          showBanner('ENTRE EM UMA VIATURA, AMBULÂNCIA, CAMINHÃO DE BOMBEIROS OU TÁXI', '#ef4444', 2.4);
+          showBanner('ENTRE EM UMA VIATURA, AMBULÂNCIA, CAMINHÃO DE BOMBEIROS, TÁXI OU MOTO', '#ef4444', 2.4);
           return;
         }
         if (mission && !mission.jobType) {
@@ -3219,6 +3223,7 @@
         if (jt === 'police') startPoliceCase(true);
         else if (jt === 'fire') startFireCall();
         else if (jt === 'taxi') startTaxiFare();
+        else if (jt === 'delivery') startDeliveryOrder();
         else startEmsCall();
         if (!mission) return;
         mission.jobType = jt;
@@ -4167,6 +4172,115 @@
         }
       }
 
+      // ==================== APP DE ENTREGAS (MOTOBOY) ====================
+      const DELIVERY_SHOPS = ['Pizzaria Bella Napoli', 'Burger Metro', 'Sushi Neon', 'Pastelaria do Zé', 'Açaí da Orla', 'Churrascaria Gaúcha', 'Marmitaria da Vila', 'Padaria Pão Quente', 'Taco Loco', 'Hot Dog do Morro'];
+      const DELIVERY_FOODS = ['🍕 pizza grande', '🍔 combo de hambúrguer', '🍣 barca de sushi', '🥟 pastéis', '🍧 açaí 700ml', '🍖 marmita de churrasco', '🥖 café da manhã', '🌮 tacos', '🌭 cachorro-quente', '🥤 milkshake'];
+      const DELIVERY_CLIENTS = ['Dona Cida', 'Seu Jorge', 'Marina', 'Rafa', 'Dr. Paulo', 'Bia', 'Toninho', 'Família Souza', 'Juliana', 'Escritório Metro'];
+      const onDeliveryBike = () => !!(player.vehicle && player.vehicle.type === 'moto');
+
+      function startDeliveryOrder() {
+        const pt = pickCallPoint();
+        const shop = DELIVERY_SHOPS[randInt(0, DELIVERY_SHOPS.length - 1)];
+        let dest = null;
+        for (let k = 0; k < 10 && !dest; k++) {
+          const a = rand(0, Math.PI * 2), r = rand(1400, 4200);
+          const c = getNearestRoadPoint(clamp(pt.x + Math.cos(a) * r, 700, BEACH_START_X - 700), clamp(pt.y + Math.sin(a) * r, 700, AIRPORT_Y - 600));
+          if (dist(c.x, c.y, pt.x, pt.y) > 1100) dest = c;
+        }
+        if (!dest) dest = getNearestRoadPoint(pt.x + 2000, pt.y);
+        const client = DELIVERY_CLIENTS[randInt(0, DELIVERY_CLIENTS.length - 1)];
+        const food = DELIVERY_FOODS[randInt(0, DELIVERY_FOODS.length - 1)];
+        mission = {
+          isPoliceCase: false,
+          kind: 'delivery',
+          title: `🛵 PEDIDO: ${food.toUpperCase()}`,
+          desc: `Busque o pedido na ${shop} e pare a moto na porta.`,
+          x: pt.x, y: pt.y,
+          shop: { name: shop, x: pt.x, y: pt.y },
+          dest: { name: `${client} (${districtAt(dest.x, dest.y) || 'Metro City'})`, x: dest.x, y: dest.y },
+          food, client, stage: 'pickup', loadTimer: 0,
+          reward: 0,
+          timeLeft: Math.round(dist(player.x, player.y, pt.x, pt.y) / 230 + 35),
+          targets: []
+        };
+      }
+
+      function updateDelivery(dt) {
+        const m = mission;
+        const bike = onDeliveryBike();
+        const slow = bike && Math.abs(player.vehicle.speed) < 80;
+        if (m.stage === 'pickup') {
+          m.x = m.shop.x; m.y = m.shop.y;
+          if (bike && dist(player.x, player.y, m.x, m.y) < 110 && slow) {
+            m.loadTimer += dt;
+            m.desc = `Pegando o pedido... ${Math.min(100, Math.round(m.loadTimer / 1.0 * 100))}%`;
+            if (m.loadTimer >= 1.0) {
+              const d = dist(player.x, player.y, m.dest.x, m.dest.y);
+              m.stage = 'deliver';
+              m.rideDist = d;
+              m.reward = Math.round((90 + d * 0.11) * jobMult('delivery'));
+              m.timeLeft = Math.round(d / 250 + 25);
+              m.startHp = player.vehicle.hp;
+              m.title = `🛵 ENTREGA → ${m.client.toUpperCase()}`;
+              sound.playBeep(1040, 0.12);
+              spawnFloatingText(player.x, player.y - 40, `${m.food} na bag!`, '#86efac');
+              showBanner(`LEVE ${m.food.toUpperCase()} PARA ${m.dest.name.toUpperCase()}`, '#22c55e', 2.6);
+            }
+          } else {
+            m.loadTimer = Math.max(0, m.loadTimer - dt);
+            m.desc = bike ? `Busque o pedido na ${m.shop.name} e pare a moto na porta.` : 'Suba numa MOTO para buscar o pedido (alugue uma no app Entregas)!';
+          }
+        } else {
+          m.x = m.dest.x; m.y = m.dest.y;
+          if (!bike) { m.desc = 'Volte para a moto! O pedido está esfriando...'; return; }
+          const dmg = Math.max(0, (m.startHp || 0) - player.vehicle.hp);
+          m.desc = `Leve ${m.food} para ${m.dest.name} • $${m.reward}${dmg > 25 ? ' • ⚠️ pedido amassado' : ''}`;
+          if (dist(player.x, player.y, m.x, m.y) < 110 && slow) {
+            const tip = Math.max(0, Math.round(Math.max(0, m.timeLeft) * 5 + (dmg < 10 ? m.reward * 0.3 : 0) - dmg * 3));
+            const stars = dmg > 40 ? 2 : tip > m.reward * 0.35 ? 5 : tip > m.reward * 0.15 ? 4 : 3;
+            const total = m.reward + tip;
+            m.reward = total;
+            player.money += total;
+            missionSuccess();
+            showBanner(`ENTREGUE! +$${total} (gorjeta $${tip}) ${'⭐'.repeat(stars)}`, '#4ade80', 3);
+            mission = null;
+          }
+        }
+      }
+
+      function rentDeliveryBike() {
+        if (onDeliveryBike()) { showPhoneToast('🛵', 'Entregas', 'Você já está numa moto!'); return; }
+        if (player.vehicle) { showPhoneToast('🛵', 'Entregas', 'Saia do veículo para pegar a moto.'); return; }
+        if (player.money < 100) { showPhoneToast('🛵', 'Entregas', 'Aluguel custa $100. Dinheiro insuficiente.'); return; }
+        player.money -= 100;
+        const sp = findSafeWalkableSpot(player.x + 40, player.y, 30, 90);
+        const bike = createVehicle('moto', sp.x, sp.y, player.angle || 0, null, '#16a34a');
+        bike.playerOwned = true;
+        vehicles.push(bike);
+        sound.playBeep(900, 0.08);
+        showPhoneToast('🛵', 'Entregas', 'Moto de entrega entregue ao seu lado (-$100). Suba e comece!');
+      }
+
+      function deliveryItems() {
+        const on = state.job && state.job.type === 'delivery';
+        const items = [{ icon: '🛵', title: `Metro Entregas — Nível ${jobLevel('delivery')}`, sub: `${state.jobXp.delivery || 0} entrega(s) • pagamento +${Math.round((jobMult('delivery') - 1) * 100)}%`, info: true }];
+        if (on) {
+          if (mission && mission.kind === 'delivery') items.push({ icon: '📦', title: mission.stage === 'pickup' ? `Buscar: ${mission.shop.name}` : `Entregar: ${mission.dest.name}`, sub: `${mission.food} • ${Math.max(0, Math.ceil(mission.timeLeft))}s restantes • GPS`, run: () => { state.waypoint = { x: mission.x, y: mission.y }; showPhoneToast('🛵', 'Entregas', 'Destino marcado no mapa.'); } });
+          else items.push({ icon: '⏳', title: 'Procurando pedidos...', sub: `Novo pedido em ${Math.max(0, Math.ceil(state.job.nextCallTimer))}s`, info: true });
+          items.push({ icon: '💰', title: `Hoje: ${state.job.calls} entrega(s)`, sub: `Ganhos $${state.job.earned.toLocaleString('pt-BR')} • sequência ${state.job.streak}`, info: true });
+          items.push({ icon: '⏹️', title: 'Parar de fazer entregas', sub: 'Encerra o turno', run: () => { toggleDuty(); renderPhone(); } });
+        } else {
+          items.push({ icon: '▶️', title: 'Começar a fazer entregas', sub: onDeliveryBike() ? 'Você está numa moto: bora!' : 'Precisa estar numa moto', run: () => {
+            if (!onDeliveryBike()) { showPhoneToast('🛵', 'Entregas', 'Suba numa moto (ou alugue uma aqui) para começar.'); return; }
+            if (state.job) { showPhoneToast('🛵', 'Entregas', 'Encerre o plantão atual primeiro.'); return; }
+            toggleDuty(); renderPhone();
+          } });
+          if (!onDeliveryBike()) items.push({ icon: '🔑', title: 'Alugar moto de entrega', sub: '$100 • aparece ao seu lado', run: () => { rentDeliveryBike(); renderPhone(); } });
+          items.push({ icon: 'ℹ️', title: 'Como funciona', sub: 'Busque o pedido no restaurante, leve até o cliente. Rápido e sem bater = gorjeta maior!', info: true });
+        }
+        return items;
+      }
+
       // ==================== FÁBRICAS DE VEÍCULOS E NPCS ====================
       function createVehicle(typeKey, x, y, angle, driver = null, forcedColor = null) {
         const s = VEHICLE_TYPES[typeKey];
@@ -4361,7 +4475,7 @@
       // Em plantão de emergência (polícia, bombeiros, SAMU) o jogador age como autoridade:
       // tiros, carros requisitados e criminosos abatidos não geram estrelas.
       function onEmergencyDuty() {
-        return !!(state.job && state.job.type !== 'taxi');
+        return !!(state.job && (state.job.type === 'police' || state.job.type === 'fire' || state.job.type === 'ems'));
       }
 
       // Só mata inocentes em sequência (10 em 3 minutos) faz a polícia virar contra você
@@ -5146,6 +5260,15 @@
         });
       }
 
+      // A escolta é dispensada: desliga a sirene e volta para o trânsito normal
+      function releaseAllyCop(v) {
+        v.driver = 'civil';
+        v.sirenOn = false;
+        v.dutyBackup = false;
+        v.allyIdle = 0;
+        if (dist(v.x, v.y, player.x, player.y) < 900) spawnFloatingText(v.x, v.y - 30, 'ESCOLTA DISPENSADA', '#94a3b8');
+      }
+
       function startPoliceCase(fromJob = false) {
         const v = player.vehicle;
         if (!fromJob && (!v || v.type !== 'heli_police')) return;
@@ -5526,8 +5649,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.15';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • app Reforços no celular e jato dos bombeiros no analógico direito`;
+      const GAME_VERSION = '2.16';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • app de entregas de moto, dirigir com o celular aberto e escolta corrigida`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -6679,9 +6802,20 @@
           } else if (v.driver === 'ai_cop' || v.driver === 'ai_ally_cop') {
             let tx = player.x, ty = player.y;
             if (v.driver === 'ai_ally_cop') {
-              const tgt = peds.find(p => (p.role === 'rival' || p.missionTarget) && !p.dead);
-              if (tgt) { tx = tgt.x; ty = tgt.y; }
-              else if (mission && mission.targetCar && !mission.targetCar.destroyed) { tx = mission.targetCar.x; ty = mission.targetCar.y; }
+              // Só persegue criminosos do caso ou que estejam perto de você (não atravessa o mapa)
+              const tgt = peds.find(p => !p.dead && (p.missionTarget || (p.role === 'rival' && dist(p.x, p.y, player.x, player.y) < 900)));
+              v.allyAge = (v.allyAge || 0) + dt;
+              if (tgt) { tx = tgt.x; ty = tgt.y; v.allyIdle = 0; }
+              else if (mission && mission.targetCar && !mission.targetCar.destroyed) { tx = mission.targetCar.x; ty = mission.targetCar.y; v.allyIdle = 0; }
+              else {
+                // Sem criminoso por perto: fica de escolta só enquanto o caso/chamado estiver ativo
+                const caseOn = mission && (mission.jobType || mission.isPoliceCase);
+                v.allyIdle = (v.allyIdle || 0) + dt;
+                if (!caseOn || v.allyIdle > 25 || v.allyAge > 240) {
+                  releaseAllyCop(v);
+                  continue;
+                }
+              }
             }
             const d = dist(v.x, v.y, tx, ty);
             if (d > 140) {
@@ -7185,6 +7319,8 @@
             }
           } else if (mission.kind === 'taxi_fare') {
             updateTaxiFare(dt);
+          } else if (mission.kind === 'delivery') {
+            updateDelivery(dt);
           } else if (mission.kind === 'ems_call') {
             const pt = mission.patient;
             if (mission.stage === 'pickup') {
@@ -11055,6 +11191,7 @@
         { id: 'messages', icon: '💬', name: 'SMS', bg: 'linear-gradient(145deg,#60a5fa,#1d4ed8)' },
         { id: 'jobs', icon: '📟', name: 'Plantão', bg: 'linear-gradient(145deg,#fb923c,#c2410c)' },
         { id: 'reforco', icon: '📡', name: 'Reforços', bg: 'linear-gradient(145deg,#38bdf8,#1e3a8a)' },
+        { id: 'delivery', icon: '🛵', name: 'Entregas', bg: 'linear-gradient(145deg,#4ade80,#15803d)' },
         { id: 'camera', icon: '📷', name: 'Câmera', bg: 'linear-gradient(145deg,#94a3b8,#334155)' },
         { id: 'bank', icon: '🏦', name: 'Banco', bg: 'linear-gradient(145deg,#34d399,#047857)' },
         { id: 'settings', icon: '⚙️', name: 'Ajustes', bg: 'linear-gradient(145deg,#64748b,#1e293b)' },
@@ -12017,7 +12154,7 @@
         phone.open = open;
         document.getElementById('phone').classList.toggle('open', open);
         if (open) {
-          ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].forEach(k => { state.keys[k] = false; });
+          ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].forEach(k => { state.keys[k] = false; });
           state.mouse.down = false;
           phone.screen = phone.call ? 'call' : 'home';
           if (!phone.call) phone.sel = 0;
@@ -12085,8 +12222,8 @@
           if (onEmergencyDuty()) {
             items.push({ icon: '📡', title: 'Chamar reforço', sub: 'Abre o app Reforços para escolher o tipo', run: () => openApp('reforco') });
           }
-          ['police', 'fire', 'ems', 'taxi'].forEach(k => {
-            items.push({ icon: k === 'police' ? '🚓' : k === 'fire' ? '🚒' : k === 'ems' ? '🚑' : '🚕', title: `${JOBS[k].name} — Nível ${jobLevel(k)}`, sub: `${state.jobXp[k] || 0} chamado(s) atendido(s) • pagamento +${Math.round((jobMult(k) - 1) * 100)}%`, info: true });
+          ['police', 'fire', 'ems', 'taxi', 'delivery'].forEach(k => {
+            items.push({ icon: k === 'police' ? '🚓' : k === 'fire' ? '🚒' : k === 'ems' ? '🚑' : k === 'taxi' ? '🚕' : '🛵', title: `${JOBS[k].name} — Nível ${jobLevel(k)}`, sub: `${state.jobXp[k] || 0} chamado(s) atendido(s) • pagamento +${Math.round((jobMult(k) - 1) * 100)}%`, info: true });
           });
           return items;
         }
@@ -12109,6 +12246,7 @@
         if (phone.screen === 'dealer') return dealerItems();
         if (phone.screen === 'oficina') return workshopItems();
         if (phone.screen === 'reforco') return backupItems();
+        if (phone.screen === 'delivery') return deliveryItems();
         if (phone.screen === 'taxi') {
           const v = taxiCall && taxiCall.v;
           if (!v) return [{ icon: '🚕', title: 'Nenhum táxi esperando', sub: 'Ligue 555-0106 para chamar um', info: true }];
@@ -12267,7 +12405,7 @@
           });
           html += '</div>';
         } else {
-          const titles = { contacts: 'Contatos', emergency: 'Emergência', jobs: 'Plantão', reforco: 'Reforços 📡', settings: 'Ajustes', houses: 'Imóveis', oficina: 'Oficina Turbo 🔧', taxi: 'Táxi — para onde?', dealer: (DEALERS.find(x => x.id === phone.dealer) || DEALERS[0]).name };
+          const titles = { contacts: 'Contatos', emergency: 'Emergência', jobs: 'Plantão', reforco: 'Reforços 📡', delivery: 'Metro Entregas 🛵', settings: 'Ajustes', houses: 'Imóveis', oficina: 'Oficina Turbo 🔧', taxi: 'Táxi — para onde?', dealer: (DEALERS.find(x => x.id === phone.dealer) || DEALERS[0]).name };
           html += back(titles[phone.screen] || '');
           html += '<div class="ph-list">';
           getPhoneItems().forEach((it, i) => {
@@ -12292,11 +12430,12 @@
 
       function handlePhoneKey(e) {
         const c = e.code;
-        const up = c === 'ArrowUp' || c === 'KeyW';
-        const down = c === 'ArrowDown' || c === 'KeyS';
-        const left = c === 'ArrowLeft' || c === 'KeyA';
-        const right = c === 'ArrowRight' || c === 'KeyD';
-        const enter = c === 'Enter' || c === 'NumpadEnter' || c === 'Space';
+        // Com o celular aberto dá para continuar andando/dirigindo no WASD: o celular usa as setas
+        const up = c === 'ArrowUp';
+        const down = c === 'ArrowDown';
+        const left = c === 'ArrowLeft';
+        const right = c === 'ArrowRight';
+        const enter = c === 'Enter' || c === 'NumpadEnter';
         const back = c === 'Backspace' || c === 'Escape';
         const digit = /^(Digit|Numpad)[0-9]$/.test(c) ? c.slice(-1) : null;
         const nav = up || down || left || right;
@@ -13705,8 +13844,9 @@
         const uiBox = padUiContainer();
         const inGame = state.started && !state.wasted && !state.paused && !state.mapOpen && !phone.open && !uiBox;
 
-        if (!inGame) padReleaseAll();
-        else padClearFocus();
+        const phoneDrive = state.started && !state.wasted && !state.paused && !state.mapOpen && phone.open && !uiBox && player.vehicle && !player.vehicle.aircraft;
+        if (!inGame && !phoneDrive) padReleaseAll();
+        else if (inGame) padClearFocus();
 
         if (!state.started && !uiBox) {
           if (down(0) || down(9)) padTap('Enter');
@@ -13740,8 +13880,23 @@
           if (down(5) || down(7)) padTap('Equal');      // zoom +
           if (down(1) || dn('map') || dn('pause')) padTap('Escape');
         } else if (phone.open) {
-          const dir = padNavStep(padDirection(gp, b), dt, false);
+          // Dirigindo: só o direcional navega no celular (o analógico esquerdo esterça)
+          const dpad = b(12) ? 'up' : b(13) ? 'down' : b(14) ? 'left' : b(15) ? 'right' : null;
+          const dir = padNavStep(phoneDrive ? dpad : padDirection(gp, b), dt, false);
           if (dir) padTap(ARROW[dir]);
+          if (phoneDrive) {
+            if (lm > 0) {
+              state.touch.joyActive = true; state.touch.joyX = lx; state.touch.joyY = 0; pad.ownsJoy = true;
+            } else if (pad.ownsJoy) {
+              state.touch.joyActive = false; state.touch.joyX = 0; state.touch.joyY = 0; pad.ownsJoy = false;
+            }
+            const want = {};
+            if (pv('accel') > 0.05) want.gas = pv('accel');
+            if (pv('brake') > 0.05) want.brake = pv('brake');
+            Object.keys(pad.owned).forEach(k => { if (!(k in want)) state.touch.buttons[k] = false; });
+            Object.keys(want).forEach(k => { state.touch.buttons[k] = want[k]; });
+            pad.owned = want;
+          }
           if (down(0)) padTap('Enter');
           if (down(1)) padTap('Backspace');
           if (dn('pause')) padTap('Escape');
