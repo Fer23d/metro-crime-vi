@@ -5204,6 +5204,42 @@
         }
       }
 
+      // Toque no chão: suave, duro, de barriga (trem recolhido) ou queda
+      function planeTouchdown(v, isPlayer) {
+        const sink = -(v.vz || 0);
+        v.vz = 0;
+        v.altitude = 0;
+        v.bank = 0;
+        if (v.gearAnim < 0.85) {
+          const dmg = v.maxHp * (0.3 + clamp(v.speed / v.maxSpeed, 0, 1) * 0.4) + Math.max(0, sink - 120) * 2;
+          v.hp -= dmg;
+          v.speed *= 0.4;
+          spawnParticles(v.x, v.y, 40, '#fbbf24', 80, 320, 2, 4, 0.2, 0.6);
+          spawnParticles(v.x, v.y, 18, 'rgba(71, 85, 105, 0.7)', 20, 90, 8, 16, 0.6, 1.4);
+          state.cam.shake = Math.max(state.cam.shake, 12);
+          sound.playExplosion();
+          if (isPlayer) showBanner('POUSO DE BARRIGA! O TREM DE POUSO NÃO TEVE TEMPO DE BAIXAR', '#ef4444', 2.6);
+        } else if (sink > 235) {
+          v.hp = 0;
+          if (isPlayer) showBanner('QUEDA! DESCEU RÁPIDO DEMAIS', '#ef4444', 2.4);
+        } else if (sink > 140) {
+          v.hp -= v.maxHp * (sink - 140) / 170;
+          v.speed *= 0.8;
+          state.cam.shake = Math.max(state.cam.shake, 8);
+          spawnParticles(v.x, v.y, 16, 'rgba(203, 213, 225, 0.6)', 30, 140, 4, 9, 0.3, 0.8);
+          sound.playExplosion();
+          if (isPlayer) showBanner('POUSO DURO! O AVIÃO FOI DANIFICADO', '#f97316', 2.2);
+        } else {
+          spawnParticles(v.x, v.y, 10, 'rgba(226, 232, 240, 0.55)', 20, 90, 3, 7, 0.3, 0.7);
+          state.cam.shake = Math.max(state.cam.shake, 2);
+          if (isPlayer) {
+            sound.playBeep(sink < 70 ? 1180 : 880, 0.08);
+            spawnFloatingText(v.x, v.y - 40, sink < 70 ? 'POUSO PERFEITO!' : 'POUSO OK', sink < 70 ? '#4ade80' : '#e2e8f0');
+          }
+        }
+        if (v.hp <= 0 && !v.destroyed) destroyVehicle(v);
+      }
+
       function destroyVehicle(v) {
         if (v.destroyed) return;
         {
@@ -5471,6 +5507,225 @@
       }
 
       // ==================== CHINOOK CH-47 (rotores em tandem) ====================
+      // ---------- Jato executivo (visto de cima, nariz para +x) ----------
+      function drawBizJet(v, hw, hh, body) {
+        const trim = v.destroyed ? '#334155' : (v.trim || '#0ea5e9');
+        const fus = hh * 0.13;
+        const line = 'rgba(15, 23, 42, 0.38)';
+        // asas enflechadas
+        ctx.fillStyle = body;
+        ctx.beginPath();
+        ctx.moveTo(hw * 0.24, -fus);
+        ctx.lineTo(-hw * 0.16, -hh * 0.93);
+        ctx.lineTo(-hw * 0.34, -hh * 0.93);
+        ctx.lineTo(-hw * 0.2, -fus);
+        ctx.lineTo(-hw * 0.2, fus);
+        ctx.lineTo(-hw * 0.34, hh * 0.93);
+        ctx.lineTo(-hw * 0.16, hh * 0.93);
+        ctx.lineTo(hw * 0.24, fus);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = line; ctx.lineWidth = 1.2; ctx.stroke();
+        // flaps e ailerons
+        ctx.beginPath();
+        ctx.moveTo(-hw * 0.13, -fus - 2); ctx.lineTo(-hw * 0.29, -hh * 0.82);
+        ctx.moveTo(-hw * 0.13, fus + 2); ctx.lineTo(-hw * 0.29, hh * 0.82);
+        ctx.stroke();
+        // winglets coloridos
+        ctx.fillStyle = trim;
+        ctx.beginPath(); ctx.moveTo(-hw * 0.15, -hh * 0.93); ctx.lineTo(-hw * 0.36, -hh); ctx.lineTo(-hw * 0.36, -hh * 0.93); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-hw * 0.15, hh * 0.93); ctx.lineTo(-hw * 0.36, hh); ctx.lineTo(-hw * 0.36, hh * 0.93); ctx.closePath(); ctx.fill();
+        // cauda em T
+        ctx.fillStyle = body;
+        ctx.beginPath();
+        ctx.moveTo(-hw * 0.76, -fus * 0.5); ctx.lineTo(-hw * 0.9, -hh * 0.36); ctx.lineTo(-hw * 1.0, -hh * 0.36); ctx.lineTo(-hw * 0.96, 0);
+        ctx.lineTo(-hw * 1.0, hh * 0.36); ctx.lineTo(-hw * 0.9, hh * 0.36); ctx.lineTo(-hw * 0.76, fus * 0.5);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // turbinas traseiras
+        [-1, 1].forEach(sd => {
+          const cy = sd * (fus + hh * 0.07);
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(-hw * 0.6, sd > 0 ? fus - 1 : -fus - 3, hw * 0.14, 4);
+          ctx.fillStyle = '#cbd5e1';
+          roundBox(ctx, -hw * 0.72, cy - hh * 0.065, hw * 0.36, hh * 0.13, hh * 0.06); ctx.fill();
+          ctx.strokeStyle = line; ctx.stroke();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.ellipse(-hw * 0.36, cy, 2, hh * 0.05, 0, 0, Math.PI * 2); ctx.fill();
+          if (!v.destroyed && v.driver && v.rpm > 0.2) {
+            ctx.fillStyle = `rgba(251, 146, 60, ${0.2 + v.rpm * 0.55})`;
+            ctx.beginPath(); ctx.ellipse(-hw * 0.74, cy, 3 + v.rpm * 4, hh * 0.045, 0, 0, Math.PI * 2); ctx.fill();
+          }
+        });
+        // fuselagem com nariz fino e cone de cauda
+        ctx.fillStyle = body;
+        ctx.beginPath();
+        ctx.moveTo(hw, 0);
+        ctx.quadraticCurveTo(hw * 0.96, -fus, hw * 0.68, -fus);
+        ctx.lineTo(-hw * 0.58, -fus);
+        ctx.quadraticCurveTo(-hw * 0.9, -fus * 0.55, -hw, 0);
+        ctx.quadraticCurveTo(-hw * 0.9, fus * 0.55, -hw * 0.58, fus);
+        ctx.lineTo(hw * 0.68, fus);
+        ctx.quadraticCurveTo(hw * 0.96, fus, hw, 0);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = line; ctx.lineWidth = 1.2; ctx.stroke();
+        // faixas laterais (cheatline)
+        ctx.fillStyle = trim;
+        ctx.fillRect(-hw * 0.6, -fus, hw * 1.28, fus * 0.26);
+        ctx.fillRect(-hw * 0.6, fus * 0.74, hw * 1.28, fus * 0.26);
+        // deriva (vista de cima)
+        roundBox(ctx, -hw * 0.99, -1.7, hw * 0.32, 3.4, 1.5); ctx.fill();
+        // janelas ovais da cabine
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        for (let k = 0; k < 6; k++) {
+          const x = hw * 0.46 - k * hw * 0.15;
+          ctx.beginPath();
+          ctx.ellipse(x, -fus * 0.52, 2.2, 1.3, 0, 0, Math.PI * 2);
+          ctx.ellipse(x, fus * 0.52, 2.2, 1.3, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // para-brisa da cabine de comando
+        ctx.fillStyle = '#0b1220';
+        ctx.beginPath();
+        ctx.moveTo(hw * 0.9, 0);
+        ctx.quadraticCurveTo(hw * 0.86, -fus * 0.8, hw * 0.72, -fus * 0.8);
+        ctx.lineTo(hw * 0.68, 0);
+        ctx.lineTo(hw * 0.72, fus * 0.8);
+        ctx.quadraticCurveTo(hw * 0.86, fus * 0.8, hw * 0.9, 0);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+        ctx.beginPath(); ctx.ellipse(hw * 0.8, -fus * 0.35, 3, 1.1, 0.3, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // ---------- Monomotor popular (asa alta) e acrobático (asa baixa) ----------
+      function drawLightPlane(v, hw, hh, body) {
+        const stunt = v.type === 'plane_stunt';
+        const trim = v.destroyed ? '#334155' : (v.trim || '#dc2626');
+        const fus = hh * 0.12;
+        const line = 'rgba(15, 23, 42, 0.38)';
+        // estabilizador e profundor
+        ctx.fillStyle = body;
+        roundBox(ctx, -hw * 0.98, -hh * 0.34, hw * 0.22, hh * 0.68, 5); ctx.fill();
+        ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-hw * 0.86, -hh * 0.32); ctx.lineTo(-hw * 0.86, hh * 0.32); ctx.stroke();
+        ctx.fillStyle = trim;
+        ctx.fillRect(-hw * 0.98, -hh * 0.34, hw * 0.22, hh * 0.07);
+        ctx.fillRect(-hw * 0.98, hh * 0.27, hw * 0.22, hh * 0.07);
+        // fuselagem afunilada
+        ctx.fillStyle = body;
+        ctx.beginPath();
+        ctx.moveTo(hw * 0.86, -fus * 1.05);
+        ctx.lineTo(hw * 0.86, fus * 1.05);
+        ctx.lineTo(-hw * 0.2, fus * 1.1);
+        ctx.lineTo(-hw * 0.96, fus * 0.35);
+        ctx.lineTo(-hw * 0.96, -fus * 0.35);
+        ctx.lineTo(-hw * 0.2, -fus * 1.1);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = trim; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(hw * 0.8, -fus * 0.72); ctx.lineTo(-hw * 0.9, -fus * 0.22);
+        ctx.moveTo(hw * 0.8, fus * 0.72); ctx.lineTo(-hw * 0.9, fus * 0.22);
+        ctx.stroke();
+        // deriva com leme
+        ctx.fillStyle = trim;
+        roundBox(ctx, -hw * 1.0, -1.8, hw * 0.32, 3.6, 1.5); ctx.fill();
+        // capô do motor
+        ctx.fillStyle = stunt ? trim : body;
+        roundBox(ctx, hw * 0.66, -fus * 1.05, hw * 0.26, fus * 2.1, 5); ctx.fill();
+        ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+        ctx.fillRect(hw * 0.72, -fus * 0.55, hw * 0.035, fus * 1.1);
+        const wx0 = stunt ? hw * 0.02 : hw * 0.08, chord = hw * 0.36;
+        if (!stunt) {
+          // cabine: para-brisa à frente da asa e janelas traseiras
+          ctx.fillStyle = '#0b1220';
+          roundBox(ctx, wx0 + chord - 2, -fus * 0.8, hw * 0.18, fus * 1.6, 4); ctx.fill();
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+          roundBox(ctx, wx0 - hw * 0.16, -fus * 0.72, hw * 0.13, fus * 1.44, 3); ctx.fill();
+        }
+        // asa reta com pontas arredondadas
+        ctx.fillStyle = body;
+        roundBox(ctx, wx0, -hh, chord, v.h, 7); ctx.fill();
+        ctx.strokeStyle = line; ctx.lineWidth = 1.1; ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(wx0 + chord * 0.25, -hh + 4); ctx.lineTo(wx0 + chord * 0.25, -fus - 2);
+        ctx.moveTo(wx0 + chord * 0.25, hh - 4); ctx.lineTo(wx0 + chord * 0.25, fus + 2);
+        ctx.stroke();
+        ctx.fillStyle = trim;
+        ctx.fillRect(wx0, -hh, chord, hh * 0.08);
+        ctx.fillRect(wx0, hh * 0.92, chord, hh * 0.08);
+        if (stunt) {
+          // raios "sunburst" nas asas
+          ctx.save();
+          roundBox(ctx, wx0, -hh, chord, v.h, 7); ctx.clip();
+          ctx.fillStyle = trim;
+          [-1, 1].forEach(sd => {
+            for (let k = 0; k < 4; k++) {
+              const a0 = -0.75 + k * 0.42, a1 = a0 + 0.2, cx = wx0 + chord * 0.5;
+              ctx.beginPath();
+              ctx.moveTo(cx, sd * fus);
+              ctx.lineTo(cx + Math.sin(a0) * hh * 2, sd * (fus + Math.cos(a0) * hh * 2));
+              ctx.lineTo(cx + Math.sin(a1) * hh * 2, sd * (fus + Math.cos(a1) * hh * 2));
+              ctx.closePath(); ctx.fill();
+            }
+          });
+          ctx.restore();
+          // canopy em bolha
+          ctx.fillStyle = '#0b1220';
+          ctx.beginPath(); ctx.ellipse(-hw * 0.14, 0, hw * 0.16, fus * 0.78, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+          ctx.beginPath(); ctx.ellipse(-hw * 0.1, -fus * 0.28, hw * 0.06, 1.3, 0, 0, Math.PI * 2); ctx.fill();
+        } else {
+          // montantes da asa alta
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)'; ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(wx0 + chord * 0.55, -fus); ctx.lineTo(wx0 + chord * 0.55, -hh * 0.55);
+          ctx.moveTo(wx0 + chord * 0.55, fus); ctx.lineTo(wx0 + chord * 0.55, hh * 0.55);
+          ctx.stroke();
+        }
+        // spinner e hélice (disco girando com o motor ligado)
+        ctx.fillStyle = stunt ? '#f8fafc' : trim;
+        ctx.beginPath(); ctx.moveTo(hw * 0.92, -4); ctx.quadraticCurveTo(hw * 1.03, 0, hw * 0.92, 4); ctx.closePath(); ctx.fill();
+        if (!v.destroyed) {
+          if (v.driver) {
+            ctx.fillStyle = 'rgba(203, 213, 225, 0.22)';
+            ctx.beginPath(); ctx.ellipse(hw * 0.95, 0, 2.2, hh * 0.27, 0, 0, Math.PI * 2); ctx.fill();
+            const a = state.time * 40;
+            ctx.strokeStyle = 'rgba(30, 41, 59, 0.55)'; ctx.lineWidth = 2.4;
+            ctx.beginPath(); ctx.moveTo(hw * 0.95, -Math.cos(a) * hh * 0.27); ctx.lineTo(hw * 0.95, Math.cos(a) * hh * 0.27); ctx.stroke();
+          } else {
+            ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.6;
+            ctx.beginPath(); ctx.moveTo(hw * 0.95, -hh * 0.25); ctx.lineTo(hw * 0.95, hh * 0.25); ctx.stroke();
+          }
+        }
+      }
+
+      // ---------- Trem de pouso (aparece no chão e na aproximação) ----------
+      const GEAR_POS = {
+        plane_cessna: [[0.74, 0], [0.14, -0.21], [0.14, 0.21]],
+        plane_jet: [[0.62, 0], [-0.06, -0.22], [-0.06, 0.22]],
+        plane_airliner: [[0.7, 0], [-0.02, -0.12], [-0.02, 0.12], [-0.13, -0.12], [-0.13, 0.12]],
+        plane_f22: [[0.46, 0], [-0.24, -0.2], [-0.24, 0.2]],
+        plane_a10: [[0.5, 0], [0.02, -0.24], [0.02, 0.24]],
+        plane_bomber: [[0.45, 0], [-0.1, -0.2], [-0.1, 0.2]],
+        plane_c130: [[0.68, 0], [-0.05, -0.13], [-0.05, 0.13], [-0.16, -0.13], [-0.16, 0.13]]
+      };
+      function drawPlaneGear(v, hw, hh) {
+        const g = v.gearAnim ?? 1;
+        if (g <= 0.02 || v.destroyed) return;
+        const pos = GEAR_POS[v.look] || [[0.55, 0], [-0.1, -0.2], [-0.1, 0.2]];
+        const tw = clamp(v.w * 0.1, 6, 14) * g, th = tw * 0.52;
+        pos.forEach(([px, py], k) => {
+          const x = px * hw, y = py * hh;
+          const nose = k === 0;
+          const w = nose ? tw * 0.8 : tw, h = nose ? th * 0.85 : th;
+          ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.6 * g;
+          ctx.beginPath(); ctx.moveTo(x, y * 0.55); ctx.lineTo(x, y); ctx.stroke();
+          ctx.fillStyle = '#0b0f19';
+          roundBox(ctx, x - w / 2, y - h / 2, w, h, h / 2); ctx.fill();
+          ctx.fillStyle = '#94a3b8';
+          ctx.beginPath(); ctx.arc(x, y, Math.max(0.8, h * 0.22), 0, Math.PI * 2); ctx.fill();
+        });
+      }
+
       function drawChinook(v, hw, hh) {
         const body = v.destroyed ? '#1e293b' : v.color;
         // rodas
@@ -6243,8 +6498,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.20';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • van de carga própria na garagem de carga do galpão`;
+      const GAME_VERSION = '2.21';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • física de voo nova, trem de pouso e jatos e monomotores redesenhados`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -6992,6 +7247,9 @@
           // ---------- AVIÕES ----------
           if (v.aircraft === 'plane') {
             const isPlayer = v.driver === 'player';
+            if (v.gear === undefined) { v.gear = 1; v.gearAnim = 1; v.vz = 0; v.bank = v.bank || 0; }
+            const wasAir = v.altitude > 0;
+            const stallSpd = v.takeoffSpeed * 0.82;
             if (isPlayer) {
               const tGas = +state.touch.buttons['gas'] || 0;
               const tBrake = (+state.touch.buttons['brake'] || 0) * 0.6;
@@ -7001,21 +7259,70 @@
               const up = state.keys['Space'] || !!state.touch.buttons['altUp'];
               const down = state.keys['ShiftLeft'] || state.keys['ShiftRight'] || state.keys['ControlLeft'] || state.keys['ControlRight'] || !!state.touch.buttons['altDown'];
 
-              v.speed = clamp(v.speed + throttle * v.accel * dt, -v.reverse, v.maxSpeed);
-              if (throttle === 0) v.speed *= Math.pow(0.65, dt);
-              v.rpm = clamp(Math.abs(v.speed) / v.maxSpeed, 0.15, 1);
-
-              const turnFactor = clamp(Math.abs(v.speed) / 140, 0.2, 1);
-              v.angle = normAngle(v.angle + turn * v.turn * turnFactor * dt);
-              v.bank = lerp(v.bank, turn * (v.altitude > 10 ? 0.35 : 0.05), dt * 5);
-
-              if (v.speed >= v.takeoffSpeed) {
-                if (up) v.altitude = clamp(v.altitude + 145 * dt, 0, 750);
-                else if (v.altitude === 0 && v.speed > v.takeoffSpeed * 1.15) v.altitude = 12;
+              const onGround = v.altitude <= 0;
+              v.throttleVis = lerp(v.throttleVis || 0, Math.max(0, throttle), dt * 3);
+              v.rpm = clamp(0.2 + v.throttleVis * 0.8, 0.15, 1);
+              if (onGround) {
+                // ---- Solo: taxiar, frear, decolar ----
+                v.vz = 0;
+                if (throttle > 0) v.speed += throttle * v.accel * 0.4 * dt; // rodas: aceleração mais lenta na corrida de decolagem
+                else if (throttle < 0) {
+                  if (v.speed > 5) v.speed = Math.max(0, v.speed + throttle * v.accel * 1.6 * dt); // freio das rodas
+                  else v.speed = Math.max(-v.reverse * 0.4, v.speed + throttle * v.accel * 0.35 * dt); // ré lenta (empurrão)
+                }
+                v.speed *= Math.pow(throttle === 0 ? 0.6 : 0.96, dt); // atrito de rolagem
+                v.speed = clamp(v.speed, -v.reverse * 0.4, v.maxSpeed);
+                // direção pela bequilha: mais fechada devagar, suave em alta
+                const tf = clamp(Math.abs(v.speed) / 70, 0.15, 1) * (Math.abs(v.speed) > v.takeoffSpeed * 0.6 ? 0.4 : 0.9);
+                v.angle = normAngle(v.angle + turn * v.turn * tf * dt * Math.sign(v.speed || 1));
+                v.bank = lerp(v.bank, 0, dt * 6);
+                // rotação: decola ao puxar (ESPAÇO) com velocidade, ou sozinho bem acima dela
+                if (v.speed >= v.takeoffSpeed && (up || v.speed > v.takeoffSpeed * 1.2)) {
+                  v.altitude = 1;
+                  v.vz = 70;
+                  sound.playWhoosh();
+                }
+              } else {
+                // ---- Voo: empuxo x arrasto, sustentação, energia e estol ----
+                const ratio = v.speed / v.maxSpeed;
+                v.speed += (throttle > 0 ? throttle * v.accel * 0.55 : throttle * v.accel * 0.45) * dt;
+                v.speed -= v.maxSpeed * 0.12 * ratio * Math.abs(ratio) * dt;
+                const lift = clamp((v.speed - stallSpd) / (v.takeoffSpeed * 0.45), 0, 1);
+                let targetVz;
+                if (up) targetVz = 165 * lift - (1 - lift) * 200;
+                else if (down) targetVz = -120 - 130 * clamp(ratio, 0, 1);
+                else targetVz = (lift - 1) * 240; // com sustentação mantém altitude; lento demais = estol
+                // arredondamento automático perto do chão com trem baixado
+                if (v.altitude < 45 && v.gearAnim > 0.9 && lift > 0.3) targetVz = Math.max(targetVz, -85);
+                // trem baixando/baixado gera arrasto: a descida fica mais lenta perto do chão
+                else if (v.altitude < 140 && v.gear) targetVz = Math.max(targetVz, -150);
+                v.vz = lerp(v.vz, targetVz, dt * 2.2);
+                v.speed -= v.vz * 0.3 * dt; // subir gasta velocidade, mergulhar ganha
+                // curva coordenada: inclina as asas e faz a curva conforme a inclinação
+                v.bank = lerp(v.bank, turn * 0.6, dt * 3);
+                const tf = clamp(v.speed / v.takeoffSpeed, 0.45, 1.25);
+                v.angle = normAngle(v.angle + (v.bank / 0.6) * v.turn * tf * dt);
+                v.speed -= Math.abs(v.bank) * v.speed * 0.05 * dt;
+                v.speed = clamp(v.speed, 0, v.maxSpeed * (down ? 1.15 : 1.02));
+                v.altitude = clamp(v.altitude + v.vz * dt, 0, 900);
+                // aviso de estol
+                v.stall = lift < 0.25;
+                if (v.stall) {
+                  v.stallBeep = (v.stallBeep || 0) - dt;
+                  if (v.stallBeep <= 0) { v.stallBeep = 0.45; sound.playBeep(520, 0.08); }
+                  if (!v.stallShown) { v.stallShown = true; showBanner('⚠️ ESTOL! ACELERE [W] E SOLTE O NARIZ', '#ef4444', 1.8); }
+                } else v.stallShown = false;
+                // trilhas de condensação nas pontas das asas (alto e rápido)
+                if (v.altitude > 320 && ratio > 0.7 && Math.random() < dt * 30) {
+                  const sx = -Math.sin(v.angle) * v.h * 0.45, sy = Math.cos(v.angle) * v.h * 0.45;
+                  spawnParticles(v.x + sx, v.y + sy, 1, 'rgba(241, 245, 249, 0.55)', 0, 8, 3, 6, 0.8, 1.6);
+                  spawnParticles(v.x - sx, v.y - sy, 1, 'rgba(241, 245, 249, 0.55)', 0, 8, 3, 6, 0.8, 1.6);
+                }
               }
-              if (down || v.speed < v.takeoffSpeed * 0.75) {
-                v.altitude = Math.max(0, v.altitude - 145 * dt);
-              }
+              // Trem de pouso automático: recolhe após subir, baixa na aproximação
+              if (v.altitude <= 0) v.gear = 1;
+              else if (v.altitude > 80 && v.vz > -15) v.gear = 0;
+              else if ((v.altitude < 230 && v.vz < -10) || (v.altitude < 150 && v.speed < v.takeoffSpeed * 1.5)) v.gear = 1;
 
               if (v.armed === 'f22') {
                 if ((state.mouse.down || state.touch.buttons['fire']) && v.fireCooldown <= 0) {
@@ -7058,10 +7365,25 @@
                 }
               }
             } else {
-              v.speed *= Math.pow(0.15, dt);
-              v.altitude = Math.max(0, v.altitude - 120 * dt);
               v.rpm = 0;
+              v.stall = false;
+              if (v.altitude > 0) {
+                // sem piloto: plana sem motor e vai caindo
+                v.vz = lerp(v.vz || 0, -190, dt * 0.7);
+                v.speed *= Math.pow(0.85, dt);
+                v.bank = lerp(v.bank || 0, 0.25, dt);
+                v.angle = normAngle(v.angle + v.bank * 0.4 * dt);
+                v.altitude = Math.max(0, v.altitude + v.vz * dt);
+                v.gear = 0;
+              } else {
+                v.speed *= Math.pow(0.15, dt);
+                v.vz = 0;
+                v.bank = lerp(v.bank || 0, 0, dt * 4);
+              }
             }
+            // animação do trem de pouso (leva ~1,3 s)
+            v.gearAnim = clamp((v.gearAnim ?? 1) + (v.gear ? 1 : -1) * dt / 1.0, 0, 1);
+            if (wasAir && v.altitude <= 0) planeTouchdown(v, isPlayer);
 
             v.vx = Math.cos(v.angle) * v.speed;
             v.vy = Math.sin(v.angle) * v.speed;
@@ -10223,6 +10545,8 @@
         ctx.translate(v.x, v.y);
         ctx.scale(scale, scale);
         ctx.rotate(v.angle);
+        // asas inclinadas na curva parecem mais curtas vistas de cima
+        if (v.aircraft === 'plane' && v.bank) ctx.scale(1, 1 - Math.min(0.35, Math.abs(v.bank) * 0.5));
 
         // Faróis volumétricos noturnos e Neon Underglow
         if (!v.destroyed && v.driver && nightLevel > 0.22 && v.type !== 'tank') {
@@ -10611,79 +10935,13 @@
             roundBox(ctx, hw * 0.66, -hh * 0.11, hw * 0.24, hh * 0.22, 6);
             ctx.fill();
           } else if (v.look === 'plane_jet') {
-            // Jato Executivo de Luxo com asas enflechadas, winglets e turbinas traseiras
-            ctx.fillStyle = bodyCol;
-            ctx.beginPath();
-            ctx.moveTo(hw * 0.14, -hh * 0.14);
-            ctx.lineTo(-hw * 0.32, -hh);
-            ctx.lineTo(-hw * 0.48, -hh * 0.96);
-            ctx.lineTo(-hw * 0.24, -hh * 0.14);
-            ctx.lineTo(-hw * 0.24, hh * 0.14);
-            ctx.lineTo(-hw * 0.48, hh * 0.96);
-            ctx.lineTo(-hw * 0.32, hh);
-            ctx.lineTo(hw * 0.14, hh * 0.14);
-            ctx.closePath();
-            ctx.fill();
-            ctx.strokeStyle = '#ca8a04'; ctx.lineWidth = 1.5; ctx.stroke();
-
-            // Turbinas gêmeas na fuselagem traseira
-            ctx.fillStyle = '#1e293b';
-            roundBox(ctx, -hw * 0.78, -hh * 0.26, 20, 7, 3); ctx.fill();
-            roundBox(ctx, -hw * 0.78, hh * 0.26 - 7, 20, 7, 3); ctx.fill();
-
-            // Estabilizador em T
-            ctx.fillStyle = bodyCol;
-            roundBox(ctx, -hw * 0.96, -hh * 0.32, 16, hh * 0.64, 4);
-            ctx.fill();
-
-            // Fuselagem executiva com faixa dourada
-            roundBox(ctx, -hw, -hh * 0.14, v.w, hh * 0.28, 13);
-            ctx.fill();
-            ctx.strokeStyle = '#eab308'; ctx.lineWidth = 2; ctx.stroke();
-
-            ctx.fillStyle = '#0f172a';
-            roundBox(ctx, hw * 0.58, -hh * 0.1, hw * 0.28, hh * 0.2, 6);
-            ctx.fill();
+            drawBizJet(v, hw, hh, bodyCol);
           } else {
-            // Monomotor Cessna com asas altas, montantes, faixas vermelhas e hélice giratória
-            ctx.fillStyle = bodyCol;
-            roundBox(ctx, -hw * 0.12, -hh, hw * 0.48, v.h, 6);
-            ctx.fill();
-            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2; ctx.stroke();
-
-            // Flaps e ailerons
-            ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
-            ctx.lineWidth = 1.2;
-            ctx.beginPath();
-            ctx.moveTo(-hw * 0.04, -hh + 6); ctx.lineTo(-hw * 0.04, hh - 6);
-            ctx.stroke();
-
-            // Estabilizador traseiro
-            ctx.fillStyle = bodyCol;
-            roundBox(ctx, -hw * 0.94, -hh * 0.34, hw * 0.26, hh * 0.68, 4);
-            ctx.fill();
-
-            // Fuselagem
-            roundBox(ctx, -hw, -hh * 0.17, v.w, hh * 0.34, 10);
-            ctx.fill();
-            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2; ctx.stroke();
-
-            // Para-brisa e janelas laterais
-            ctx.fillStyle = '#0f172a';
-            roundBox(ctx, hw * 0.32, -hh * 0.13, hw * 0.34, hh * 0.26, 5);
-            ctx.fill();
-
-            // Spinner e hélice frontal animada
-            ctx.fillStyle = '#dc2626';
-            ctx.beginPath(); ctx.moveTo(hw, -4); ctx.lineTo(hw + 7, 0); ctx.lineTo(hw, 4); ctx.closePath(); ctx.fill();
-            if (!v.destroyed) {
-              const bladeH = 15 + Math.sin(state.time * 48) * 11;
-              ctx.fillStyle = 'rgba(148, 163, 184, 0.78)';
-              ctx.fillRect(hw + 2, -bladeH, 3, bladeH * 2);
-            }
+            drawLightPlane(v, hw, hh, bodyCol);
           }
 
-          if (v.trim && !v.destroyed) {
+          drawPlaneGear(v, hw, hh);
+          if (v.trim && !v.destroyed && v.look !== 'plane_jet' && v.look !== 'plane_cessna') {
             ctx.strokeStyle = v.trim; ctx.lineWidth = 2.5;
             ctx.beginPath(); ctx.moveTo(-hw * 0.85, 0); ctx.lineTo(hw * 0.8, 0); ctx.stroke();
             ctx.beginPath(); ctx.moveTo(-hw * 0.2, -hh * 0.82); ctx.lineTo(-hw * 0.2, hh * 0.82); ctx.stroke();
@@ -10694,6 +10952,12 @@
             ctx.beginPath(); ctx.arc(-hw * 0.15, -hh + 2, 2.8, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = '#22c55e';
             ctx.beginPath(); ctx.arc(-hw * 0.15, hh - 2, 2.8, 0, Math.PI * 2); ctx.fill();
+            if (v.driver && (state.time % 1.1) < 0.07) {
+              ctx.fillStyle = '#ffffff';
+              ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 10;
+              ctx.beginPath(); ctx.arc(-hw * 0.18, -hh + 2, 3.4, 0, Math.PI * 2); ctx.arc(-hw * 0.18, hh - 2, 3.4, 0, Math.PI * 2); ctx.fill();
+              ctx.shadowBlur = 0;
+            }
           }
         } else if (v.type === 'formula') {
           // ==================== FÓRMULA GP-1 (monoposto com rodas expostas) ====================
@@ -13415,6 +13679,11 @@
           if (isAir) {
             document.getElementById('alt-val').textContent = Math.round(v.altitude);
             document.getElementById('rpm-val').textContent = Math.round(v.rpm * 100);
+            const fh = document.getElementById('flight-hint');
+            const hint = v.aircraft === 'plane'
+              ? `ESPAÇO: Puxar/Subir • SHIFT: Descer • TREM: ${(v.gearAnim ?? 1) > 0.95 ? 'BAIXADO' : (v.gearAnim ?? 1) < 0.05 ? 'RECOLHIDO' : 'EM MOVIMENTO'}${v.altitude > 0 ? ` • V/S ${v.vz > 0 ? '+' : ''}${Math.round(v.vz || 0)}` : ''}${v.stall ? ' • ⚠️ ESTOL' : ''}`
+              : 'ESPAÇO: Subir • SHIFT/CTRL: Abaixar • F/E: Sair';
+            if (fh.textContent !== hint) fh.textContent = hint;
           }
 
           if (v.emergency) {
