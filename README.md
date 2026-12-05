@@ -12,6 +12,7 @@ O jogo pode ser instalado como app no celular ou no PC e funciona **sem internet
 ## Destaques
 - Cidade aberta 18000×18000 com praia, aeroporto, carros, motos, helicópteros e caça
 - 🛵 App Metro Entregas: trabalhe de motoboy buscando pedidos nos restaurantes e levando até os clientes (alugue uma moto pelo app)
+- 🛩️ Aviação executiva no aeroporto: loja METRO AERO com aviões e helicópteros (incluindo modelos exclusivos) e hangares à venda para guardar suas aeronaves
 - 📱 Dá para continuar dirigindo com o celular aberto (WASD/analógico dirigem; setas/direcional mexem no celular)
 - Polícia, bombeiros e SAMU: trabalhe de plantão atendendo chamados, peça reforço pelo app Reforços do celular (viaturas, BOPE, bombeiros ou ambulância) e aja como autoridade (em serviço, a polícia só vira contra você se matar 10 inocentes seguidos)
 - Sirenes (com modo silencioso) e trânsito que abre caminho para emergências

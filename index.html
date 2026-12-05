@@ -1330,7 +1330,15 @@
         plane_f22: { name: 'CAÇA F-22 RAPTOR', w: 92, h: 78, hitR: 30, maxSpeed: 820, accel: 460, reverse: 120, turn: 2.45, hp: 420, mass: 2.4, eng: 'plane', aircraft: 'plane', takeoffSpeed: 320, armed: 'f22', colors: ['#334155'] },
         plane_a10: { name: 'A-10 THUNDERBOLT', w: 96, h: 104, hitR: 34, maxSpeed: 610, accel: 380, reverse: 100, turn: 2.6, hp: 650, mass: 3.0, eng: 'plane', aircraft: 'plane', takeoffSpeed: 250, armed: 'a10', colors: ['#6b7280'] },
         plane_bomber: { name: 'BOMBARDEIRO B-2 SPIRIT', w: 92, h: 176, hitR: 48, maxSpeed: 650, accel: 290, reverse: 80, turn: 1.6, hp: 820, mass: 5.0, eng: 'plane', aircraft: 'plane', takeoffSpeed: 300, armed: 'bomber', colors: ['#1f2630'] },
-        plane_c130: { name: 'CARGUEIRO C-130 HÉRCULES', w: 122, h: 152, hitR: 46, maxSpeed: 520, accel: 240, reverse: 80, turn: 1.5, hp: 900, mass: 6.0, eng: 'plane', aircraft: 'plane', takeoffSpeed: 230, armed: 'cargo', colors: ['#56613f'] }
+        plane_c130: { name: 'CARGUEIRO C-130 HÉRCULES', w: 122, h: 152, hitR: 46, maxSpeed: 520, accel: 240, reverse: 80, turn: 1.5, hp: 900, mass: 6.0, eng: 'plane', aircraft: 'plane', takeoffSpeed: 230, armed: 'cargo', colors: ['#56613f'] },
+        // Exclusivas da loja METRO AERO (aeroporto): não aparecem pela cidade
+        heli_gold: { name: 'MAVERICK GOLD EDITION', look: 'heli_civil', trim: '#fde047', exclusive: true, w: 78, h: 30, hitR: 26, maxSpeed: 357, accel: 780, reverse: 230, turn: 2.6, hp: 340, mass: 2.0, eng: 'heli', aircraft: 'heli', colors: ['#ca8a04'] },
+        heli_swift: { name: 'SWIFT RACER', look: 'heli_civil', trim: '#f8fafc', exclusive: true, w: 70, h: 27, hitR: 24, maxSpeed: 393, accel: 860, reverse: 250, turn: 3.0, hp: 260, mass: 1.7, eng: 'heli', aircraft: 'heli', colors: ['#dc2626', '#111827', '#2563eb'] },
+        heli_vip: { name: 'SUPER PUMA VIP', look: 'heli_civil', trim: '#facc15', exclusive: true, w: 94, h: 35, hitR: 31, maxSpeed: 357, accel: 700, reverse: 210, turn: 2.2, hp: 560, mass: 3.0, eng: 'heli', aircraft: 'heli', colors: ['#0f172a'] },
+        heli_comanche: { name: 'COMANCHE STEALTH', look: 'heli_apache', trim: '#a855f7', exclusive: true, w: 82, h: 30, hitR: 27, maxSpeed: 452, accel: 950, reverse: 260, turn: 2.8, hp: 520, mass: 2.4, eng: 'heli', aircraft: 'heli', armed: 'apache', colors: ['#18181b'] },
+        plane_stunt: { name: 'ACROBÁTICO EXTRA 330', look: 'plane_cessna', trim: '#facc15', exclusive: true, w: 66, h: 74, hitR: 25, maxSpeed: 600, accel: 360, reverse: 100, turn: 2.9, hp: 230, mass: 1.5, eng: 'plane', aircraft: 'plane', takeoffSpeed: 190, colors: ['#dc2626', '#2563eb', '#f8fafc'] },
+        plane_prestige: { name: 'JATO PRESTIGE GOLD', look: 'plane_jet', trim: '#fde047', exclusive: true, w: 96, h: 100, hitR: 32, maxSpeed: 760, accel: 400, reverse: 100, turn: 2.0, hp: 380, mass: 2.6, eng: 'plane', aircraft: 'plane', takeoffSpeed: 300, colors: ['#1c1917'] },
+        plane_nighthawk: { name: 'CAÇA NIGHTHAWK', look: 'plane_f22', trim: '#c084fc', exclusive: true, w: 92, h: 78, hitR: 30, maxSpeed: 880, accel: 520, reverse: 120, turn: 2.6, hp: 480, mass: 2.4, eng: 'plane', aircraft: 'plane', takeoffSpeed: 310, armed: 'f22', colors: ['#1e1b4b'] }
       };
 
       const SPORT_CARS = new Set(['supercar', 'hypercar', 'gt', 'coupe', 'muscle']);
@@ -2029,6 +2037,8 @@
         jobXp: { police: 0, fire: 0, ems: 0, taxi: 0 },
         houses: [],
         garages: {},
+        hangarsOwned: [],
+        hangars: {},
         activeEmergencies: [],
         saveTimer: 0,
         spawnTimer: 0,
@@ -2513,6 +2523,23 @@
         city.buildings.push({ x: ap.x + 1320, y: ap.y + 120, w: 120, h: 120, h25d: 0.48, color: '#64748b', roof: '#334155', trim: '#38bdf8', arch: 'glass', isTower: true, label: 'TORRE', labelColor: '#facc15' });
         city.buildings.push({ x: ap.x + 1580, y: ap.y + 110, w: 340, h: 210, h25d: 0.19, color: '#64748b', roof: '#526079', trim: '#cbd5e1', arch: 'concrete', label: 'HANGAR 01', labelColor: '#e2e8f0' });
         city.buildings.push({ x: ap.x + 2000, y: ap.y + 110, w: 340, h: 210, h25d: 0.19, color: '#64748b', roof: '#526079', trim: '#cbd5e1', arch: 'concrete', label: 'HANGAR 02', labelColor: '#e2e8f0' });
+
+        // Aviação executiva (sul da pista): loja METRO AERO e hangares particulares à venda
+        AERO_SHOP.bx = ap.x + 380; AERO_SHOP.by = ap.y + 1480;
+        AERO_SHOP.door = { x: AERO_SHOP.bx + 270, y: AERO_SHOP.by - 18 };
+        AERO_SHOP.delivery = { x: ap.x + 700, y: ap.y + 1170 };
+        city.buildings.push({ x: AERO_SHOP.bx, y: AERO_SHOP.by, w: 540, h: 220, h25d: 0.2, color: '#1e293b', roof: '#0f172a', trim: '#facc15', arch: 'glass', label: 'METRO AERO • LOJA DE AERONAVES', labelColor: '#facc15' });
+        HANGARS.forEach(hg => {
+          hg.bx = ap.x + hg.dx; hg.by = ap.y + 1420;
+          hg.door = { x: hg.bx + hg.w / 2, y: hg.by - 18 };
+          hg.slots = [];
+          const gap = hg.w / hg.tier;
+          for (let k = 0; k < hg.tier; k++) hg.slots.push({ x: hg.bx + gap * (k + 0.5), y: ap.y + 1170 });
+          hg.slotCars = new Array(hg.tier).fill(null);
+          hg.building = { x: hg.bx, y: hg.by, w: hg.w, h: 300, h25d: 0.22, color: '#64748b', roof: '#475569', trim: '#facc15', arch: 'concrete', label: '', labelColor: '#facc15' };
+          city.buildings.push(hg.building);
+          updateHangarLabel(hg);
+        });
 
         // Tanques de combustível de aviação explodíveis
         for (let ft = 0; ft < 4; ft++) {
@@ -3067,6 +3094,8 @@
             jobXp: state.jobXp,
             houses: state.houses,
             garages: state.garages,
+            hangarsOwned: state.hangarsOwned || [],
+            hangars: state.hangars || {},
             upgrades: state.upgrades
           }));
         } catch (e) { /* armazenamento indisponível */ }
@@ -3102,6 +3131,16 @@
               state.upgrades[t] = u;
             });
           }
+          if (Array.isArray(d.hangarsOwned)) state.hangarsOwned = d.hangarsOwned.filter(id => HANGARS.some(h => h.id === id));
+          if (d.hangars && typeof d.hangars === 'object') {
+            state.hangars = {};
+            Object.keys(d.hangars).forEach(id => {
+              const hg = HANGARS.find(h => h.id === id);
+              if (!hg || !Array.isArray(d.hangars[id])) return;
+              state.hangars[id] = d.hangars[id].slice(0, hg.tier).map(c => (c && VEHICLE_TYPES[c.type] && VEHICLE_TYPES[c.type].aircraft ? { type: c.type, color: typeof c.color === 'string' ? c.color : null } : null));
+            });
+          }
+          HANGARS.forEach(updateHangarLabel);
           if (d.garages && typeof d.garages === 'object') {
             Object.keys(d.garages).forEach(id => {
               const hh = HOUSES.find(h => h.id === id);
@@ -3344,6 +3383,190 @@
       ];
       const TAXI_STAND = { x: 5120, y: 4218, spots: [{ x: 5030, y: 4218 }, { x: 5120, y: 4218 }, { x: 5210, y: 4218 }] };
       const ownsHouse = id => state.houses.includes(id);
+
+      // ==================== AVIAÇÃO: LOJA METRO AERO + HANGARES ====================
+      const AERO_SHOP = { name: 'METRO AERO', icon: '🛩️', color: '#facc15',
+        stock: [
+          ['plane_cessna', 90000], ['heli_civil', 120000], ['plane_stunt', 180000], ['heli_gold', 220000], ['heli_swift', 260000],
+          ['heli_vip', 380000], ['plane_jet', 450000], ['plane_prestige', 900000], ['heli_comanche', 1200000], ['plane_nighthawk', 2000000]
+        ] };
+      const HANGARS = [
+        { id: 'hgA', name: 'Hangar H3', dx: 1250, w: 700, tier: 3, price: 80000 },
+        { id: 'hgB', name: 'Hangar H4 VIP', dx: 2150, w: 1000, tier: 5, price: 250000 }
+      ];
+      const ownsHangar = id => (state.hangarsOwned || []).includes(id);
+      function ensureHangar(hg) {
+        state.hangars = state.hangars || {};
+        let H = state.hangars[hg.id];
+        if (!Array.isArray(H)) { H = new Array(hg.tier).fill(null); state.hangars[hg.id] = H; }
+        while (H.length < hg.tier) H.push(null);
+        return H;
+      }
+      function updateHangarLabel(hg) {
+        if (!hg.building) return;
+        hg.building.label = ownsHangar(hg.id) ? `${hg.name.toUpperCase()} • SEU (${hg.tier} VAGAS)` : `${hg.name.toUpperCase()} • À VENDA $${hg.price.toLocaleString('pt-BR')}`;
+        hg.building.labelColor = ownsHangar(hg.id) ? '#4ade80' : '#facc15';
+      }
+      const aircraftIcon = t => VEHICLE_TYPES[t].aircraft === 'heli' ? '🚁' : (VEHICLE_TYPES[t].armed ? '🛩️' : '✈️');
+      function nearAeroShop() {
+        if (player.vehicle || player.freefall || player.parachute || taxiRiding() || !AERO_SHOP.door) return false;
+        return dist(player.x, player.y, AERO_SHOP.door.x, AERO_SHOP.door.y) < 50;
+      }
+      function nearHangarDoor() {
+        if (player.vehicle || player.freefall || player.parachute || taxiRiding()) return null;
+        return HANGARS.find(hg => hg.door && dist(player.x, player.y, hg.door.x, hg.door.y) < 60) || null;
+      }
+      function hangarNear() {
+        const v = player.vehicle;
+        if (!v || !v.aircraft) return null;
+        return HANGARS.find(hg => hg.slots && ownsHangar(hg.id) && v.x > hg.bx - 120 && v.x < hg.bx + hg.w + 120 && Math.abs(v.y - hg.slots[0].y) < 260) || null;
+      }
+      function openAeroShop() {
+        togglePhone(true);
+        phone.screen = 'aeroshop';
+        phone.sel = 2;
+        renderPhone();
+        sound.playBeep(760, 0.05);
+      }
+      function aeroShopItems() {
+        const paint = PAINTS[state.paintIdx || 0];
+        const total = player.money + player.bank;
+        const items = [
+          { icon: '🛩️', title: 'METRO AERO — Aeronaves', sub: `Dinheiro $${player.money.toLocaleString('pt-BR')} • Banco $${player.bank.toLocaleString('pt-BR')}`, info: true },
+          { icon: '🎨', title: `Pintura: ${paint.name}`, sub: 'Toque para trocar a cor (modelos exclusivos usam a pintura de fábrica se não escolher)', run: () => { state.paintIdx = ((state.paintIdx || 0) + 1) % PAINTS.length; } }
+        ];
+        AERO_SHOP.stock.forEach(([t, price]) => {
+          const s2 = VEHICLE_TYPES[t];
+          const kt = Math.round(s2.maxSpeed * 0.42);
+          const extra = s2.armed ? ' • ARMADO' : '';
+          items.push({
+            icon: aircraftIcon(t),
+            title: `${s2.exclusive ? '⭐ ' : ''}${s2.name} — $${price.toLocaleString('pt-BR')}`,
+            sub: `${s2.exclusive ? 'EXCLUSIVO • ' : ''}${kt} KT${extra} • ${total >= price ? 'toque para comprar' : 'faltam $' + (price - total).toLocaleString('pt-BR')}`,
+            run: () => buyAircraft(t, price)
+          });
+        });
+        HANGARS.forEach(hg => {
+          const own = ownsHangar(hg.id);
+          const H = ensureHangar(hg);
+          items.push({
+            icon: own ? '🏗️' : '🏷️',
+            title: own ? `${hg.name} (seu)` : `${hg.name} — $${hg.price.toLocaleString('pt-BR')}`,
+            sub: own ? `Vagas ${H.filter(Boolean).length}/${hg.tier}: ${H.filter(Boolean).map(c => VEHICLE_TYPES[c.type].name.split(' ')[0]).join(', ') || 'vazio'} • GPS` : `${hg.tier} vagas para aviões e helicópteros • compre na porta do hangar • GPS`,
+            run: () => { if (hg.door) { state.waypoint = { x: hg.door.x, y: hg.door.y }; showPhoneToast('🏗️', hg.name, 'Marcado no mapa e no radar.'); } }
+          });
+        });
+        return items;
+      }
+      function buyAircraft(t, price) {
+        if (!payPrice(price, `Compra: ${VEHICLE_TYPES[t].name}`)) {
+          sound.playFail();
+          showPhoneToast('🛩️', 'METRO AERO', `Essa aeronave custa $${price.toLocaleString('pt-BR')}. Faltam $${(price - player.money - player.bank).toLocaleString('pt-BR')}.`);
+          return;
+        }
+        const sp = AERO_SHOP.delivery;
+        for (let i = vehicles.length - 1; i >= 0; i--) {
+          const o = vehicles[i];
+          if (o.driver === null && !o.missionCar && !o.garageHome && !o.hangarHome && !o.playerOwned && dist(o.x, o.y, sp.x, sp.y) < 140) vehicles.splice(i, 1);
+        }
+        const paint = PAINTS[state.paintIdx || 0];
+        const v = createVehicle(t, sp.x, sp.y, -Math.PI / 2, 'player', paint.c);
+        v.playerOwned = true;
+        vehicles.push(v);
+        player.vehicle = v;
+        player.x = v.x; player.y = v.y;
+        togglePhone(false);
+        state.stats.aircraftBought = (state.stats.aircraftBought || 0) + 1;
+        saveGame();
+        sound.playSuccess();
+        state.cam.shake = Math.max(state.cam.shake, 3);
+        spawnParticles(v.x, v.y, 40, '#facc15', 60, 260, 2, 5, 0.4, 1);
+        showBanner(`🛩️ AERONAVE NOVA: ${v.name}!`, '#facc15', 3);
+        const hg = HANGARS.find(h => ownsHangar(h.id) && ensureHangar(h).some(c => !c));
+        if (hg) {
+          const k = ensureHangar(hg).findIndex(c => !c);
+          state.waypoint = { x: hg.slots[k].x, y: hg.slots[k].y };
+          phoneMsg('METRO AERO', '🛩️', `Parabéns pelo ${v.name}! Marquei no GPS uma vaga livre do ${hg.name}. Pare a aeronave na vaga para guardar e ela fica salva.`);
+        } else {
+          phoneMsg('METRO AERO', '🛩️', `Parabéns pelo ${v.name}! Para ele ficar salvo, compre um hangar aqui no aeroporto (porta do hangar) e pare a aeronave numa vaga.`);
+        }
+      }
+      function hangarInteract(hg) {
+        if (ownsHangar(hg.id)) {
+          const H = ensureHangar(hg);
+          saveGame();
+          sound.playSuccess();
+          showBanner(`🏗️ ${hg.name.toUpperCase()}: ${H.filter(Boolean).length}/${hg.tier} VAGAS OCUPADAS — JOGO SALVO`, '#4ade80', 2.6);
+          return;
+        }
+        if (!payPrice(hg.price, `Compra: ${hg.name}`)) {
+          sound.playFail();
+          showBanner(`${hg.name.toUpperCase()} CUSTA $${hg.price.toLocaleString('pt-BR')} — FALTAM $${(hg.price - player.money - player.bank).toLocaleString('pt-BR')}`, '#ef4444', 2.8);
+          return;
+        }
+        state.hangarsOwned = state.hangarsOwned || [];
+        state.hangarsOwned.push(hg.id);
+        ensureHangar(hg);
+        updateHangarLabel(hg);
+        saveGame();
+        sound.playSuccess();
+        state.cam.shake = Math.max(state.cam.shake, 4);
+        spawnParticles(hg.door.x, hg.door.y, 30, '#facc15', 60, 240, 2, 5, 0.4, 1);
+        showBanner(`🏗️ PARABÉNS! VOCÊ COMPROU O ${hg.name.toUpperCase()}`, '#facc15', 3.2);
+        phoneMsg('METRO AERO', '🛩️', `O ${hg.name} é seu! Ele tem ${hg.tier} vagas na frente para aviões e helicópteros. Pare (ou pouse) qualquer aeronave numa vaga para guardar: ela fica salva e reparada.`);
+      }
+      function hangarAircraftFor(hg, k, H) {
+        const sp = hg.slots[k];
+        const v = createVehicle(H[k].type, sp.x, sp.y, -Math.PI / 2, null, H[k].color || null);
+        v.hangarHome = hg.id; v.hangarSlot = k; v.playerOwned = true;
+        vehicles.push(v);
+        hg.slotCars[k] = v;
+        if (!H[k].color) H[k].color = v.color;
+      }
+      function spawnHangarAircraft() {
+        HANGARS.forEach(hg => {
+          if (!hg.slots || !ownsHangar(hg.id)) return;
+          const H = ensureHangar(hg);
+          hg.slotCars = new Array(hg.tier).fill(null);
+          H.forEach((c, k) => { if (c && VEHICLE_TYPES[c.type]) hangarAircraftFor(hg, k, H); });
+        });
+      }
+      function updateHangars() {
+        let changed = false;
+        HANGARS.forEach(hg => {
+          if (!hg.slots || !ownsHangar(hg.id)) return;
+          const H = ensureHangar(hg);
+          const dP = dist(player.x, player.y, hg.door.x, hg.door.y);
+          hg.slots.forEach((sp, k) => {
+            let car = hg.slotCars[k];
+            if (car && (car.destroyed || !vehicles.includes(car))) {
+              if (car.destroyed && H[k]) { H[k] = null; changed = true; }
+              hg.slotCars[k] = null; car = null;
+            }
+            if (car) {
+              const d = dist(car.x, car.y, sp.x, sp.y);
+              if (d > 220 || car.altitude > 20 || (d > 80 && car.driver !== 'player' && Math.abs(car.speed) < 30)) {
+                car.hangarHome = null; hg.slotCars[k] = null; H[k] = null; car = null; changed = true;
+              }
+            }
+            if (!car) {
+              const pv = vehicles.find(v => v.aircraft && !v.destroyed && !v.scripted && !v.missionCar && !v.hangarHome && (v.altitude || 0) < 4 && Math.abs(v.speed) < 40 && (v.driver === null || v.driver === 'player') && dist(v.x, v.y, sp.x, sp.y) < 75);
+              if (pv) {
+                H[k] = { type: pv.type, color: pv.color };
+                pv.hangarHome = hg.id; pv.hangarSlot = k; pv.playerOwned = true;
+                hg.slotCars[k] = pv;
+                pv.hp = pv.maxHp; pv.burning = false;
+                changed = true;
+                sound.playSuccess();
+                showBanner(`🛬 ${pv.name} GUARDADO NO ${hg.name.toUpperCase()} — VAGA ${k + 1} (REPARADO)`, '#4ade80', 2.8);
+              } else if (H[k] && VEHICLE_TYPES[H[k].type] && dP > 900 && dP < 2600 && !vehicles.some(v => !v.destroyed && dist(v.x, v.y, sp.x, sp.y) < 70)) {
+                hangarAircraftFor(hg, k, H);
+              }
+            }
+          });
+        });
+        if (changed) saveGame();
+      }
 
       function buildHouseLot(h, bx, by) {
         let pal = [null,
@@ -3871,6 +4094,7 @@
           });
         });
         if (changed) saveGame();
+        updateHangars();
         TAXI_STAND.spots.forEach(sp => {
           const d = dist(player.x, player.y, sp.x, sp.y);
           if (d > 1700 || d < 750 || !free(sp.x, sp.y)) return;
@@ -3885,6 +4109,7 @@
           G.forEach((c, k) => { if (c && VEHICLE_TYPES[c.type]) garageCarFor(h, k, G); });
         });
         TAXI_STAND.spots.forEach(sp => vehicles.push(createVehicle('taxi', sp.x, sp.y, 0, null)));
+        spawnHangarAircraft();
       }
       function garageNear() {
         const v = player.vehicle;
@@ -4286,7 +4511,7 @@
         const s = VEHICLE_TYPES[typeKey];
         const underglowPalette = ['#ec4899', '#06b6d4', '#a855f7', '#facc15'];
         return {
-          type: typeKey, name: s.name,
+          type: typeKey, name: s.name, look: s.look || typeKey, trim: s.trim || null,
           x, y, angle, turretAngle: angle,
           vx: 0, vy: 0, speed: 0, lean: 0,
           altitude: 0, rpm: 0, pitch: 0, roll: 0, bank: 0,
@@ -5650,6 +5875,8 @@
         // Banco Metro
         { const hs = nearHouse(); if (hs) { houseInteract(hs); return; } }
         { const dl = nearDealer(); if (dl) { openDealer(dl); return; } }
+        if (nearAeroShop()) { openAeroShop(); return; }
+        { const hg = nearHangarDoor(); if (hg) { hangarInteract(hg); return; } }
         if (nearBank()) { openBankModal(); return; }
 
         // Entrar em loja de armas ARSENAL
@@ -5692,8 +5919,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.17';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • veículos não atravessam mais paredes e casas`;
+      const GAME_VERSION = '2.18';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • hangares e loja de aeronaves com modelos exclusivos no aeroporto`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -6979,7 +7206,7 @@
           const gasKey = !!(state.keys['KeyW'] || state.keys['ArrowUp'] || state.touch.buttons['gas']);
           const boostKey = !!(state.keys['ShiftLeft'] || state.keys['ShiftRight'] || state.touch.buttons['nitro']);
           if (pv && pv.aircraft) {
-            sound.updateAircraft(pv.aircraft, pv.type, pv.aircraft === 'heli' ? pv.rpm : 1, pSpdRatio, gasKey, boostKey, 1);
+            sound.updateAircraft(pv.aircraft, pv.look || pv.type, pv.aircraft === 'heli' ? pv.rpm : 1, pSpdRatio, gasKey, boostKey, 1);
           } else {
             // aeronave de IA mais próxima (ex.: helicóptero da polícia) com volume pela distância
             let near = null, nd = 1300;
@@ -6989,7 +7216,7 @@
               const d = dist(o.x, o.y, state.cam.x, state.cam.y);
               if (d < nd) { nd = d; near = o; }
             }
-            if (near) sound.updateAircraft(near.aircraft, near.type, near.aircraft === 'heli' ? Math.max(0.6, near.rpm || 0) : 1, Math.abs(near.speed || 0) / near.maxSpeed, false, false, clamp(1 - nd / 1300, 0, 1) * 0.7);
+            if (near) sound.updateAircraft(near.aircraft, near.look || near.type, near.aircraft === 'heli' ? Math.max(0.6, near.rpm || 0) : 1, Math.abs(near.speed || 0) / near.maxSpeed, false, false, clamp(1 - nd / 1300, 0, 1) * 0.7);
             else sound.updateAircraft(null);
           }
         }
@@ -8448,6 +8675,54 @@
             ctx.fillRect(ap.x + 360 + f * 210, ap.y + 295, 22, 62);
           }
 
+          // Aviação executiva: taxiway até a pista + pátio de concreto
+          ctx.fillStyle = '#4b5563';
+          ctx.fillRect(ap.x + 1100, ap.y + 805, 110, 170);
+          ctx.fillRect(ap.x + 2500, ap.y + 805, 110, 170);
+          ctx.fillStyle = '#7c8797';
+          ctx.fillRect(ap.x + 300, ap.y + 960, 2950, 760);
+          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
+          [ap.x + 1155, ap.x + 2555].forEach(tx => { ctx.beginPath(); ctx.moveTo(tx, ap.y + 715); ctx.lineTo(tx, ap.y + 1060); ctx.stroke(); });
+          ctx.beginPath(); ctx.moveTo(ap.x + 360, ap.y + 1060); ctx.lineTo(ap.x + 3190, ap.y + 1060); ctx.stroke();
+          ctx.fillStyle = 'rgba(15,23,42,0.55)';
+          ctx.font = '900 30px monospace'; ctx.textAlign = 'center';
+          ctx.fillText('AVIAÇÃO EXECUTIVA', ap.x + 1775, ap.y + 1012);
+          // Vaga de entrega da loja
+          if (AERO_SHOP.delivery) {
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.75)'; ctx.lineWidth = 4; ctx.setLineDash([16, 10]);
+            ctx.strokeRect(AERO_SHOP.delivery.x - 85, AERO_SHOP.delivery.y - 85, 170, 170);
+            ctx.setLineDash([]);
+            ctx.fillStyle = 'rgba(250, 204, 21, 0.8)'; ctx.font = '900 16px monospace';
+            ctx.fillText('ENTREGA METRO AERO', AERO_SHOP.delivery.x, AERO_SHOP.delivery.y + 105);
+          }
+          // Vagas dos hangares (verdes se o hangar é seu)
+          HANGARS.forEach(hg => {
+            if (!hg.slots) return;
+            const own = ownsHangar(hg.id);
+            const gap = hg.w / hg.tier;
+            hg.slots.forEach((sp, k) => {
+              ctx.strokeStyle = own ? 'rgba(74, 222, 128, 0.85)' : 'rgba(250, 204, 21, 0.55)';
+              ctx.lineWidth = 4;
+              ctx.strokeRect(sp.x - gap / 2 + 12, sp.y - 95, gap - 24, 190);
+              ctx.fillStyle = own ? 'rgba(74, 222, 128, 0.85)' : 'rgba(250, 204, 21, 0.6)';
+              ctx.font = '900 18px monospace';
+              ctx.fillText(`${hg.name.split(' ')[1]}-${k + 1}`, sp.x, sp.y + 118);
+            });
+            // Portão do hangar
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(hg.bx + 40, hg.by - 10, hg.w - 80, 12);
+          });
+          // Marcadores de porta (loja e hangares)
+          const pulse = 0.5 + Math.sin(state.time * 4) * 0.25;
+          [[AERO_SHOP.door, '#facc15']].concat(HANGARS.map(hg => [hg.door, ownsHangar(hg.id) ? '#4ade80' : '#facc15'])).forEach(([dr, col]) => {
+            if (!dr) return;
+            ctx.globalAlpha = pulse;
+            ctx.strokeStyle = col; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(dr.x, dr.y, 26, 0, Math.PI * 2); ctx.stroke();
+            ctx.globalAlpha = 1;
+          });
+          ctx.textAlign = 'center';
+
           // Biruta animada
           const wsX = ap.x + 1480, wsY = ap.y + 560;
           ctx.fillStyle = '#f97316';
@@ -9650,11 +9925,11 @@
           ctx.fill();
         }
 
-        if (v.aircraft === 'heli' && v.type === 'heli_chinook') {
+        if (v.aircraft === 'heli' && v.look === 'heli_chinook') {
           drawChinook(v, hw, hh);
         } else if (v.aircraft === 'heli') {
           const bodyCol = v.destroyed ? '#1e293b' : v.color;
-          const milH = v.type === 'heli_apache' || v.type === 'heli_blackhawk';
+          const milH = v.look === 'heli_apache' || v.look === 'heli_blackhawk';
 
           // Esquis de pouso tubulares com suportes transversais
           ctx.strokeStyle = '#94a3b8';
@@ -9670,7 +9945,7 @@
 
           // Asas curtas com casulos de foguetes no Apache Militar
           if (milH) {
-            ctx.fillStyle = v.type === 'heli_blackhawk' ? '#111827' : '#1a2e05';
+            ctx.fillStyle = v.look === 'heli_blackhawk' ? '#111827' : '#1a2e05';
             roundBox(ctx, -2, -hh - 9, 16, v.h + 18, 3);
             ctx.fill();
             ctx.fillStyle = '#090d16';
@@ -9694,7 +9969,7 @@
           ctx.closePath();
           ctx.fill();
 
-          ctx.fillStyle = v.type === 'heli_police' ? '#38bdf8' : milH ? (v.type === 'heli_blackhawk' ? '#4b5563' : '#4d7c0f') : '#ef4444';
+          ctx.fillStyle = v.look === 'heli_police' ? '#38bdf8' : milH ? (v.look === 'heli_blackhawk' ? '#4b5563' : '#4d7c0f') : '#ef4444';
           ctx.fillRect(-hw + 2, -9, 7, 18);
 
           // Rotor de cauda giratório
@@ -9714,7 +9989,7 @@
 
           // Faixa lateral tática no Águia Policial e Maverick
           if (!v.destroyed) {
-            ctx.fillStyle = v.type === 'heli_police' ? '#f8fafc' : milH ? (v.type === 'heli_blackhawk' ? '#4b5563' : '#4d7c0f') : '#0284c7';
+            ctx.fillStyle = v.trim || (v.look === 'heli_police' ? '#f8fafc' : milH ? (v.look === 'heli_blackhawk' ? '#4b5563' : '#4d7c0f') : '#0284c7');
             ctx.fillRect(-hw * 0.15, -hh * 0.76, hw * 0.65, 2.5);
             ctx.fillRect(-hw * 0.15, hh * 0.76 - 2.5, hw * 0.65, 2.5);
           }
@@ -9745,7 +10020,7 @@
           }
 
           // Holofote do Águia Policial
-          if (v.type === 'heli_police' && v.spotlightOn && !v.destroyed) {
+          if (v.look === 'heli_police' && v.spotlightOn && !v.destroyed) {
             const sGrad = ctx.createLinearGradient(hw * 0.7, 0, hw + 230, 0);
             sGrad.addColorStop(0, 'rgba(224, 242, 254, 0.58)');
             sGrad.addColorStop(1, 'rgba(224, 242, 254, 0)');
@@ -9779,7 +10054,7 @@
         } else if (v.aircraft === 'plane') {
           const bodyCol = v.destroyed ? '#1e293b' : v.color;
 
-          if (v.type === 'plane_f22') {
+          if (v.look === 'plane_f22') {
             // Caça F-22 Raptor Stealth com chine, asas delta, derivas duplas e pós-combustão
             ctx.fillStyle = bodyCol;
             ctx.beginPath();
@@ -9833,7 +10108,7 @@
               ctx.beginPath(); ctx.ellipse(-hw - flameLen * 0.25, -6, flameLen * 0.32, 2.5, 0, 0, Math.PI * 2); ctx.fill();
               ctx.beginPath(); ctx.ellipse(-hw - flameLen * 0.25, 6, flameLen * 0.32, 2.5, 0, 0, Math.PI * 2); ctx.fill();
             }
-          } else if (v.type === 'plane_a10') {
+          } else if (v.look === 'plane_a10') {
             // A-10 Thunderbolt: asas retas, motores traseiros, cauda dupla e boca de tubarão
             ctx.fillStyle = bodyCol;
             ctx.beginPath();
@@ -9876,7 +10151,7 @@
               ctx.fillStyle = 'rgba(148,163,184,0.35)';
               ctx.beginPath(); ctx.ellipse(-hw * 0.72 - 8, -15, 9, 3, 0, 0, Math.PI * 2); ctx.ellipse(-hw * 0.72 - 8, 15, 9, 3, 0, 0, Math.PI * 2); ctx.fill();
             }
-          } else if (v.type === 'plane_bomber') {
+          } else if (v.look === 'plane_bomber') {
             // B-2 Spirit: asa voadora com bordo de fuga em "W"
             ctx.fillStyle = bodyCol;
             ctx.beginPath();
@@ -9911,7 +10186,7 @@
             // compartimento de bombas
             ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1;
             ctx.strokeRect(-hw * 0.2, -6, hw * 0.55, 12);
-          } else if (v.type === 'plane_c130') {
+          } else if (v.look === 'plane_c130') {
             // C-130 Hércules: asa alta reta com 4 turboélices
             ctx.fillStyle = bodyCol;
             ctx.beginPath();
@@ -9946,7 +10221,7 @@
             roundBox(ctx, hw - 16, -8, 10, 16, 4); ctx.fill();
             ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center';
             ctx.fillText('★', 14, -hh * 0.82); ctx.fillText('★', 14, hh * 0.86);
-          } else if (v.type === 'plane_airliner') {
+          } else if (v.look === 'plane_airliner') {
             // Airliner 747 Comercial com asas enflechadas, 4 turbinas e janelas de passageiros
             ctx.fillStyle = bodyCol;
             ctx.beginPath();
@@ -10009,7 +10284,7 @@
             // Cockpit frontal
             roundBox(ctx, hw * 0.66, -hh * 0.11, hw * 0.24, hh * 0.22, 6);
             ctx.fill();
-          } else if (v.type === 'plane_jet') {
+          } else if (v.look === 'plane_jet') {
             // Jato Executivo de Luxo com asas enflechadas, winglets e turbinas traseiras
             ctx.fillStyle = bodyCol;
             ctx.beginPath();
@@ -10082,6 +10357,11 @@
             }
           }
 
+          if (v.trim && !v.destroyed) {
+            ctx.strokeStyle = v.trim; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(-hw * 0.85, 0); ctx.lineTo(hw * 0.8, 0); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(-hw * 0.2, -hh * 0.82); ctx.lineTo(-hw * 0.2, hh * 0.82); ctx.stroke();
+          }
           // Luzes de navegação nas pontas das asas de todos os aviões
           if (!v.destroyed) {
             ctx.fillStyle = '#ef4444';
@@ -10786,6 +11066,8 @@
         mmCtx.fillRect(ap.x, ap.y, ap.w, ap.h);
         mmCtx.fillStyle = '#94a3b8';
         mmCtx.fillRect(ap.x + 180, ap.y + 620, 3200, 190);
+        mmCtx.fillStyle = '#475569';
+        mmCtx.fillRect(ap.x + 300, ap.y + 960, 2950, 760);
         mmCtx.fillStyle = '#3f4a2f';
         mmCtx.fillRect(MILBASE.x, MILBASE.y, MILBASE.w, MILBASE.h);
         mmCtx.fillStyle = '#94a3b8';
@@ -11077,6 +11359,8 @@
         city.taxiBases.forEach(t => icon(t.x, t.y - 200, '🚕', 'Central de Táxi', '#facc15'));
         (city.workshops || []).forEach(w => icon(w.x, w.y, '🔧', 'Oficina Turbo', '#fb923c'));
         icon(city.airport.x + 1800, city.airport.y + 380, '✈️', 'Aeroporto', '#94a3b8');
+        if (AERO_SHOP.door) icon(AERO_SHOP.door.x, AERO_SHOP.door.y, '🛩️', 'METRO AERO (loja)', '#facc15');
+        HANGARS.forEach(hg => { if (hg.door) icon(hg.door.x, hg.door.y + 40, ownsHangar(hg.id) ? '🏗️' : '🏷️', ownsHangar(hg.id) ? hg.name : `${hg.name} $${hg.price.toLocaleString('pt-BR')}`, ownsHangar(hg.id) ? '#4ade80' : '#fbbf24'); });
         icon(MILBASE.x + 2600, MILBASE.y + 950, '🎖️', 'Base Militar', '#a3e635');
         icon(BEACH_START_X + 300, 1400, '🏖️', 'Praia do Sol', '#facc15');
         city.banks.forEach(b => icon(b.x, b.y, '🏦', 'Banco ' + b.name, '#22c55e'));
@@ -12285,9 +12569,21 @@
               run: () => { if (h.door) { state.waypoint = { x: h.door.x, y: h.door.y }; showPhoneToast('🏠', 'Imóveis', `${h.name} marcada no mapa e no radar.`); } }
             });
           });
+          HANGARS.forEach(hg => {
+            const own = ownsHangar(hg.id);
+            const H = ensureHangar(hg);
+            items.push({
+              icon: own ? '🏗️' : '🏷️',
+              title: `${hg.name} (Aeroporto)`,
+              sub: own ? `Hangar ${H.filter(Boolean).length}/${hg.tier}: ${H.filter(Boolean).map(c => VEHICLE_TYPES[c.type].name.split(' ')[0]).join(', ') || 'vazio'} • GPS` : `À venda: $${hg.price.toLocaleString('pt-BR')} • ${hg.tier} vagas para aeronaves • GPS`,
+              run: () => { if (hg.door) { state.waypoint = { x: hg.door.x, y: hg.door.y }; showPhoneToast('🏗️', 'Imóveis', `${hg.name} marcado no mapa e no radar.`); } }
+            });
+          });
+          items.push({ icon: '🛩️', title: 'Loja METRO AERO (Aeroporto)', sub: 'Aviões e helicópteros, inclusive exclusivos • GPS', run: () => { if (AERO_SHOP.door) { state.waypoint = { x: AERO_SHOP.door.x, y: AERO_SHOP.door.y }; showPhoneToast('🛩️', 'Imóveis', 'METRO AERO marcada no mapa e no radar.'); } } });
           return items;
         }
         if (phone.screen === 'dealer') return dealerItems();
+        if (phone.screen === 'aeroshop') return aeroShopItems();
         if (phone.screen === 'oficina') return workshopItems();
         if (phone.screen === 'reforco') return backupItems();
         if (phone.screen === 'delivery') return deliveryItems();
@@ -12449,7 +12745,7 @@
           });
           html += '</div>';
         } else {
-          const titles = { contacts: 'Contatos', emergency: 'Emergência', jobs: 'Plantão', reforco: 'Reforços 📡', delivery: 'Metro Entregas 🛵', settings: 'Ajustes', houses: 'Imóveis', oficina: 'Oficina Turbo 🔧', taxi: 'Táxi — para onde?', dealer: (DEALERS.find(x => x.id === phone.dealer) || DEALERS[0]).name };
+          const titles = { contacts: 'Contatos', emergency: 'Emergência', jobs: 'Plantão', reforco: 'Reforços 📡', delivery: 'Metro Entregas 🛵', settings: 'Ajustes', houses: 'Imóveis', oficina: 'Oficina Turbo 🔧', taxi: 'Táxi — para onde?', aeroshop: 'METRO AERO 🛩️', dealer: (DEALERS.find(x => x.id === phone.dealer) || DEALERS[0]).name };
           html += back(titles[phone.screen] || '');
           html += '<div class="ph-list">';
           getPhoneItems().forEach((it, i) => {
@@ -12706,7 +13002,16 @@
             const nearHs = nearHouse();
             const nearTx = nearCalledTaxi();
             const nearDl = nearDealer();
-            if (nearDl) {
+            const nearHg = nearHangarDoor();
+            if (nearAeroShop()) {
+              promptEl.style.display = 'block';
+              promptEl.textContent = state.touch.enabled ? 'Toque em 🛒 LOJA para ver as aeronaves da METRO AERO' : 'Pressione [E] para ver os aviões e helicópteros da METRO AERO (tem exclusivos!)';
+            } else if (nearHg) {
+              promptEl.style.display = 'block';
+              promptEl.textContent = ownsHangar(nearHg.id)
+                ? (state.touch.enabled ? `Toque em 🏗️ HANGAR — ${nearHg.name}: salvar` : `Pressione [E] para salvar o jogo (${nearHg.name}, ${ensureHangar(nearHg).filter(Boolean).length}/${nearHg.tier} vagas)`)
+                : (state.touch.enabled ? `Toque em 🏗️ HANGAR — comprar ${nearHg.name} por $${nearHg.price.toLocaleString('pt-BR')}` : `Pressione [E] para comprar o ${nearHg.name} por $${nearHg.price.toLocaleString('pt-BR')} (${nearHg.tier} vagas)`);
+            } else if (nearDl) {
               promptEl.style.display = 'block';
               promptEl.textContent = state.touch.enabled ? `Toque em ${nearDl.icon} LOJA para ver os carros da ${nearDl.name}` : `Pressione [E] para ver os carros da ${nearDl.name}`;
             } else if (nearTx) {
@@ -12734,7 +13039,17 @@
         } else {
           const gh = garageNear();
           const wsNear = nearWorkshop();
-          if (wsNear) {
+          const hgN = hangarNear();
+          if (hgN) {
+            const H = ensureHangar(hgN);
+            const used = H.filter(Boolean).length;
+            promptEl.style.display = 'block';
+            promptEl.textContent = player.vehicle.hangarHome === hgN.id
+              ? `✅ ${player.vehicle.name} está guardado no ${hgN.name} (${used}/${hgN.tier}) — decole ou saia para retirá-lo`
+              : used >= hgN.tier
+              ? `🛬 ${hgN.name} cheio (${used}/${hgN.tier}) — tire uma aeronave para liberar vaga`
+              : `🛬 ${hgN.name}: pare ou pouse numa vaga amarela para guardar (${used}/${hgN.tier})`;
+          } else if (wsNear) {
             promptEl.style.display = 'block';
             promptEl.textContent = state.touch.enabled ? `🔧 OFICINA TURBO ${wsNear.name.toUpperCase()} — toque em SAIR para abrir o menu de melhorias` : `🔧 OFICINA TURBO ${wsNear.name.toUpperCase()} — Pressione [E] para melhorar seu carro (${player.vehicle.name})`;
           } else if (gh) {
@@ -13237,6 +13552,8 @@
             if (nearCalledTaxi()) mode = 'taxi';
             else if (nearHouse()) mode = 'house';
             else if (nearDealer()) mode = 'shop';
+            else if (nearAeroShop()) mode = 'shop';
+            else if (nearHangarDoor()) mode = 'house';
             else if (nearBank()) mode = 'bank';
             else if (city.gunShops.some(gs => dist(player.x, player.y, gs.x, gs.y) < gs.r + 18)) mode = 'shop';
             else if (vehicles.some(o => !o.destroyed && dist(player.x, player.y, o.x, o.y) < 70)) mode = 'enter';
