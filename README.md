@@ -19,8 +19,9 @@ O jogo pode ser instalado como app no celular ou no PC e funciona **sem internet
 - Missões, corridas, saltos, nitro, pacotes escondidos e progresso salvo
 - Versão para celular com joystick, setas para dirigir e tela cheia
 - 🎮 Suporte a manete de PS4, PS5 e Xbox (USB ou Bluetooth), com mira no L2/LT, trava no alvo e menus navegáveis
-- 🗺️ Mapa maior (18000×18000) com bairros diferentes: Distrito Neon, Morro Colorido, Porto Metro, Jardim Atlântico, Vila Verde, Parque do Lago, Centro Novo e Zona Rural, além de estádio, shopping e universidade
+- 🗺️ Mapa maior (18000×18000) com bairros diferentes: Centro Histórico, Alto da Sé, Distrito Financeiro, Jardins, Bela Vista, Vila Boêmia, Vila Operária, Jardim das Acácias, Distrito Industrial, Porto Metro, Distrito Neon, Orla Dourada, Jardim Atlântico, Zona Sul, Vila Verde, Morro do Céu Azul, Parque do Lago, Centro Novo, Vale do Sol e Campos do Sul, além de estádio, shopping e universidade
 - 🔧 Oficinas Turbo: melhore motor, pneus, blindagem e nitro de qualquer carro, inclusive viaturas, ambulâncias, bombeiros e táxis
+- 🏠 31 imóveis à venda espalhados por todos os bairros, do barraco no morro (a partir de $2.500) à mansão pé na areia
 - 🚓 4 delegacias, 4 hospitais, 4 quartéis de bombeiros e 2 centrais de táxi, com veículos estacionados
 - ⚓ Porto Metro: cais com guindastes, navios de contêiner atracados, rebocadores, armazéns, pátios de contêineres, terminal de combustível (explode!) e farol no quebra-mar
 - 🌾 Zona rural maior: plantações, pastos com vacas, ovelhas e cavalos, pomares, sedes de fazenda, pivôs de irrigação, turbinas eólicas e usinas solares
@@ -51,10 +52,10 @@ Conecte a manete por USB ou Bluetooth e aperte qualquer botão; o jogo reconhece
 | Analógico esq. | Analógico esq. | Andar / esterçar / pilotar (no helicóptero: mover para frente, trás e lados) |
 | Analógico dir. | Analógico dir. | Mirar (trava automática no alvo) / virar o helicóptero |
 | RT | R2 | Atirar a pé / acelerar / subir helicóptero |
-| LT | L2 | Mirar a pé (trava no alvo) / frear e dar ré / descer helicóptero |
+| LT | L2 | Mirar a pé (trava no alvo) / frear e dar ré / frear helicóptero |
 | B | ○ | Atirar de dentro do veículo / canhão d'água |
 | A | ✕ | Freio de mão / abrir paraquedas / confirmar |
-| X | □ | Correr / nitro |
+| X | □ | Correr / nitro / descer helicóptero e avião |
 | Y | △ | Entrar / sair do veículo, lojas, casa e banco |
 | LB / RB | L1 / R1 | Trocar arma (a pé) / foguetes (aeronaves) |
 | Direcional ↑ ↓ ← → | Direcional ↑ ↓ ← → | Celular / plantão / rádio / sirene |

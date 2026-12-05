@@ -1211,10 +1211,10 @@
         <div class="ctrl-item"><span>Helicóptero: mover (frente, trás e lados) / virar</span><span class="ctrl-key">ANALÓGICO ESQ / DIR</span></div>
         <div class="ctrl-item"><span>Mirar (trava automática no alvo)</span><span class="ctrl-key">ANALÓGICO DIR</span></div>
         <div class="ctrl-item"><span>Atirar a pé / Acelerar / Subir helicóptero</span><span class="ctrl-key">RT / R2</span></div>
-        <div class="ctrl-item"><span>Mirar a pé (trava no alvo à frente) / Frear e dar ré / Descer helicóptero</span><span class="ctrl-key">LT / L2</span></div>
+        <div class="ctrl-item"><span>Mirar a pé (trava no alvo à frente) / Frear e dar ré / Frear helicóptero</span><span class="ctrl-key">LT / L2</span></div>
         <div class="ctrl-item"><span>Atirar de dentro do veículo / Canhão d'água</span><span class="ctrl-key">B / ○</span></div>
         <div class="ctrl-item"><span>Freio de mão / Subir avião / Abrir paraquedas / Confirmar</span><span class="ctrl-key">A / ✕</span></div>
-        <div class="ctrl-item"><span>Correr / Nitro / Descer avião</span><span class="ctrl-key">X / □</span></div>
+        <div class="ctrl-item"><span>Correr / Nitro / Descer helicóptero e avião</span><span class="ctrl-key">X / □</span></div>
         <div class="ctrl-item"><span>Entrar / Sair de veículo / Lojas, casa e banco</span><span class="ctrl-key">Y / △</span></div>
         <div class="ctrl-item"><span>Trocar arma (a pé) / Sirene silenciosa e tom (viatura)</span><span class="ctrl-key">LB / RB — L1 / R1</span></div>
         <div class="ctrl-item"><span>Foguetes e mísseis (aeronaves) / Holofote ou Rapel (heli)</span><span class="ctrl-key">RB / LB — R1 / L1</span></div>
@@ -1317,11 +1317,11 @@
         jeep: { name: 'JIPE MILITAR 4X4', w: 56, h: 30, maxSpeed: 440, accel: 390, reverse: 185, turn: 2.85, hp: 260, mass: 1.8, eng: 'truck', colors: ['#4d5a3a', '#a68a5b', '#3f4a2f'] },
         firetruck: { name: 'CAMINHÃO BOMBEIROS', w: 84, h: 33, maxSpeed: 320, accel: 250, reverse: 145, turn: 2.05, hp: 360, mass: 3.0, eng: 'heavy', emergency: 'fire', colors: ['#dc2626'] },
         ambulance: { name: 'AMBULÂNCIA SAMU', w: 66, h: 30, maxSpeed: 365, accel: 305, reverse: 165, turn: 2.45, hp: 220, mass: 1.9, eng: 'truck', emergency: 'ems', colors: ['#f8fafc'] },
-        heli_civil: { name: 'HELICÓPTERO MAVERICK', w: 76, h: 30, hitR: 26, maxSpeed: 460, accel: 340, reverse: 220, turn: 2.5, hp: 260, mass: 2.0, eng: 'heli', aircraft: 'heli', colors: ['#f8fafc', '#0284c7'] },
-        heli_police: { name: 'ÁGUIA POLICIAL', w: 78, h: 30, hitR: 26, maxSpeed: 495, accel: 370, reverse: 240, turn: 2.7, hp: 320, mass: 2.1, eng: 'heli', aircraft: 'heli', emergency: 'police', colors: ['#0f172a'] },
-        heli_apache: { name: 'APACHE MILITAR', w: 84, h: 32, hitR: 28, maxSpeed: 520, accel: 390, reverse: 250, turn: 2.6, hp: 480, mass: 2.5, eng: 'heli', aircraft: 'heli', armed: 'apache', colors: ['#365314'] },
-        heli_blackhawk: { name: 'BLACK HAWK UH-60', w: 88, h: 32, hitR: 29, maxSpeed: 545, accel: 410, reverse: 250, turn: 2.65, hp: 520, mass: 2.6, eng: 'heli', aircraft: 'heli', armed: 'blackhawk', colors: ['#2b333d'] },
-        heli_chinook: { name: 'CHINOOK CH-47', w: 120, h: 36, hitR: 38, maxSpeed: 430, accel: 300, reverse: 200, turn: 1.85, hp: 760, mass: 4.0, eng: 'heli', aircraft: 'heli', armed: 'cargo', colors: ['#4d5a3a'] },
+        heli_civil: { name: 'HELICÓPTERO MAVERICK', w: 76, h: 30, hitR: 26, maxSpeed: 357, accel: 720, reverse: 220, turn: 2.5, hp: 260, mass: 2.0, eng: 'heli', aircraft: 'heli', colors: ['#f8fafc', '#0284c7'] },
+        heli_police: { name: 'ÁGUIA POLICIAL', w: 78, h: 30, hitR: 26, maxSpeed: 357, accel: 740, reverse: 240, turn: 2.7, hp: 320, mass: 2.1, eng: 'heli', aircraft: 'heli', emergency: 'police', colors: ['#0f172a'] },
+        heli_apache: { name: 'APACHE MILITAR', w: 84, h: 32, hitR: 28, maxSpeed: 452, accel: 900, reverse: 250, turn: 2.6, hp: 480, mass: 2.5, eng: 'heli', aircraft: 'heli', armed: 'apache', colors: ['#365314'] },
+        heli_blackhawk: { name: 'BLACK HAWK UH-60', w: 88, h: 32, hitR: 29, maxSpeed: 452, accel: 900, reverse: 250, turn: 2.65, hp: 520, mass: 2.6, eng: 'heli', aircraft: 'heli', armed: 'blackhawk', colors: ['#2b333d'] },
+        heli_chinook: { name: 'CHINOOK CH-47', w: 120, h: 36, hitR: 38, maxSpeed: 452, accel: 860, reverse: 200, turn: 1.85, hp: 760, mass: 4.0, eng: 'heli', aircraft: 'heli', armed: 'cargo', colors: ['#4d5a3a'] },
         plane_cessna: { name: 'MONOMOTOR CESSNA', w: 74, h: 86, hitR: 28, maxSpeed: 540, accel: 260, reverse: 90, turn: 2.1, hp: 220, mass: 1.8, eng: 'plane', aircraft: 'plane', takeoffSpeed: 240, colors: ['#f8fafc'] },
         plane_jet: { name: 'JATO EXECUTIVO', w: 94, h: 98, hitR: 32, maxSpeed: 680, accel: 340, reverse: 100, turn: 1.9, hp: 310, mass: 2.6, eng: 'plane', aircraft: 'plane', takeoffSpeed: 310, colors: ['#f8fafc'] },
         plane_airliner: { name: 'AIRLINER 747', w: 138, h: 146, hitR: 44, maxSpeed: 640, accel: 270, reverse: 85, turn: 1.45, hp: 560, mass: 5.0, eng: 'plane', aircraft: 'plane', takeoffSpeed: 330, colors: ['#f8fafc'] },
@@ -2138,15 +2138,18 @@
       const PORT_SPECIAL = { '26,0': 'admin', '19,3': 'fuel', '23,0': 'fuel' };
       const FARM_VARIANTS = ['crops', 'pasture', 'orchard', 'farmhouse', 'pivot', 'turbines'];
       const FARM_NAMES = ['FAZENDA BOA VISTA', 'SÍTIO SÃO JOÃO', 'FAZENDA ESPERANÇA', 'SÍTIO DO VALE', 'FAZENDA AURORA', 'SÍTIO PÉ DE SERRA', 'FAZENDA SANTA LUZIA'];
+      // Favela (Morro do Céu Azul) no extremo oeste, bem longe da orla
+      const isFavela = (gx, gy) => gx <= 4 && gy >= 21 && gy <= 24;
       const isOldBlock = (gx, gy) => gx <= 18 && (gy <= 17 || (gy <= 19 && gx >= 8));
       function newDistrictKind(gx, gy) {
         const sp = NEW_SPECIAL_BLOCKS[gx + ',' + gy];
         if (sp) return sp;
         if (gy >= 28) return (gx * 5 + gy) % 7 === 2 ? 'solar' : 'farm';
+        if (isFavela(gx, gy)) return 'morro';
         if (gx >= 19) {
           if (gy <= 3) return 'port';
           if (gy <= 9) return 'neon';
-          if (gy <= 14) return 'morro';
+          if (gy <= 14) return gx >= 23 ? 'downtown' : 'suburb';
           if (gy <= 20) return 'suburb';
           return 'city';
         }
@@ -2156,19 +2159,25 @@
       }
       function districtName(gx, gy) {
         if (isOldBlock(gx, gy)) {
-          if (gx <= 3 && gy <= 3) return '🏭 ZONA INDUSTRIAL';
-          if (gx >= 4 && gx <= 9 && gy >= 3 && gy <= 8) return '🏢 CENTRO';
-          return '🌆 METRO CITY';
+          if (gx <= 3 && gy <= 3) return '🏭 DISTRITO INDUSTRIAL';
+          if (gx >= 4 && gx <= 9 && gy <= 2) return '⛪ ALTO DA SÉ';
+          if (gx >= 4 && gx <= 9 && gy <= 8) return '🏛️ CENTRO HISTÓRICO';
+          if (gx <= 3 && gy <= 9) return '🌳 JARDIM DAS ACÁCIAS';
+          if (gx >= 10 && gy <= 8) return '💼 DISTRITO FINANCEIRO';
+          if (gx <= 7 && gy <= 17) return '🏘️ VILA OPERÁRIA';
+          if (gy >= 15) return '🎭 VILA BOÊMIA';
+          if (gx <= 13) return '🌺 JARDINS';
+          return '🌇 BELA VISTA';
         }
-        if (gy >= 28) return '🌾 ZONA RURAL';
+        if (isFavela(gx, gy)) return '🎨 MORRO DO CÉU AZUL';
+        if (gy >= 28 || (gy >= 25 && gx <= 18)) return gx <= 13 ? '🌾 VALE DO SOL' : '🌻 CAMPOS DO SUL';
         if (gx >= 19) {
           if (gy <= 3) return '⚓ PORTO METRO';
           if (gy <= 9) return '🌃 DISTRITO NEON';
-          if (gy <= 14) return '🎨 MORRO COLORIDO';
+          if (gy <= 14) return '🏖️ ORLA DOURADA';
           if (gy <= 20) return '🌴 JARDIM ATLÂNTICO';
           return '🏟️ ZONA SUL';
         }
-        if (gy >= 25) return '🌾 ZONA RURAL';
         if (gx <= 7) return '🏡 VILA VERDE';
         if (gx >= 13) return '🏙️ CENTRO NOVO';
         return '🦆 PARQUE DO LAGO';
@@ -3273,13 +3282,37 @@
       const HOUSES = [
         { id: 'centro', gx: 7, gy: 6, name: 'Apartamento Centro', price: 0, tier: 1, cars: ['hatch'] },
         { id: 'vila', gx: 5, gy: 11, name: 'Casa da Vila', price: 15000, tier: 1, cars: ['sedan'] },
-        { id: 'porto', gx: 13, gy: 12, name: 'Casa do Porto', price: 28000, tier: 2, cars: ['pickup', 'moto'] },
+        { id: 'porto', gx: 13, gy: 12, name: 'Casa dos Ipês', price: 28000, tier: 2, cars: ['pickup', 'moto'] },
         { id: 'jardins', gx: 10, gy: 7, name: 'Sobrado Jardins', price: 35000, tier: 2, cars: ['suv', 'coupe'] },
         { id: 'oeste', gx: 2, gy: 9, name: 'Chácara Oeste', price: 45000, tier: 2, cars: ['muscle', 'pickup'] },
         { id: 'loft', gx: 17, gy: 5, name: 'Loft Leste', price: 60000, tier: 3, cars: ['coupe', 'supercar', 'moto'] },
         { id: 'cobertura', gx: 14, gy: 16, name: 'Cobertura Sul', price: 80000, tier: 3, cars: ['gt', 'supercar', 'moto'] },
-        { id: 'praia', gx: 18, gy: 12, name: 'Casa de Praia', price: 120000, tier: 4, cars: ['hypercar', 'supercar', 'coupe', 'moto'] },
-        { id: 'mansao', gx: 9, gy: 13, name: 'Mansão Alto Padrão', price: 250000, tier: 4, cars: ['limo', 'hypercar', 'gt', 'supercar'] }
+        { id: 'praia', gx: 18, gy: 12, name: 'Casa do Mirante', price: 120000, tier: 4, cars: ['hypercar', 'supercar', 'coupe', 'moto'] },
+        { id: 'mansao', gx: 9, gy: 13, name: 'Mansão Alto Padrão', price: 250000, tier: 4, cars: ['limo', 'hypercar', 'gt', 'supercar'] },
+        // Morro do Céu Azul (favela): os imóveis mais baratos da cidade
+        { id: 'barraco', gx: 1, gy: 22, name: 'Barraco do Morro', price: 2500, tier: 1, cars: ['moto'], style: 'morro' },
+        { id: 'laje', gx: 3, gy: 23, name: 'Casinha da Laje', price: 4500, tier: 1, cars: ['popular'], style: 'morro' },
+        { id: 'sobradinho', gx: 4, gy: 21, name: 'Sobradinho do Morro', price: 7500, tier: 2, cars: ['moto', 'popular'], style: 'morro' },
+        // Demais bairros
+        { id: 'industrial', gx: 2, gy: 1, name: 'Loft Industrial', price: 22000, tier: 2, cars: ['van', 'moto'] },
+        { id: 'se', gx: 6, gy: 1, name: 'Casarão da Sé', price: 40000, tier: 2, cars: ['sedan', 'perua'] },
+        { id: 'colonial', gx: 5, gy: 4, name: 'Sobrado Colonial', price: 32000, tier: 2, cars: ['perua', 'hatch'] },
+        { id: 'financeiro', gx: 13, gy: 7, name: 'Cobertura Financeira', price: 150000, tier: 4, cars: ['limo', 'supercar', 'gt', 'moto'] },
+        { id: 'acacias', gx: 1, gy: 6, name: 'Casa das Acácias', price: 18000, tier: 1, cars: ['hatch'] },
+        { id: 'operaria', gx: 2, gy: 15, name: 'Casa Operária', price: 9000, tier: 1, cars: ['popular'] },
+        { id: 'belavista', gx: 16, gy: 10, name: 'Apartamento Bela Vista', price: 26000, tier: 2, cars: ['coupe', 'hatch'] },
+        { id: 'boemia', gx: 10, gy: 18, name: 'Sobrado Boêmio', price: 21000, tier: 1, cars: ['muscle'] },
+        { id: 'galpao', gx: 20, gy: 2, name: 'Galpão do Porto', price: 30000, tier: 3, cars: ['van', 'pickup', 'moto'] },
+        { id: 'neon', gx: 24, gy: 7, name: 'Loft Neon', price: 70000, tier: 3, cars: ['coupe', 'moto', 'supercar'] },
+        { id: 'peareia', gx: 26, gy: 11, name: 'Mansão Pé na Areia', price: 300000, tier: 4, cars: ['hypercar', 'gt', 'supercar', 'moto'] },
+        { id: 'frentemar', gx: 25, gy: 13, name: 'Apartamento Frente Mar', price: 95000, tier: 3, cars: ['coupe', 'supercar', 'moto'] },
+        { id: 'atlantico', gx: 22, gy: 18, name: 'Casa Atlântica', price: 55000, tier: 2, cars: ['suv', 'coupe'] },
+        { id: 'zonasul', gx: 21, gy: 25, name: 'Casa da Zona Sul', price: 42000, tier: 2, cars: ['sedan', 'moto'] },
+        { id: 'vilaverde', gx: 5, gy: 18, name: 'Casa Vila Verde', price: 16000, tier: 1, cars: ['perua'] },
+        { id: 'lago', gx: 8, gy: 24, name: 'Chalé do Lago', price: 38000, tier: 2, cars: ['suv', 'pickup'] },
+        { id: 'centronovo', gx: 17, gy: 21, name: 'Studio Centro Novo', price: 24000, tier: 1, cars: ['hatch'] },
+        { id: 'sitio', gx: 10, gy: 27, name: 'Sítio Vale do Sol', price: 30000, tier: 2, cars: ['pickup', 'moto'] },
+        { id: 'fazenda', gx: 16, gy: 28, name: 'Fazenda Campos do Sul', price: 65000, tier: 3, cars: ['pickup', 'monster', 'moto'] }
       ];
       const DEALERS = [
         { id: 'popular', gx: 8, gy: 9, name: 'Auto Popular Metro', short: 'AUTO POPULAR', icon: '🚗', color: '#0ea5e9',
@@ -3307,11 +3340,15 @@
       const ownsHouse = id => state.houses.includes(id);
 
       function buildHouseLot(h, bx, by) {
-        const pal = [null,
+        let pal = [null,
           { c: '#e7d3b0', r: '#9a3412', t: '#fef3c7', arch: 'brick' },
           { c: '#f1f5f9', r: '#475569', t: '#cbd5e1', arch: 'modern' },
           { c: '#cbd5e1', r: '#1e293b', t: '#38bdf8', arch: 'modern' },
           { c: '#fafaf9', r: '#b45309', t: '#facc15', arch: 'modern' }][h.tier];
+        if (h.style === 'morro') {
+          const [mc, mr] = BRIGHT_HOUSES[(h.gx * 3 + h.gy) % BRIGHT_HOUSES.length];
+          pal = { c: mc, r: mr, t: '#f8fafc', arch: 'brick' };
+        }
         const w = h.tier >= 3 ? 210 : 190, hh = h.tier >= 3 ? 210 : 180;
         city.buildings.push({ x: bx + 40, y: by + 40, w, h: hh, h25d: h.tier === 3 ? 0.36 : 0.13 + h.tier * 0.03, color: pal.c, roof: pal.r, trim: pal.t, arch: pal.arch, label: h.name.toUpperCase(), labelColor: '#fde68a', house: h.id });
         // garagem com um portão por vaga
@@ -3328,7 +3365,13 @@
         h.doorAnim = new Array(n).fill(0);
         h.carSpot = h.slots[0];
         h.pool = h.tier >= 4 ? { x: bx + 34, y: by + 296, w: 150, h: 80 } : null;
-        if (!h.pool) {
+        if (h.style === 'morro') {
+          // Barracos vizinhos no lugar do jardim
+          [[34, 284, 70, 56], [114, 300, 62, 50], [34, 352, 58, 50]].forEach(([dx, dy, w2, h2], k) => {
+            const [wc, rc] = BRIGHT_HOUSES[(h.gx + h.gy + k * 3) % BRIGHT_HOUSES.length];
+            city.buildings.push({ x: bx + dx, y: by + dy, w: w2, h: h2, h25d: 0.08 + k * 0.02, color: wc, roof: rc, trim: '#f8fafc', arch: 'brick', hasWaterTower: k === 0 });
+          });
+        } else if (!h.pool) {
           city.trees.push({ x: bx + 70, y: by + 300, r: 20, palm: false });
           city.trees.push({ x: bx + 140, y: by + 372, r: 17, palm: false });
         } else {
@@ -3956,7 +3999,7 @@
         if (city.hospital) L.push({ icon: '🏥', name: 'Hospital Central', x: city.hospital.x, y: city.hospital.y + 70 });
         if (city.policeHQ) L.push({ icon: '🚓', name: 'Polícia HQ', x: city.policeHQ.x, y: city.policeHQ.y + 70 });
         city.hospitals.forEach(h => { if (h !== city.hospital) L.push({ icon: '🏥', name: h.name, x: h.x, y: h.y + 70 }); });
-        [['🏟️', 'Estádio Metro', 'stadium'], ['🛍️', 'Shopping Metro', 'mall'], ['🎓', 'Universidade', 'campus'], ['🦆', 'Parque do Lago', 'lake'], ['⚓', 'Porto Metro', 'port'], ['🌃', 'Distrito Neon', 'neon'], ['🎨', 'Morro Colorido', 'morro'], ['🌾', 'Zona Rural', 'farm']].forEach(([ic, nm, kd]) => {
+        [['🏟️', 'Estádio Metro', 'stadium'], ['🛍️', 'Shopping Metro', 'mall'], ['🎓', 'Universidade', 'campus'], ['🦆', 'Parque do Lago', 'lake'], ['⚓', 'Porto Metro', 'port'], ['🌃', 'Distrito Neon', 'neon'], ['🎨', 'Morro do Céu Azul', 'morro'], ['🌾', 'Zona Rural', 'farm']].forEach(([ic, nm, kd]) => {
           const blk = city.blocks.find(bb => bb.kind === kd);
           if (blk) { const rp = getNearestRoadPoint(blk.x + blk.w / 2, blk.y + blk.h + 60); L.push({ icon: ic, name: nm, x: rp.x, y: rp.y }); }
         });
@@ -5426,8 +5469,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.13';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • Porto Metro com navios e guindastes, zona rural nova e mais bases`;
+      const GAME_VERSION = '2.14';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • novos bairros, 31 imóveis à venda e helicópteros mais rápidos`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -6148,6 +6191,11 @@
 
             v.vx *= Math.pow(0.18, dt);
             v.vy *= Math.pow(0.18, dt);
+            // Freio aéreo (LT/L2 na manete): só reduz a velocidade, sem mudar a altitude
+            if (isPlayer && state.touch.buttons['heliBrake']) {
+              const br = Math.pow(0.04, dt * (+state.touch.buttons['heliBrake'] || 1));
+              v.vx *= br; v.vy *= br;
+            }
             const spd = Math.hypot(v.vx, v.vy);
             if (spd > v.maxSpeed) {
               v.vx = (v.vx / spd) * v.maxSpeed;
@@ -13321,10 +13369,10 @@
         ['fire', 'Atirar (a pé)', 7, 'foot'],
         ['aim', 'Mirar com trava no alvo (a pé)', 6, 'foot'],
         ['accel', 'Acelerar / Subir helicóptero', 7, 'veh'],
-        ['brake', 'Frear e ré / Descer helicóptero / Frear paraquedas', 6, 'veh'],
+        ['brake', 'Frear e ré / Frear helicóptero / Frear paraquedas', 6, 'veh'],
         ['vehFire', 'Atirar do veículo / Canhão d\'água', 1, 'veh'],
         ['jump', 'Freio de mão / Subir avião / Abrir paraquedas', 0, 'all'],
-        ['sprint', 'Correr / Nitro / Descer avião', 2, 'all'],
+        ['sprint', 'Correr / Nitro / Descer helicóptero e avião', 2, 'all'],
         ['interact', 'Entrar / Sair / Interagir', 3, 'all'],
         ['prevWeapon', 'Arma anterior', 4, 'foot'],
         ['nextWeapon', 'Próxima arma', 5, 'foot'],
@@ -13683,7 +13731,7 @@
             if (bp('vehFire')) want.fire = true;
           } else if (heli) {
             if (pv('accel') > 0.3) want.altUp = true;
-            if (pv('brake') > 0.3) want.altDown = true;
+            if (pv('brake') > 0.1) want.heliBrake = pv('brake');
             if (bp('vehFire')) want.fire = true;
             if (bp('vehAlt2')) want.rocket = true;
           } else if (plane) {
