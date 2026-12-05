@@ -3096,6 +3096,7 @@
             garages: state.garages,
             hangarsOwned: state.hangarsOwned || [],
             hangars: state.hangars || {},
+            biz: state.biz || {},
             upgrades: state.upgrades
           }));
         } catch (e) { /* armazenamento indisponível */ }
@@ -3141,6 +3142,18 @@
             });
           }
           HANGARS.forEach(updateHangarLabel);
+          if (d.biz && typeof d.biz === 'object') {
+            state.biz = {};
+            Object.keys(d.biz).forEach(id => {
+              const b = d.biz[id];
+              if (!b || typeof b !== 'object' || !(id === 'galpao' || HANGARS.some(h => h.id === id))) return;
+              state.biz[id] = {
+                mode: ['rent', 'charter', 'trade'].includes(b.mode) ? b.mode : 'none',
+                stock: Array.isArray(b.stock) ? b.stock.filter(x => TRADE_GOODS.some(g => g.id === x)).slice(0, GALPAO_CAP) : [],
+                earned: Number.isFinite(b.earned) ? b.earned : 0
+              };
+            });
+          }
           if (d.garages && typeof d.garages === 'object') {
             Object.keys(d.garages).forEach(id => {
               const hh = HOUSES.find(h => h.id === id);
@@ -3513,8 +3526,227 @@
         state.cam.shake = Math.max(state.cam.shake, 4);
         spawnParticles(hg.door.x, hg.door.y, 30, '#facc15', 60, 240, 2, 5, 0.4, 1);
         showBanner(`🏗️ PARABÉNS! VOCÊ COMPROU O ${hg.name.toUpperCase()}`, '#facc15', 3.2);
-        phoneMsg('METRO AERO', '🛩️', `O ${hg.name} é seu! Ele tem ${hg.tier} vagas na frente para aviões e helicópteros. Pare (ou pouse) qualquer aeronave numa vaga para guardar: ela fica salva e reparada.`);
+        phoneMsg('METRO AERO', '🛩️', `O ${hg.name} é seu! Ele tem ${hg.tier} vagas na frente para aviões e helicópteros. Pare (ou pouse) qualquer aeronave numa vaga para guardar: ela fica salva e reparada. No app Negócios 💼 você pode alugar o hangar ou fretar suas aeronaves.`);
       }
+      // ==================== NEGÓCIOS: HANGARES E GALPÃO ====================
+      // Hangar: alugar o espaço inteiro (renda fixa) ou fretar as aeronaves guardadas (táxi aéreo).
+      // Galpão do Porto: alugar o local ou comprar mercadorias, que vendem sozinhas ou são exportadas pelo porto.
+      const BIZ_TICK = 60; // segundos de jogo entre pagamentos
+      const HANGAR_RENT = { hgA: 1200, hgB: 3500 };
+      const GALPAO_RENT = 800;
+      const GALPAO_CAP = 6;
+      const TRADE_GOODS = [
+        { id: 'cafe', icon: '☕', name: 'Café em grãos', cost: 3000, sell: 4200, exp: 5400 },
+        { id: 'roupa', icon: '👕', name: 'Roupas', cost: 5000, sell: 7000, exp: 9000 },
+        { id: 'eletro', icon: '📱', name: 'Eletrônicos', cost: 9000, sell: 12600, exp: 16200 },
+        { id: 'pecas', icon: '🔩', name: 'Autopeças', cost: 12000, sell: 16800, exp: 21600 }
+      ];
+      const GOOD = id => TRADE_GOODS.find(g => g.id === id);
+      function bizOf(id) {
+        state.biz = state.biz || {};
+        if (!state.biz[id]) state.biz[id] = { mode: 'none', stock: [], earned: 0 };
+        const b = state.biz[id];
+        if (!Array.isArray(b.stock)) b.stock = [];
+        if (!Number.isFinite(b.earned)) b.earned = 0;
+        return b;
+      }
+      const galpaoHouse = () => HOUSES.find(h => h.id === 'galpao');
+      function aircraftValue(t) {
+        const it = AERO_SHOP.stock.find(([k]) => k === t);
+        if (it) return it[1];
+        const s2 = VEHICLE_TYPES[t];
+        return s2 && s2.armed ? 900000 : s2 && s2.aircraft === 'plane' ? 600000 : 200000;
+      }
+      function charterIncome(hg) {
+        return Math.round(ensureHangar(hg).filter(Boolean).reduce((a, c) => a + aircraftValue(c.type) * 0.003, 0));
+      }
+      function bizIncome(id) {
+        const b = bizOf(id);
+        if (id === 'galpao') return b.mode === 'rent' ? GALPAO_RENT : 0;
+        const hg = HANGARS.find(h => h.id === id);
+        if (!hg || !ownsHangar(id)) return 0;
+        if (b.mode === 'rent') return HANGAR_RENT[id] || 0;
+        if (b.mode === 'charter') return charterIncome(hg);
+        return 0;
+      }
+      function bizDeposit(amt, text) {
+        if (amt <= 0) return;
+        player.bank += amt;
+        if (Array.isArray(player.bankLog)) { player.bankLog.unshift({ text, amt, time: clockLabel() }); player.bankLog = player.bankLog.slice(0, 20); }
+      }
+      // chamado 1x por segundo de jogo
+      function updateBusiness(dt) {
+        state.bizTimer = (state.bizTimer || 0) + dt;
+        let changed = false;
+        if (state.bizTimer >= BIZ_TICK) {
+          state.bizTimer = 0;
+          const parts = [];
+          let total = 0;
+          HANGARS.forEach(hg => {
+            const v = bizIncome(hg.id);
+            if (v > 0) { bizOf(hg.id).earned += v; total += v; parts.push(`${hg.name} ${bizOf(hg.id).mode === 'rent' ? 'aluguel' : 'fretamento'} $${v.toLocaleString('pt-BR')}`); }
+          });
+          if (ownsHouse('galpao')) {
+            const v = bizIncome('galpao');
+            if (v > 0) { bizOf('galpao').earned += v; total += v; parts.push(`Galpão aluguel $${v.toLocaleString('pt-BR')}`); }
+          }
+          if (total > 0) {
+            bizDeposit(total, 'Negócios: aluguéis e fretes');
+            showPhoneToast('💼', 'Negócios', `+$${total.toLocaleString('pt-BR')} no banco • ${parts.join(' • ')}`);
+            changed = true;
+          }
+        }
+        // Galpão no modo comércio: vende um lote a cada 45s para os lojistas da cidade
+        const gb = bizOf('galpao');
+        if (ownsHouse('galpao') && gb.mode === 'trade' && gb.stock.length && !(mission && mission.kind === 'export')) {
+          state.tradeTimer = (state.tradeTimer || 0) + dt;
+          if (state.tradeTimer >= 45) {
+            state.tradeTimer = 0;
+            const g = GOOD(gb.stock.shift());
+            if (g) {
+              gb.earned += g.sell;
+              bizDeposit(g.sell, `Galpão: venda de ${g.name}`);
+              showPhoneToast('📦', 'Galpão do Porto', `Vendeu 1 lote de ${g.icon} ${g.name}: +$${g.sell.toLocaleString('pt-BR')} (lucro $${(g.sell - g.cost).toLocaleString('pt-BR')})`);
+              changed = true;
+            }
+          }
+        } else state.tradeTimer = 0;
+        if (changed) saveGame();
+      }
+      function setBizMode(id, mode) {
+        const b = bizOf(id);
+        if (id !== 'galpao' && mode === 'rent' && ensureHangar(HANGARS.find(h => h.id === id)).some(Boolean)) {
+          sound.playFail();
+          showPhoneToast('🏗️', 'Negócios', 'Para alugar o hangar inteiro ele precisa estar vazio. Tire suas aeronaves das vagas antes.');
+          return;
+        }
+        if (id !== 'galpao' && mode === 'charter' && !ensureHangar(HANGARS.find(h => h.id === id)).some(Boolean)) {
+          sound.playFail();
+          showPhoneToast('🛩️', 'Negócios', 'Guarde pelo menos uma aeronave no hangar para fretar (táxi aéreo).');
+          return;
+        }
+        if (id === 'galpao' && mode === 'rent' && b.stock.length) {
+          sound.playFail();
+          showPhoneToast('📦', 'Negócios', 'Venda ou exporte o estoque antes de alugar o galpão.');
+          return;
+        }
+        b.mode = b.mode === mode ? 'none' : mode;
+        state.bizTimer = 0;
+        saveGame();
+        sound.playBeep(900, 0.08);
+      }
+      function buyGoods(gid) {
+        const b = bizOf('galpao');
+        const g = GOOD(gid);
+        if (b.stock.length >= GALPAO_CAP) { sound.playFail(); showPhoneToast('📦', 'Galpão', `Galpão lotado (${GALPAO_CAP} lotes). Espere vender ou exporte pelo porto.`); return; }
+        if (!payPrice(g.cost, `Galpão: compra de ${g.name}`)) { sound.playFail(); showPhoneToast('📦', 'Galpão', `Um lote de ${g.name} custa $${g.cost.toLocaleString('pt-BR')}.`); return; }
+        b.stock.push(gid);
+        saveGame();
+        sound.playBeep(980, 0.08);
+      }
+      function exportDock() {
+        const b = city.buildings.find(x => x.label === 'ALFÂNDEGA');
+        const base = b ? { x: b.x + b.w / 2, y: b.y + b.h + 60 } : { x: BEACH_START_X - 600, y: 600 };
+        return getNearestRoadPoint(base.x, base.y);
+      }
+      function startExport() {
+        const b = bizOf('galpao');
+        const h = galpaoHouse();
+        if (mission) { sound.playFail(); showPhoneToast('🚢', 'Exportação', 'Termine a missão/chamado atual antes de exportar.'); return; }
+        if (!b.stock.length) { sound.playFail(); showPhoneToast('🚢', 'Exportação', 'O galpão está sem mercadoria. Compre lotes primeiro.'); return; }
+        if (!h || !h.door) return;
+        const rp = getNearestRoadPoint(h.door.x, h.door.y + 90);
+        const truck = createVehicle('van', rp.x, rp.y, rp.angle, null, '#f59e0b');
+        truck.missionCar = true;
+        vehicles.push(truck);
+        const dock = exportDock();
+        const value = b.stock.reduce((a, id) => a + (GOOD(id) ? GOOD(id).exp : 0), 0);
+        mission = {
+          isPoliceCase: false,
+          kind: 'export',
+          title: `🚢 EXPORTAÇÃO: ${b.stock.length} LOTE(S)`,
+          desc: 'Entre no caminhão do galpão e leve a carga até a Alfândega do Porto.',
+          x: truck.x, y: truck.y,
+          truck, dock, value, lots: b.stock.length, stage: 'truck', unload: 0,
+          reward: value,
+          timeLeft: Math.round(dist(rp.x, rp.y, dock.x, dock.y) / 180 + 70),
+          targets: []
+        };
+        state.waypoint = null;
+        togglePhone(false);
+        showBanner(`🚢 EXPORTAÇÃO: LEVE A CARGA ATÉ A ALFÂNDEGA ($${value.toLocaleString('pt-BR')})`, '#f59e0b', 3);
+      }
+      function updateExport(dt) {
+        const m = mission;
+        const t = m.truck;
+        if (!t || t.destroyed) {
+          bizOf('galpao').stock = [];
+          saveGame();
+          missionFail('CAMINHÃO DESTRUÍDO! A CARGA FOI PERDIDA');
+          return;
+        }
+        if (player.vehicle !== t) {
+          m.x = t.x; m.y = t.y;
+          m.desc = 'Entre no caminhão de carga do galpão (marcado no radar).';
+          return;
+        }
+        m.x = m.dock.x; m.y = m.dock.y;
+        const d = dist(t.x, t.y, m.dock.x, m.dock.y);
+        if (d < 120 && Math.abs(t.speed) < 70) {
+          m.unload += dt;
+          m.desc = `Descarregando no navio... ${Math.min(100, Math.round(m.unload / 2 * 100))}%`;
+          if (m.unload >= 2) {
+            const b = bizOf('galpao');
+            b.stock.splice(0, m.lots);
+            b.earned += m.value;
+            bizDeposit(m.value, 'Exportação pelo porto');
+            t.missionCar = false;
+            missionSuccess();
+            showBanner(`🚢 CARGA EXPORTADA! +$${m.value.toLocaleString('pt-BR')} NO BANCO`, '#4ade80', 3);
+            mission = null;
+          }
+        } else {
+          m.unload = Math.max(0, m.unload - dt);
+          m.desc = `Leve a carga até a Alfândega do Porto • valor $${m.value.toLocaleString('pt-BR')} • ${Math.round(d / 10)}m`;
+        }
+      }
+      function bizItems() {
+        const items = [];
+        const hgs = HANGARS.filter(h => ownsHangar(h.id));
+        const gOwn = ownsHouse('galpao');
+        const perMin = HANGARS.reduce((a, h) => a + bizIncome(h.id), 0) + (gOwn ? bizIncome('galpao') : 0);
+        items.push({ icon: '💼', title: 'Seus negócios', sub: `Renda fixa: $${perMin.toLocaleString('pt-BR')} a cada ${BIZ_TICK}s (cai no banco)`, info: true });
+        if (!hgs.length && !gOwn) {
+          items.push({ icon: '🏷️', title: 'Nenhum negócio ainda', sub: 'Compre um hangar no aeroporto ou o Galpão do Porto para alugar ou vender mercadorias', info: true });
+          const h = galpaoHouse();
+          items.push({ icon: '📍', title: 'Galpão do Porto (à venda)', sub: h ? `$${h.price.toLocaleString('pt-BR')} • GPS` : '', run: () => { if (h && h.door) { state.waypoint = { x: h.door.x, y: h.door.y }; showPhoneToast('💼', 'Negócios', 'Galpão do Porto marcado no mapa.'); } } });
+          items.push({ icon: '📍', title: 'Hangares (Aeroporto)', sub: 'A partir de $80.000 • GPS', run: () => { const hg = HANGARS[0]; if (hg.door) { state.waypoint = { x: hg.door.x, y: hg.door.y }; showPhoneToast('💼', 'Negócios', 'Hangar marcado no mapa.'); } } });
+          return items;
+        }
+        hgs.forEach(hg => {
+          const b = bizOf(hg.id);
+          const used = ensureHangar(hg).filter(Boolean).length;
+          items.push({ icon: '🏗️', title: `${hg.name} — ${b.mode === 'rent' ? 'ALUGADO' : b.mode === 'charter' ? 'FRETANDO' : 'uso próprio'}`, sub: `${used}/${hg.tier} aeronave(s) • já rendeu $${Math.round(b.earned).toLocaleString('pt-BR')}`, info: true });
+          items.push({ icon: b.mode === 'rent' ? '✅' : '🔑', title: b.mode === 'rent' ? 'Encerrar aluguel do hangar' : 'Alugar o hangar inteiro', sub: `$${(HANGAR_RENT[hg.id] || 0).toLocaleString('pt-BR')} a cada ${BIZ_TICK}s • precisa estar vazio`, run: () => setBizMode(hg.id, 'rent') });
+          items.push({ icon: b.mode === 'charter' ? '✅' : '🛩️', title: b.mode === 'charter' ? 'Parar de fretar as aeronaves' : 'Fretar suas aeronaves (táxi aéreo)', sub: used ? `$${charterIncome(hg).toLocaleString('pt-BR')} a cada ${BIZ_TICK}s com ${used} aeronave(s) • você continua podendo voar nelas` : 'Guarde aeronaves no hangar para alugar', run: () => setBizMode(hg.id, 'charter') });
+        });
+        if (gOwn) {
+          const b = bizOf('galpao');
+          const stockVal = b.stock.reduce((a, id) => a + (GOOD(id) ? GOOD(id).exp : 0), 0);
+          items.push({ icon: '📦', title: `Galpão do Porto — ${b.mode === 'rent' ? 'ALUGADO' : b.mode === 'trade' ? 'COMÉRCIO' : 'parado'}`, sub: `Estoque ${b.stock.length}/${GALPAO_CAP} lote(s) • já rendeu $${Math.round(b.earned).toLocaleString('pt-BR')}`, info: true });
+          items.push({ icon: b.mode === 'rent' ? '✅' : '🔑', title: b.mode === 'rent' ? 'Encerrar aluguel do galpão' : 'Alugar o galpão', sub: `$${GALPAO_RENT.toLocaleString('pt-BR')} a cada ${BIZ_TICK}s para uma transportadora`, run: () => setBizMode('galpao', 'rent') });
+          items.push({ icon: b.mode === 'trade' ? '✅' : '🏪', title: b.mode === 'trade' ? 'Parar de vender mercadorias' : 'Vender mercadorias no galpão', sub: 'Compre lotes: o galpão vende 1 lote a cada 45s com lucro', run: () => setBizMode('galpao', 'trade') });
+          if (b.mode === 'trade') {
+            TRADE_GOODS.forEach(g => {
+              const n = b.stock.filter(x => x === g.id).length;
+              items.push({ icon: g.icon, title: `Comprar ${g.name} — $${g.cost.toLocaleString('pt-BR')}`, sub: `Vende por $${g.sell.toLocaleString('pt-BR')} • exporta por $${g.exp.toLocaleString('pt-BR')} • no estoque: ${n}`, run: () => buyGoods(g.id) });
+            });
+            items.push({ icon: '🚢', title: mission && mission.kind === 'export' ? 'Exportação em andamento' : `Exportar pelo porto — $${stockVal.toLocaleString('pt-BR')}`, sub: b.stock.length ? 'Leve o caminhão até a Alfândega do Porto: paga mais que a venda no galpão' : 'Compre lotes para exportar', run: () => { if (!(mission && mission.kind === 'export')) startExport(); } });
+          }
+        }
+        return items;
+      }
+
       function hangarAircraftFor(hg, k, H) {
         const sp = hg.slots[k];
         const v = createVehicle(H[k].type, sp.x, sp.y, -Math.PI / 2, null, H[k].color || null);
@@ -3549,7 +3781,7 @@
                 car.hangarHome = null; hg.slotCars[k] = null; H[k] = null; car = null; changed = true;
               }
             }
-            if (!car) {
+            if (!car && bizOf(hg.id).mode !== 'rent') {
               const pv = vehicles.find(v => v.aircraft && !v.destroyed && !v.scripted && !v.missionCar && !v.hangarHome && (v.altitude || 0) < 4 && Math.abs(v.speed) < 40 && (v.driver === null || v.driver === 'player') && dist(v.x, v.y, sp.x, sp.y) < 75);
               if (pv) {
                 H[k] = { type: pv.type, color: pv.color };
@@ -4033,6 +4265,7 @@
           if (Array.isArray(player.bankLog)) { player.bankLog.unshift({ text: `Compra: ${h.name}`, amt: -rest, time: clockLabel() }); player.bankLog = player.bankLog.slice(0, 20); }
         }
         state.houses.push(h.id);
+        if (h.id === 'galpao') setTimeout(() => phoneMsg('Negócios', '💼', 'Galpão comprado! No app Negócios 💼 você pode alugar o galpão ou comprar mercadorias para vender e exportar pelo porto.'), 1500);
         saveGame();
         sound.playSuccess();
         state.cam.shake = Math.max(state.cam.shake, 4);
@@ -4095,6 +4328,7 @@
         });
         if (changed) saveGame();
         updateHangars();
+        updateBusiness(1.0);
         TAXI_STAND.spots.forEach(sp => {
           const d = dist(player.x, player.y, sp.x, sp.y);
           if (d > 1700 || d < 750 || !free(sp.x, sp.y)) return;
@@ -5919,8 +6153,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.18';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • hangares e loja de aeronaves com modelos exclusivos no aeroporto`;
+      const GAME_VERSION = '2.19';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • app Negócios: alugue hangar e galpão, frete aeronaves e exporte pelo porto`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -7592,6 +7826,8 @@
             updateTaxiFare(dt);
           } else if (mission.kind === 'delivery') {
             updateDelivery(dt);
+          } else if (mission.kind === 'export') {
+            updateExport(dt);
           } else if (mission.kind === 'ems_call') {
             const pt = mission.patient;
             if (mission.stage === 'pickup') {
@@ -11525,7 +11761,8 @@
         { id: 'settings', icon: '⚙️', name: 'Ajustes', bg: 'linear-gradient(145deg,#64748b,#1e293b)' },
         { id: 'map', icon: '🗺️', name: 'Mapa', bg: 'linear-gradient(145deg,#a78bfa,#6d28d9)' },
         { id: 'music', icon: '🎵', name: 'Música', bg: 'linear-gradient(145deg,#f472b6,#9d174d)' },
-        { id: 'houses', icon: '🏠', name: 'Imóveis', bg: 'linear-gradient(145deg,#34d399,#047857)' }
+        { id: 'houses', icon: '🏠', name: 'Imóveis', bg: 'linear-gradient(145deg,#34d399,#047857)' },
+        { id: 'biz', icon: '💼', name: 'Negócios', bg: 'linear-gradient(145deg,#fbbf24,#92400e)' }
       ];
       const CONTACTS = [
         { num: '5550100', label: '555-0100', name: 'Mãe', icon: '👩', desc: 'Ela sempre atende' },
@@ -12584,6 +12821,7 @@
         }
         if (phone.screen === 'dealer') return dealerItems();
         if (phone.screen === 'aeroshop') return aeroShopItems();
+        if (phone.screen === 'biz') return bizItems();
         if (phone.screen === 'oficina') return workshopItems();
         if (phone.screen === 'reforco') return backupItems();
         if (phone.screen === 'delivery') return deliveryItems();
@@ -12745,7 +12983,7 @@
           });
           html += '</div>';
         } else {
-          const titles = { contacts: 'Contatos', emergency: 'Emergência', jobs: 'Plantão', reforco: 'Reforços 📡', delivery: 'Metro Entregas 🛵', settings: 'Ajustes', houses: 'Imóveis', oficina: 'Oficina Turbo 🔧', taxi: 'Táxi — para onde?', aeroshop: 'METRO AERO 🛩️', dealer: (DEALERS.find(x => x.id === phone.dealer) || DEALERS[0]).name };
+          const titles = { contacts: 'Contatos', emergency: 'Emergência', jobs: 'Plantão', reforco: 'Reforços 📡', delivery: 'Metro Entregas 🛵', settings: 'Ajustes', houses: 'Imóveis', oficina: 'Oficina Turbo 🔧', taxi: 'Táxi — para onde?', aeroshop: 'METRO AERO 🛩️', biz: 'Negócios 💼', dealer: (DEALERS.find(x => x.id === phone.dealer) || DEALERS[0]).name };
           html += back(titles[phone.screen] || '');
           html += '<div class="ph-list">';
           getPhoneItems().forEach((it, i) => {
@@ -13044,7 +13282,9 @@
             const H = ensureHangar(hgN);
             const used = H.filter(Boolean).length;
             promptEl.style.display = 'block';
-            promptEl.textContent = player.vehicle.hangarHome === hgN.id
+            promptEl.textContent = bizOf(hgN.id).mode === 'rent'
+              ? `🔒 ${hgN.name} está alugado — encerre o aluguel no app Negócios para usar as vagas`
+              : player.vehicle.hangarHome === hgN.id
               ? `✅ ${player.vehicle.name} está guardado no ${hgN.name} (${used}/${hgN.tier}) — decole ou saia para retirá-lo`
               : used >= hgN.tier
               ? `🛬 ${hgN.name} cheio (${used}/${hgN.tier}) — tire uma aeronave para liberar vaga`
