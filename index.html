@@ -4376,6 +4376,15 @@
         const dx = ent.x - cx;
         const dy = ent.y - cy;
         const d2 = dx * dx + dy * dy;
+        if (d2 === 0 && ent.x >= b.x && ent.x <= b.x + b.w && ent.y >= b.y && ent.y <= b.y + b.h) {
+          const l = ent.x - b.x, rr = b.x + b.w - ent.x, t = ent.y - b.y, bt = b.y + b.h - ent.y;
+          const m = Math.min(l, rr, t, bt);
+          if (m === l) ent.x = b.x - ent.r;
+          else if (m === rr) ent.x = b.x + b.w + ent.r;
+          else if (m === t) ent.y = b.y - ent.r;
+          else ent.y = b.y + b.h + ent.r;
+          return true;
+        }
         if (d2 < ent.r * ent.r) {
           const d = Math.sqrt(d2) || 0.001;
           const overlap = ent.r - d;
@@ -4384,6 +4393,40 @@
           return true;
         }
         return false;
+      }
+
+      // Colisão contínua com prédios: verifica o caminho percorrido no quadro em passos curtos,
+      // para carros rápidos (ou FPS baixo) não atravessarem paredes e casas.
+      function sweepBuildings(v, ox, oy) {
+        const mx = v.x - ox, my = v.y - oy;
+        const moved = Math.hypot(mx, my);
+        const step = Math.max(6, v.r * 0.5);
+        if (moved > step && moved < 2000) {
+          const n = Math.ceil(moved / step);
+          let px = ox, py = oy;
+          for (let k = 1; k <= n; k++) {
+            const sx = ox + mx * (k / n), sy = oy + my * (k / n);
+            if (pointInBuilding(sx, sy, v.r * 0.6)) {
+              v.x = px; v.y = py;
+              break;
+            }
+            px = sx; py = sy;
+          }
+        }
+        let hit = false;
+        for (let pass = 0; pass < 2; pass++) {
+          const nb = buildingsNear(v.x, v.y);
+          for (let b = 0; b < nb.length; b++) if (resolveCircleBuilding(v, nb[b])) hit = true;
+        }
+        if (hit) {
+          // Bateu: perde boa parte da velocidade em vez de "deslizar" para dentro da parede
+          const sp = Math.hypot(v.vx || 0, v.vy || 0);
+          if (sp > 60) {
+            v.vx *= 0.45; v.vy *= 0.45;
+            if (typeof v.speed === 'number') v.speed *= 0.45;
+          }
+        }
+        return hit;
       }
 
       function keepInWorld(ent, allowOcean = false) {
@@ -5649,8 +5692,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.16';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • app de entregas de moto, dirigir com o celular aberto e escolta corrigida`;
+      const GAME_VERSION = '2.17';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • veículos não atravessam mais paredes e casas`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -6487,6 +6530,7 @@
           }
 
           // ---------- VEÍCULOS TERRESTRES (CARROS, MOTOS, VIATURAS, BOMBEIROS, TANQUE) ----------
+          const preX = v.x, preY = v.y;
           if (v.driver === 'player' && v.jumpZ > 0) {
             // Veículo no ar após rampa: sem tração, apenas balística
             v.jumpZ += v.jumpVz * dt;
@@ -6871,7 +6915,7 @@
             v.y += v.vy * dt;
           }
 
-          { const nb = buildingsNear(v.x, v.y); for (let b = 0; b < nb.length; b++) resolveCircleBuilding(v, nb[b]); }
+          sweepBuildings(v, preX, preY);
           keepInWorld(v, false);
         }
 
