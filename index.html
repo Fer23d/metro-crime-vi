@@ -3150,7 +3150,8 @@
               state.biz[id] = {
                 mode: ['rent', 'charter', 'trade'].includes(b.mode) ? b.mode : 'none',
                 stock: Array.isArray(b.stock) ? b.stock.filter(x => TRADE_GOODS.some(g => g.id === x)).slice(0, GALPAO_CAP) : [],
-                earned: Number.isFinite(b.earned) ? b.earned : 0
+                earned: Number.isFinite(b.earned) ? b.earned : 0,
+                van: b.van && typeof b.van === 'object' ? { color: typeof b.van.color === 'string' ? b.van.color : '#f59e0b' } : null
               };
             });
           }
@@ -3644,6 +3645,57 @@
         saveGame();
         sound.playBeep(980, 0.08);
       }
+      const CARGO_VAN_PRICE = 28000;
+      let cargoVanRef = null;
+      function hasCargoVan() { return !!bizOf('galpao').van; }
+      function spawnCargoVan() {
+        const h = galpaoHouse();
+        if (!h || !h.cargoBay || !hasCargoVan()) return null;
+        const v = createVehicle('van', h.cargoBay.x, h.cargoBay.y, Math.PI / 2, null, bizOf('galpao').van.color || '#f59e0b');
+        v.name = 'VAN DE CARGA';
+        v.cargoVan = true; v.playerOwned = true;
+        vehicles.push(v);
+        cargoVanRef = v;
+        return v;
+      }
+      function updateCargoVan() {
+        if (!ownsHouse('galpao') || !hasCargoVan()) return;
+        if (cargoVanRef && cargoVanRef.destroyed) {
+          // destruída: a van se perde (como os carros das garagens)
+          bizOf('galpao').van = null;
+          cargoVanRef = null;
+          saveGame();
+          showPhoneToast('🚐', 'Galpão do Porto', 'Sua VAN DE CARGA foi destruída. Compre outra no app Negócios para exportar.');
+          return;
+        }
+        if (cargoVanRef && vehicles.includes(cargoVanRef)) return;
+        const h = galpaoHouse();
+        const d = dist(player.x, player.y, h.cargoBay.x, h.cargoBay.y);
+        if (!cargoVanRef || d > 600) {
+          if (!vehicles.some(v => !v.destroyed && dist(v.x, v.y, h.cargoBay.x, h.cargoBay.y) < 50)) spawnCargoVan();
+        }
+      }
+      function buyCargoVan() {
+        if (!ownsHouse('galpao')) return;
+        if (hasCargoVan()) { showPhoneToast('🚐', 'Galpão', 'Você já tem a van de carga.'); return; }
+        if (!payPrice(CARGO_VAN_PRICE, 'Compra: Van de carga')) { sound.playFail(); showPhoneToast('🚐', 'Galpão', `A van de carga custa $${CARGO_VAN_PRICE.toLocaleString('pt-BR')}.`); return; }
+        bizOf('galpao').van = { color: '#f59e0b' };
+        const h = galpaoHouse();
+        for (let i = vehicles.length - 1; i >= 0; i--) {
+          const o = vehicles[i];
+          if (o.driver === null && !o.missionCar && !o.garageHome && !o.playerOwned && dist(o.x, o.y, h.cargoBay.x, h.cargoBay.y) < 70) vehicles.splice(i, 1);
+        }
+        spawnCargoVan();
+        saveGame();
+        sound.playSuccess();
+        state.waypoint = { x: h.cargoBay.x, y: h.cargoBay.y };
+        showPhoneToast('🚐', 'Galpão do Porto', 'Van de carga comprada! Ela fica na GARAGEM DE CARGA do galpão (marcada no GPS).');
+      }
+      function nearCargoBay(v) {
+        const h = galpaoHouse();
+        return h && h.cargoBay && v && dist(v.x, v.y, h.cargoBay.x, h.cargoBay.y) < 95;
+      }
+
       function exportDock() {
         const b = city.buildings.find(x => x.label === 'ALFÂNDEGA');
         const base = b ? { x: b.x + b.w / 2, y: b.y + b.h + 60 } : { x: BEACH_START_X - 600, y: 600 };
@@ -3654,40 +3706,58 @@
         const h = galpaoHouse();
         if (mission) { sound.playFail(); showPhoneToast('🚢', 'Exportação', 'Termine a missão/chamado atual antes de exportar.'); return; }
         if (!b.stock.length) { sound.playFail(); showPhoneToast('🚢', 'Exportação', 'O galpão está sem mercadoria. Compre lotes primeiro.'); return; }
-        if (!h || !h.door) return;
-        const rp = getNearestRoadPoint(h.door.x, h.door.y + 90);
-        const truck = createVehicle('van', rp.x, rp.y, rp.angle, null, '#f59e0b');
-        truck.missionCar = true;
-        vehicles.push(truck);
+        if (!h || !h.door || !h.cargoBay) return;
+        if (!hasCargoVan()) { sound.playFail(); showPhoneToast('🚐', 'Exportação', `Para exportar você precisa da VAN DE CARGA ($${CARGO_VAN_PRICE.toLocaleString('pt-BR')}). Compre aqui no app Negócios.`); return; }
+        updateCargoVan();
+        const truck = cargoVanRef;
+        if (!truck) return;
         const dock = exportDock();
         const value = b.stock.reduce((a, id) => a + (GOOD(id) ? GOOD(id).exp : 0), 0);
         mission = {
           isPoliceCase: false,
           kind: 'export',
           title: `🚢 EXPORTAÇÃO: ${b.stock.length} LOTE(S)`,
-          desc: 'Entre no caminhão do galpão e leve a carga até a Alfândega do Porto.',
-          x: truck.x, y: truck.y,
-          truck, dock, value, lots: b.stock.length, stage: 'truck', unload: 0,
+          desc: 'Pegue a VAN DE CARGA e pare na doca da garagem de carga do galpão.',
+          x: h.cargoBay.x, y: h.cargoBay.y,
+          truck, dock, value, lots: b.stock.length, stage: 'load', load: 0, unload: 0,
           reward: value,
-          timeLeft: Math.round(dist(rp.x, rp.y, dock.x, dock.y) / 180 + 70),
           targets: []
         };
         state.waypoint = null;
         togglePhone(false);
-        showBanner(`🚢 EXPORTAÇÃO: LEVE A CARGA ATÉ A ALFÂNDEGA ($${value.toLocaleString('pt-BR')})`, '#f59e0b', 3);
+        showBanner(`🚢 EXPORTAÇÃO: CARREGUE A VAN NA DOCA DO GALPÃO ($${value.toLocaleString('pt-BR')})`, '#f59e0b', 3);
       }
       function updateExport(dt) {
         const m = mission;
         const t = m.truck;
         if (!t || t.destroyed) {
-          bizOf('galpao').stock = [];
+          if (m.stage === 'deliver') bizOf('galpao').stock = [];
           saveGame();
-          missionFail('CAMINHÃO DESTRUÍDO! A CARGA FOI PERDIDA');
+          missionFail(m.stage === 'deliver' ? 'VAN DESTRUÍDA! A CARGA FOI PERDIDA' : 'VAN DE CARGA DESTRUÍDA! EXPORTAÇÃO CANCELADA');
           return;
         }
         if (player.vehicle !== t) {
           m.x = t.x; m.y = t.y;
-          m.desc = 'Entre no caminhão de carga do galpão (marcado no radar).';
+          m.desc = m.stage === 'load' ? 'Entre na sua VAN DE CARGA (marcada no radar).' : 'Volte para a VAN DE CARGA com a mercadoria!';
+          return;
+        }
+        if (m.stage === 'load') {
+          const h = galpaoHouse();
+          m.x = h.cargoBay.x; m.y = h.cargoBay.y;
+          if (nearCargoBay(t) && Math.abs(t.speed) < 60) {
+            m.load += dt;
+            m.desc = `Carregando ${m.lots} lote(s) na van... ${Math.min(100, Math.round(m.load / 2 * 100))}%`;
+            if (m.load >= 2) {
+              m.stage = 'deliver';
+              m.timeLeft = Math.round(dist(t.x, t.y, m.dock.x, m.dock.y) / 180 + 70);
+              m.title = `🚢 LEVE A CARGA À ALFÂNDEGA`;
+              sound.playBeep(1040, 0.12);
+              showBanner('VAN CARREGADA! LEVE ATÉ A ALFÂNDEGA DO PORTO', '#f59e0b', 2.6);
+            }
+          } else {
+            m.load = Math.max(0, m.load - dt);
+            m.desc = 'Pare a VAN DE CARGA na doca da garagem de carga do galpão para carregar.';
+          }
           return;
         }
         m.x = m.dock.x; m.y = m.dock.y;
@@ -3700,7 +3770,6 @@
             b.stock.splice(0, m.lots);
             b.earned += m.value;
             bizDeposit(m.value, 'Exportação pelo porto');
-            t.missionCar = false;
             missionSuccess();
             showBanner(`🚢 CARGA EXPORTADA! +$${m.value.toLocaleString('pt-BR')} NO BANCO`, '#4ade80', 3);
             mission = null;
@@ -3735,13 +3804,16 @@
           const stockVal = b.stock.reduce((a, id) => a + (GOOD(id) ? GOOD(id).exp : 0), 0);
           items.push({ icon: '📦', title: `Galpão do Porto — ${b.mode === 'rent' ? 'ALUGADO' : b.mode === 'trade' ? 'COMÉRCIO' : 'parado'}`, sub: `Estoque ${b.stock.length}/${GALPAO_CAP} lote(s) • já rendeu $${Math.round(b.earned).toLocaleString('pt-BR')}`, info: true });
           items.push({ icon: b.mode === 'rent' ? '✅' : '🔑', title: b.mode === 'rent' ? 'Encerrar aluguel do galpão' : 'Alugar o galpão', sub: `$${GALPAO_RENT.toLocaleString('pt-BR')} a cada ${BIZ_TICK}s para uma transportadora`, run: () => setBizMode('galpao', 'rent') });
+          items.push(hasCargoVan()
+            ? { icon: '🚐', title: 'Van de carga (sua)', sub: 'Fica na GARAGEM DE CARGA do galpão • toque para marcar no GPS', run: () => { const h = galpaoHouse(); const v = cargoVanRef && !cargoVanRef.destroyed ? cargoVanRef : h.cargoBay; state.waypoint = { x: v.x, y: v.y }; showPhoneToast('🚐', 'Negócios', 'Van de carga marcada no mapa.'); } }
+            : { icon: '🚐', title: `Comprar van de carga — $${CARGO_VAN_PRICE.toLocaleString('pt-BR')}`, sub: 'Necessária para exportar pelo porto • fica na garagem de carga do galpão', run: () => buyCargoVan() });
           items.push({ icon: b.mode === 'trade' ? '✅' : '🏪', title: b.mode === 'trade' ? 'Parar de vender mercadorias' : 'Vender mercadorias no galpão', sub: 'Compre lotes: o galpão vende 1 lote a cada 45s com lucro', run: () => setBizMode('galpao', 'trade') });
           if (b.mode === 'trade') {
             TRADE_GOODS.forEach(g => {
               const n = b.stock.filter(x => x === g.id).length;
               items.push({ icon: g.icon, title: `Comprar ${g.name} — $${g.cost.toLocaleString('pt-BR')}`, sub: `Vende por $${g.sell.toLocaleString('pt-BR')} • exporta por $${g.exp.toLocaleString('pt-BR')} • no estoque: ${n}`, run: () => buyGoods(g.id) });
             });
-            items.push({ icon: '🚢', title: mission && mission.kind === 'export' ? 'Exportação em andamento' : `Exportar pelo porto — $${stockVal.toLocaleString('pt-BR')}`, sub: b.stock.length ? 'Leve o caminhão até a Alfândega do Porto: paga mais que a venda no galpão' : 'Compre lotes para exportar', run: () => { if (!(mission && mission.kind === 'export')) startExport(); } });
+            items.push({ icon: '🚢', title: mission && mission.kind === 'export' ? 'Exportação em andamento' : `Exportar pelo porto — $${stockVal.toLocaleString('pt-BR')}`, sub: !hasCargoVan() ? 'Precisa da VAN DE CARGA (compre acima)' : b.stock.length ? 'Carregue a van na doca e leve até a Alfândega do Porto: paga mais que a venda no galpão' : 'Compre lotes para exportar', run: () => { if (!(mission && mission.kind === 'export')) startExport(); } });
           }
         }
         return items;
@@ -3832,6 +3904,11 @@
             const [wc, rc] = BRIGHT_HOUSES[(h.gx + h.gy + k * 3) % BRIGHT_HOUSES.length];
             city.buildings.push({ x: bx + dx, y: by + dy, w: w2, h: h2, h25d: 0.08 + k * 0.02, color: wc, roof: rc, trim: '#f8fafc', arch: 'brick', hasWaterTower: k === 0 });
           });
+        } else if (h.id === 'galpao') {
+          // Garagem de carga com doca para a van do galpão
+          city.buildings.push({ x: bx + 34, y: by + 258, w: 150, h: 64, h25d: 0.14, color: '#78716c', roof: '#57534e', trim: '#f59e0b', arch: 'concrete', label: 'GARAGEM DE CARGA', labelColor: '#fbbf24', house: h.id, garage: true });
+          h.cargoRect = { x: bx + 34, y: by + 258, w: 150, h: 64 };
+          h.cargoBay = { x: bx + 109, y: by + 378 };
         } else if (!h.pool) {
           city.trees.push({ x: bx + 70, y: by + 300, r: 20, palm: false });
           city.trees.push({ x: bx + 140, y: by + 372, r: 17, palm: false });
@@ -3876,6 +3953,16 @@
           ctx.fillStyle = 'rgba(248, 250, 252, 0.55)';
           ctx.fillText(`P${k + 1}`, sp.x, gr.y + gr.h + 104);
         });
+        if (h.cargoBay) {
+          const cr = h.cargoRect, bay = h.cargoBay;
+          ctx.fillStyle = textures.concrete;
+          ctx.fillRect(cr.x - 4, cr.y + cr.h, cr.w + 8, b.y + b.h - (cr.y + cr.h));
+          ctx.strokeStyle = 'rgba(245, 158, 11, 0.9)'; ctx.lineWidth = 3; ctx.setLineDash([12, 8]);
+          ctx.strokeRect(bay.x - 40, bay.y - 52, 80, 104);
+          ctx.setLineDash([]);
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.8)'; ctx.font = '800 11px sans-serif'; ctx.textAlign = 'center';
+          ctx.textAlign = 'right'; ctx.fillText('DOCA', bay.x - 46, bay.y - 4); ctx.fillText('DE CARGA', bay.x - 46, bay.y + 10); ctx.textAlign = 'center';
+        }
         ctx.fillStyle = '#d6b77f';
         ctx.fillRect(h.door.x - 16, h.bodyBottom - 4, 32, b.y + b.h - h.bodyBottom + 4);
         if (h.pool) {
@@ -4311,7 +4398,7 @@
               }
             }
             if (!car) {
-              const pv = vehicles.find(v => !v.destroyed && !v.aircraft && !v.scripted && v.playerOwned && !v.garageHome && dist(v.x, v.y, sp.x, sp.y) < 36 && Math.abs(v.speed) < 25 && (v.driver === null || v.driver === 'player'));
+              const pv = vehicles.find(v => !v.destroyed && !v.aircraft && !v.scripted && !v.cargoVan && v.playerOwned && !v.garageHome && dist(v.x, v.y, sp.x, sp.y) < 36 && Math.abs(v.speed) < 25 && (v.driver === null || v.driver === 'player'));
               if (pv) {
                 G[k] = { type: pv.type, color: pv.color };
                 pv.garageHome = h.id; pv.garageSlot = k;
@@ -4329,6 +4416,7 @@
         if (changed) saveGame();
         updateHangars();
         updateBusiness(1.0);
+        updateCargoVan();
         TAXI_STAND.spots.forEach(sp => {
           const d = dist(player.x, player.y, sp.x, sp.y);
           if (d > 1700 || d < 750 || !free(sp.x, sp.y)) return;
@@ -4344,6 +4432,8 @@
         });
         TAXI_STAND.spots.forEach(sp => vehicles.push(createVehicle('taxi', sp.x, sp.y, 0, null)));
         spawnHangarAircraft();
+        cargoVanRef = null;
+        if (ownsHouse('galpao') && hasCargoVan()) spawnCargoVan();
       }
       function garageNear() {
         const v = player.vehicle;
@@ -6153,8 +6243,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.19';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • app Negócios: alugue hangar e galpão, frete aeronaves e exporte pelo porto`;
+      const GAME_VERSION = '2.20';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • van de carga própria na garagem de carga do galpão`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
