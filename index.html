@@ -233,6 +233,8 @@
       opacity: 0; pointer-events: none; transition: opacity 0.5s; text-align: center; padding: 20px;
     }
     #transit-fade.on { opacity: 1; }
+    #metro-ride { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 71; display: none; cursor: pointer; }
+    #metro-ride.on { display: block; }
     #transit-fade div:first-child { font-size: 54px; }
     .ph-grid { overflow-y: auto; min-height: 0; scrollbar-width: none; padding-bottom: 6px; }
     .ph-grid::-webkit-scrollbar { display: none; }
@@ -1022,6 +1024,7 @@
   <div id="center-banner"></div>
   <div id="news-ticker"></div>
   <div id="transit-fade"></div>
+  <canvas id="metro-ride"></canvas>
   <div id="interact-prompt">Pressione [E] para interagir</div>
 
   <!-- MINIMAPA CLÁSSICO GTA -->
@@ -4476,7 +4479,7 @@
       }
 
       // ==================== TRANSPORTE: METRÔ E ÔNIBUS ====================
-      const METRO_NODES = [[5, 5], [13, 4], [21, 6], [8, 12], [16, 12], [24, 15], [6, 19], [14, 20], [22, 22]];
+      const METRO_NODES = [[3, 9], [5, 5], [11, 4], [17, 4], [21, 6], [25, 10], [19, 11], [13, 9], [8, 12], [16, 15], [24, 16], [22, 22], [14, 20], [6, 19]];
       const METRO_FARE = 8, BUS_FARE = 4;
       let metroStations = null, busStops = null, transitBusy = false;
       const niceName = (x, y) => (placeName(x, y) || 'Metro').toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/ (Do|Da|De|Dos|Das) /g, w => w.toLowerCase());
@@ -4508,8 +4511,8 @@
         }
         return busStops;
       }
-      const nearMetro = () => player.vehicle ? null : getMetroStations().find(st => dist(player.x, player.y, st.x, st.y) < 55) || null;
-      const nearBusStop = (r = 75) => getBusStops().find(st => dist(player.x, player.y, st.x, st.y) < r) || null;
+      const nearMetro = () => (player.vehicle || taxiRiding()) ? null : getMetroStations().find(st => dist(player.x, player.y, st.x, st.y) < 62) || null;
+      const nearBusStop = (r = 75) => taxiRiding() ? null : getBusStops().find(st => dist(player.x, player.y, st.x, st.y) < r) || null;
       function transitItems(mode) {
         const list = mode === 'metro' ? getMetroStations() : getBusStops();
         const from = list.find(o => o.name === phone.transitFrom);
@@ -4533,8 +4536,11 @@
         if (player.vehicle || transitBusy) return;
         const icon = mode === 'metro' ? '🚇' : '🚌', app = mode === 'metro' ? 'Metrô' : 'Ônibus';
         if (state.wantedStars >= 2) { sound.playFail(); showPhoneToast(icon, app, 'Com a polícia atrás de você não dá: os seguranças estão de olho!'); return; }
+        if (mode === 'bus' && taxiCall) { showPhoneToast(icon, app, taxiRiding() ? 'Você já está viajando!' : 'Você já chamou um táxi ou um ônibus.'); return; }
         if (!payPrice(fare, mode === 'metro' ? 'Passagem do metrô' : 'Passagem de ônibus')) { sound.playFail(); showPhoneToast(icon, app, `A passagem custa $${fare}.`); return; }
         togglePhone(false);
+        if (mode === 'metro') { metroRide(dest); return; }
+        if (mode === 'bus') { busRide(dest); return; }
         transitBusy = true;
         const el = document.getElementById('transit-fade');
         el.innerHTML = `<div>${icon}</div><div>${mode === 'metro' ? 'Viajando de metrô' : 'Viajando de ônibus'} até ${dest.name}...</div>`;
@@ -4548,6 +4554,150 @@
           setTimeout(() => { el.classList.remove('on'); transitBusy = false; showBanner(`${icon} ${dest.name.toUpperCase()}`, '#38bdf8', 2); }, 650);
         }, 950);
       }
+
+      // ---------- viagem de ônibus: o ônibus vem até o ponto e leva você pelas ruas ----------
+      function busRide(dest) {
+        const from = getBusStops().find(o => o.name === phone.transitFrom) || nearBusStop(200) || { x: player.x, y: player.y };
+        const at = getNearestRoadPoint(from.x, from.y);
+        const end = getNearestRoadPoint(dest.x, dest.y);
+        let start = null;
+        for (let k = 0; k < 12 && !start; k++) {
+          const a = rand(0, Math.PI * 2);
+          const pt = getNearestRoadPoint(at.x + Math.cos(a) * 850, at.y + Math.sin(a) * 850);
+          if (dist(pt.x, pt.y, at.x, at.y) > 500 && !pointInBuilding(pt.x, pt.y, 30)) start = pt;
+        }
+        if (!start) start = getNearestRoadPoint(at.x + 800, at.y);
+        const v = createVehicle('bus', start.x, start.y, start.angle, 'civil');
+        v.scripted = true; v.driver = 'taxi'; v.busLine = true;
+        vehicles.push(v);
+        taxiCall = { v, bus: true, stage: 'coming', route: taxiRoute(start, at), seg: 0, segPos: 0, spd: 0, at, end, dest: { icon: '🚏', name: dest.name, x: dest.x, y: dest.y }, wait: 0 };
+        sound.playBeep(660, 0.08);
+        showBanner('🚌 O ÔNIBUS ESTÁ CHEGANDO NO PONTO — ESPERE AQUI', '#38bdf8', 2.6);
+      }
+
+      // ---------- viagem de metrô animada (trem no túnel + mapa da linha) ----------
+      function metroRide(dest) {
+        const list = getMetroStations();
+        const from = list.find(o => o.name === phone.transitFrom) || nearestOf(list, player.x, player.y);
+        let i0 = list.indexOf(from), i1 = list.indexOf(dest);
+        if (i0 < 0) i0 = 0;
+        const step = i1 > i0 ? 1 : -1;
+        const path = [];
+        for (let k = i0; k !== i1 + step; k += step) path.push(list[k]);
+        transitBusy = true;
+        const wasPaused = state.paused;
+        state.paused = true;
+        const cv = document.getElementById('metro-ride');
+        const g = cv.getContext('2d');
+        const W = cv.width = window.innerWidth, H = cv.height = window.innerHeight;
+        cv.classList.add('on');
+        sound.playWhoosh();
+        const hops = path.length - 1, hopDur = Math.min(1.7, 9 / Math.max(1, path.length - 1)), T = Math.max(2.4, hops * hopDur), HOP = 2400;
+        const pax = Array.from({ length: 10 }, () => ({ skin: ['#fde68a', '#f5d0a9', '#d4a373', '#a47148', '#6f4518'][randInt(0, 4)], shirt: ['#38bdf8', '#fb7185', '#a3e635', '#fbbf24', '#c084fc', '#e2e8f0'][randInt(0, 5)], on: Math.random() < 0.75 }));
+        let t = 0, last = performance.now(), done = false, fast = false;
+        const skip = () => { fast = true; };
+        cv.onclick = skip;
+        const keySkip = e => { if (e.code === 'Space' || e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Escape') { e.preventDefault(); skip(); } };
+        window.addEventListener('keydown', keySkip, true);
+        const finish = () => {
+          if (done) return;
+          done = true;
+          window.removeEventListener('keydown', keySkip, true);
+          cv.onclick = null;
+          const sp = findSafeWalkableSpot(dest.x, dest.y, 0, 80);
+          player.x = sp.x; player.y = sp.y;
+          state.cam.x = player.x; state.cam.y = player.y;
+          if (state.timeModeIdx === 3) state.clock = (state.clock + 0.08 * Math.max(1, hops)) % 24;
+          state.paused = wasPaused;
+          cv.classList.remove('on');
+          transitBusy = false;
+          sound.playBeep(880, 0.08); setTimeout(() => sound.playBeep(660, 0.1), 140);
+          showBanner(`🚇 ${dest.name.toUpperCase()}`, '#38bdf8', 2.2);
+        };
+        const frame = now => {
+          if (done) return;
+          const dt = Math.min(0.05, (now - last) / 1000); last = now;
+          t += dt * (fast ? 6 : 1);
+          const tt = Math.min(t, T);
+          const hop = Math.min(hops, Math.floor(tt / hopDur)), ph = hops ? clamp((tt - hop * hopDur) / hopDur, 0, 1) : clamp(tt / T, 0, 1);
+          const sPos = hops ? (hop + (1 - Math.cos(Math.PI * ph)) / 2) * HOP : (1 - Math.cos(Math.PI * ph)) / 2 * HOP;
+          const moving = Math.sin(Math.PI * ph);
+          // túnel
+          const bg = g.createLinearGradient(0, 0, 0, H);
+          bg.addColorStop(0, '#020617'); bg.addColorStop(0.5, '#0f172a'); bg.addColorStop(1, '#020617');
+          g.fillStyle = bg; g.fillRect(0, 0, W, H);
+          const ty = H * 0.56;
+          g.fillStyle = '#1e293b'; g.fillRect(0, ty - 150, W, 300);
+          g.fillStyle = '#334155'; g.fillRect(0, ty + 92, W, 10);
+          for (let x = -((sPos * 1.0) % 320); x < W; x += 320) {
+            g.fillStyle = 'rgba(250, 204, 21, 0.85)'; g.fillRect(x, ty - 132, 60, 6);
+            g.fillStyle = 'rgba(250, 204, 21, 0.12)'; g.fillRect(x - 30, ty - 126, 120, 40);
+          }
+          for (let x = -((sPos * 1.4) % 90); x < W; x += 90) { g.fillStyle = '#475569'; g.fillRect(x, ty + 104, 50, 8); }
+          // plataformas das estações
+          const cx = W / 2;
+          path.forEach((st, k) => {
+            const px = cx + (k * HOP - sPos);
+            if (px < -900 || px > W + 900) return;
+            g.fillStyle = '#e2e8f0'; g.fillRect(px - 700, ty - 150, 1400, 46);
+            g.fillStyle = '#94a3b8'; for (let x = px - 700; x < px + 700; x += 40) g.fillRect(x, ty - 150, 2, 46);
+            g.fillStyle = '#facc15'; g.fillRect(px - 700, ty + 96, 1400, 6);
+            g.fillStyle = '#1d4ed8'; roundBox(g, px - 170, ty - 205, 340, 46, 10); g.fill();
+            g.fillStyle = '#fff'; g.font = '900 20px sans-serif'; g.textAlign = 'center';
+            g.fillText(`Ⓜ ${st.name.toUpperCase()}`, px, ty - 175);
+            for (let q = 0; q < 6; q++) { const qx = px - 520 + q * 200; g.fillStyle = '#0f172a'; g.beginPath(); g.arc(qx, ty - 116, 9, 0, Math.PI * 2); g.fill(); g.fillRect(qx - 9, ty - 108, 18, 22); }
+          });
+          // trem
+          const tw = Math.min(980, W * 0.86), th = 128, tx = cx - tw / 2, shake = moving > 0.2 ? Math.sin(now * 0.06) * 1.6 : 0, y0 = ty - th / 2 + shake;
+          g.fillStyle = 'rgba(0, 0, 0, 0.4)'; g.fillRect(tx + 8, y0 + th - 6, tw, 14);
+          g.fillStyle = '#cbd5e1'; roundBox(g, tx, y0, tw, th, 22); g.fill();
+          g.fillStyle = '#1d4ed8'; g.fillRect(tx, y0 + th * 0.68, tw, 14);
+          g.fillStyle = '#f97316'; g.fillRect(tx, y0 + th * 0.68 + 14, tw, 5);
+          const nWin = 8, ww = tw / nWin;
+          for (let k = 0; k < nWin; k++) {
+            const wx = tx + k * ww + 12;
+            if (k % 3 === 1) { g.fillStyle = '#94a3b8'; g.fillRect(wx + ww * 0.2, y0 + 14, ww * 0.42, th - 22); g.fillStyle = '#e2e8f0'; g.fillRect(wx + ww * 0.41 - 1, y0 + 14, 2, th - 22); continue; }
+            g.fillStyle = '#0c4a6e'; roundBox(g, wx, y0 + 18, ww - 24, th * 0.42, 8); g.fill();
+            const pp = pax[k % pax.length];
+            if (pp.on) {
+              g.fillStyle = pp.shirt; g.fillRect(wx + ww * 0.3, y0 + 18 + th * 0.24, 22, th * 0.18);
+              g.fillStyle = pp.skin; g.beginPath(); g.arc(wx + ww * 0.3 + 11, y0 + 18 + th * 0.18, 10, 0, Math.PI * 2); g.fill();
+            }
+            g.fillStyle = 'rgba(255, 255, 255, 0.18)'; g.fillRect(wx + 6, y0 + 22, 10, th * 0.32);
+          }
+          g.fillStyle = '#0f172a'; roundBox(g, tx + tw - 70, y0 + 16, 54, th * 0.46, 12); g.fill();
+          g.fillStyle = moving > 0.1 ? '#fef08a' : '#94a3b8'; g.beginPath(); g.arc(tx + tw - 18, y0 + th * 0.62, 7, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#1e293b'; for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(tx + 60 + k * (tw - 120) / 5, y0 + th + 4, 12, 0, Math.PI * 2); g.fill(); }
+          // mapa da linha
+          const lx0 = W * 0.12, lx1 = W * 0.88, ly = 70;
+          g.fillStyle = 'rgba(15, 23, 42, 0.9)'; roundBox(g, lx0 - 40, ly - 44, lx1 - lx0 + 80, 100, 14); g.fill();
+          g.strokeStyle = '#1d4ed8'; g.lineWidth = 8; g.beginPath(); g.moveTo(lx0, ly); g.lineTo(lx1, ly); g.stroke();
+          const n = Math.max(1, path.length - 1);
+          path.forEach((st, k) => {
+            const x = lx0 + (lx1 - lx0) * k / n;
+            g.fillStyle = '#fff'; g.beginPath(); g.arc(x, ly, 9, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#1d4ed8'; g.beginPath(); g.arc(x, ly, 4, 0, Math.PI * 2); g.fill();
+            if (path.length <= 7 || k === 0 || k === path.length - 1 || k === hop || k === hop + 1) {
+              g.fillStyle = '#e2e8f0'; g.font = '800 12px sans-serif'; g.textAlign = 'center';
+              g.fillText(st.name.replace('Estação ', ''), x, ly + (k % 2 ? 34 : -18));
+            }
+          });
+          const prog = hops ? sPos / (hops * HOP) : clamp(tt / T, 0, 1);
+          const mx = lx0 + (lx1 - lx0) * prog;
+          g.fillStyle = '#f97316'; g.beginPath(); g.arc(mx, ly, 11, 0, Math.PI * 2); g.fill();
+          g.font = '14px sans-serif'; g.fillText('🚇', mx, ly + 5);
+          // textos
+          const nextSt = path[Math.min(path.length - 1, hop + (ph > 0.02 ? 1 : 0))];
+          g.fillStyle = '#e2e8f0'; g.font = '900 22px sans-serif'; g.textAlign = 'center';
+          g.fillText(tt >= T ? `Chegamos: ${dest.name}` : moving > 0.2 ? `Próxima estação: ${nextSt.name}` : `${nextSt.name} — portas se fechando`, cx, H - 90);
+          g.fillStyle = '#64748b'; g.font = '700 14px sans-serif';
+          g.fillText(state.touch.enabled ? 'Toque para pular a viagem' : 'Espaço ou clique para pular a viagem', cx, H - 58);
+          if (t >= T + 0.5) { finish(); return; }
+          requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+      }
+
       // trabalho de motorista de ônibus
       function startBusRoute(from) {
         const stops = getBusStops(), route = [], used = new Set([from]);
@@ -5258,13 +5408,34 @@
         }
         // Estações de metrô
         getMetroStations().forEach(st => {
-          if (!inV(st.x, st.y)) return;
-          ctx.fillStyle = '#1e3a8a'; rbox(st.x - 24, st.y - 16, 48, 32, 6);
-          ctx.fillStyle = '#334155';
-          for (let k = 0; k < 4; k++) ctx.fillRect(st.x - 18, st.y - 12 + k * 7, 36, 4);
-          ctx.fillStyle = '#2563eb'; ctx.beginPath(); ctx.arc(st.x, st.y - 30, 13, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#fff'; ctx.font = '900 15px sans-serif'; ctx.fillText('M', st.x, st.y - 25);
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.75)'; ctx.font = '800 10px sans-serif'; ctx.fillText(st.name.toUpperCase(), st.x, st.y + 30);
+          if (!inV(st.x, st.y, 200)) return;
+          const x = st.x, y = st.y;
+          // piso da praça da estação
+          ctx.fillStyle = '#cbd5e1'; rbox(x - 58, y - 44, 116, 92, 10);
+          ctx.fillStyle = '#94a3b8';
+          for (let k = -48; k <= 48; k += 16) ctx.fillRect(x + k, y - 40, 1.5, 84);
+          // sombra e cobertura de vidro sobre a escada
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.25)'; rbox(x - 30, y - 22, 66, 54, 8);
+          ctx.fillStyle = '#334155'; rbox(x - 34, y - 26, 68, 56, 8);
+          ctx.fillStyle = '#1e293b';
+          for (let k = 0; k < 6; k++) ctx.fillRect(x - 26, y - 18 + k * 7.5, 52, 5);
+          ctx.fillStyle = '#facc15'; ctx.fillRect(x - 26, y - 20, 52, 2);
+          ctx.fillStyle = 'rgba(125, 211, 252, 0.35)'; rbox(x - 38, y - 30, 76, 30, 8);
+          ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 3; roundBox(ctx, x - 38, y - 30, 76, 30, 8); ctx.stroke();
+          ctx.fillStyle = '#1d4ed8'; ctx.fillRect(x - 38, y - 34, 76, 8);
+          ctx.fillStyle = '#fff'; ctx.font = '900 8px sans-serif'; ctx.fillText('METRÔ', x, y - 27.5);
+          // catracas
+          ctx.fillStyle = '#64748b'; for (let k = -1; k <= 1; k++) ctx.fillRect(x + k * 16 - 2, y + 32, 4, 10);
+          // totens com o "M" (acendem à noite)
+          [[-50, -38], [50, -38]].forEach(([dx, dy]) => {
+            if (isNight()) { const gg = ctx.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, 46); gg.addColorStop(0, 'rgba(96, 165, 250, 0.45)'); gg.addColorStop(1, 'rgba(96, 165, 250, 0)'); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x + dx, y + dy, 46, 0, Math.PI * 2); ctx.fill(); }
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(x + dx - 2, y + dy, 4, 16);
+            ctx.fillStyle = '#2563eb'; ctx.beginPath(); ctx.arc(x + dx, y + dy, 11, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.fillStyle = '#fff'; ctx.font = '900 12px sans-serif'; ctx.fillText('M', x + dx, y + dy + 4);
+          });
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)'; rbox(x - 70, y + 50, 140, 18, 6);
+          ctx.fillStyle = '#e0f2fe'; ctx.font = '800 10px sans-serif'; ctx.fillText(st.name.toUpperCase(), x, y + 63);
         });
         // Pontos de ônibus
         getBusStops().forEach(st => {
@@ -6271,7 +6442,7 @@
         return `Táxi Metro: Um carro já está indo até você, chega em uns ${eta} segundos. Ele está marcado em amarelo no radar.`;
       }
       function nearCalledTaxi() {
-        if (!taxiCall || taxiRiding() || player.vehicle || !taxiCall.v || taxiCall.v.destroyed) return null;
+        if (!taxiCall || taxiCall.bus || taxiRiding() || player.vehicle || !taxiCall.v || taxiCall.v.destroyed) return null;
         return dist(player.x, player.y, taxiCall.v.x, taxiCall.v.y) < 95 ? taxiCall.v : null;
       }
       function taxiDestinations(forJob) {
@@ -6328,10 +6499,10 @@
         taxiCall = null;
         if (arrived) {
           sound.playSuccess();
-          showBanner(`🚕 VOCÊ CHEGOU: ${tc.dest.name.toUpperCase()}`, '#facc15', 2.4);
+          showBanner(`${tc.bus ? '🚌' : '🚕'} VOCÊ CHEGOU: ${tc.dest.name.toUpperCase()}`, '#facc15', 2.4);
           if (state.waypoint && tc.dest.name === 'Destino marcado no mapa') state.waypoint = null;
         } else {
-          showBanner('VOCÊ DESCEU DO TÁXI', '#facc15', 1.6);
+          showBanner(tc.bus ? 'VOCÊ DESCEU DO ÔNIBUS' : 'VOCÊ DESCEU DO TÁXI', '#facc15', 1.6);
         }
       }
       function updateTaxiCall(dt) {
@@ -6346,7 +6517,20 @@
           taxiCall = null;
           return;
         }
-        if (tc.stage === 'coming') {
+        if (tc.stage === 'coming' && tc.bus) {
+          if (taxiDrive(tc, dt, 1)) {
+            if (!player.vehicle && dist(player.x, player.y, v.x, v.y) < 300) {
+              Object.assign(tc, { stage: 'ride', route: taxiRoute(tc.at, tc.end), seg: 0, segPos: 0, spd: 0 });
+              player.x = v.x; player.y = v.y;
+              sound.playBeep(880, 0.08);
+              showBanner(`🚌 EMBARCOU! INDO PARA: ${tc.dest.name.toUpperCase()}`, '#38bdf8', 2.6);
+            } else {
+              taxiRelease(v);
+              taxiCall = null;
+              showPhoneToast('🚌', 'Ônibus', 'Você não estava no ponto e o ônibus foi embora.');
+            }
+          }
+        } else if (tc.stage === 'coming') {
           if (taxiDrive(tc, dt, 1)) {
             tc.stage = 'waiting';
             sound.playBeep(392, 0.12); setTimeout(() => sound.playBeep(392, 0.16), 220);
@@ -6363,7 +6547,7 @@
           }
         } else if (tc.stage === 'ride') {
           const fast = !!(state.keys['Space'] || state.touch.buttons['gas']);
-          const arrived = taxiDrive(tc, dt, fast ? 4 : 1);
+          const arrived = taxiDrive(tc, dt, fast ? 4 : tc.bus ? 0.8 : 1);
           player.x = v.x; player.y = v.y; player.angle = v.angle;
           if (arrived) taxiExit(true);
         }
@@ -8230,8 +8414,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.23';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • metrô e ônibus, marina com barcos e jet ski, ilha secreta, gangues com territórios, golpe planejado e caçador de recompensas`;
+      const GAME_VERSION = '2.24';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • estações de metrô novas com viagem animada e viagem de ônibus pelas ruas`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -15418,7 +15602,8 @@
         if (!player.vehicle) {
           if (taxiRiding()) {
             promptEl.style.display = 'block';
-            promptEl.textContent = state.touch.enabled ? `🚕 Indo para ${taxiCall.dest.name} — segure ACELERAR para ir mais rápido • 🚶 SAIR para descer` : `🚕 Indo para ${taxiCall.dest.name} — segure [ESPAÇO] para ir mais rápido • [E] descer`;
+            const rideIc = taxiCall.bus ? '🚌' : '🚕';
+            promptEl.textContent = state.touch.enabled ? `${rideIc} Indo para ${taxiCall.dest.name} — segure ACELERAR para ir mais rápido • 🚶 SAIR para descer` : `${rideIc} Indo para ${taxiCall.dest.name} — segure [ESPAÇO] para ir mais rápido • [E] descer`;
           } else if (player.freefall) {
             promptEl.style.display = 'block';
             promptEl.textContent = `QUEDA LIVRE (${Math.round(player.parAlt)} FT) — ${state.touch.enabled ? 'Toque em ABRIR PARAQUEDAS!' : 'Pressione [ESPAÇO] para abrir o Paraquedas!'}`;

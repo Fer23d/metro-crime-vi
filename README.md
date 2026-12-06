@@ -20,7 +20,7 @@ O jogo pode ser instalado como app no celular ou no PC e funciona **sem internet
 - 📢 Eventos aleatórios: assalto a banco, perseguição policial, incêndio e acidente, com recompensa para quem ajudar
 - 🌫️ Clima que muda sozinho: chuva e tempestade deixam a pista escorregadia e a neblina reduz a visão
 - 📻 Rádio Metro News comenta o que acontece na cidade (e o que você aprontou), com voz opcional
-- 🚇 Metrô e ônibus: estações e pontos pela cidade para viajar rápido, e trabalho de motorista de ônibus (pegue um ônibus e pare num ponto)
+- 🚇 Metrô e ônibus: 14 estações de metrô com viagem animada no túnel (mapa da linha e estações passando), pontos de ônibus onde o ônibus vem te buscar e leva você pelas ruas, e trabalho de motorista de ônibus
 - ⚓ Marina Metro com jet skis, lanchas e iate, barcos navegando no mar e uma ilha secreta com tesouro
 - 🚶 Cidade viva: pedestres indo trabalhar de manhã, hora do rush, balada na Boate Pulse à noite e obras que interditam ruas
 - 🏴 Gangues com territórios: declare guerra, conquiste bairros que rendem dinheiro e defenda dos ataques
