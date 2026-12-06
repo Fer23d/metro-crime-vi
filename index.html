@@ -227,6 +227,15 @@
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5); opacity: 0; transition: opacity 0.3s, transform 0.3s; pointer-events: none;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
+    #transit-fade {
+      position: fixed; inset: 0; z-index: 70; background: #020617; color: #e2e8f0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 10px; font-size: 20px; font-weight: 900; letter-spacing: 0.5px;
+      opacity: 0; pointer-events: none; transition: opacity 0.5s; text-align: center; padding: 20px;
+    }
+    #transit-fade.on { opacity: 1; }
+    #transit-fade div:first-child { font-size: 54px; }
+    .ph-grid { overflow-y: auto; min-height: 0; scrollbar-width: none; padding-bottom: 6px; }
+    .ph-grid::-webkit-scrollbar { display: none; }
     #news-ticker.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
     #news-ticker b { color: #fde047; margin-right: 6px; }
 
@@ -1012,6 +1021,7 @@
 
   <div id="center-banner"></div>
   <div id="news-ticker"></div>
+  <div id="transit-fade"></div>
   <div id="interact-prompt">Pressione [E] para interagir</div>
 
   <!-- MINIMAPA CLÁSSICO GTA -->
@@ -1323,6 +1333,10 @@
         pickup: { name: 'PICAPE OFF-ROAD', w: 62, h: 28, maxSpeed: 405, accel: 340, reverse: 180, turn: 2.55, hp: 205, mass: 1.75, eng: 'truck', colors: ['#b91c1c', '#1d4ed8', '#ca8a04', '#374151'] },
         taxi: { name: 'TÁXI METRO', w: 56, h: 26, maxSpeed: 370, accel: 315, reverse: 170, turn: 2.8, hp: 140, mass: 1.3, eng: 'std', colors: ['#facc15'] },
         van: { name: 'VAN DE CARGA', w: 64, h: 30, maxSpeed: 325, accel: 260, reverse: 150, turn: 2.3, hp: 210, mass: 1.9, eng: 'truck', colors: ['#f8fafc', '#94a3b8', '#1e40af'] },
+        jetski: { name: 'JET SKI', w: 36, h: 16, maxSpeed: 430, accel: 520, reverse: 90, turn: 3.2, hp: 80, mass: 0.6, eng: 'sport', boat: true, colors: ['#facc15', '#22d3ee', '#f43f5e', '#a3e635'] },
+        jetski_gold: { name: 'JET SKI DOURADO', look: 'jetski', trim: 'gold', exclusive: true, w: 38, h: 17, maxSpeed: 520, accel: 600, reverse: 95, turn: 3.4, hp: 110, mass: 0.6, eng: 'sport', boat: true, colors: ['#eab308'] },
+        speedboat: { name: 'LANCHA METRO', w: 74, h: 26, maxSpeed: 420, accel: 360, reverse: 110, turn: 2.2, hp: 160, mass: 1.6, eng: 'sport', boat: true, colors: ['#dc2626', '#2563eb', '#0f172a', '#16a34a'] },
+        yacht: { name: 'IATE IMPERIAL', w: 124, h: 40, maxSpeed: 250, accel: 160, reverse: 70, turn: 1.2, hp: 400, mass: 4, eng: 'heavy', boat: true, colors: ['#f8fafc'] },
         bus: { name: 'ÔNIBUS URBANO', w: 94, h: 34, maxSpeed: 245, accel: 190, reverse: 115, turn: 1.85, hp: 340, mass: 3.2, eng: 'heavy', colors: ['#0284c7', '#16a34a', '#ea580c'] },
         moto: { name: 'MOTO ESPORTIVA', w: 36, h: 15, maxSpeed: 500, accel: 470, reverse: 130, turn: 3.7, hp: 85, mass: 0.55, eng: 'moto', colors: ['#ef4444', '#22c55e', '#38bdf8', '#facc15', '#a855f7'] },
         police: { name: 'VIATURA POLICIAL', w: 58, h: 27, maxSpeed: 465, accel: 410, reverse: 200, turn: 2.95, hp: 185, mass: 1.45, eng: 'sport', emergency: 'police', colors: ['#0f172a'] },
@@ -3113,6 +3127,9 @@
             hangars: state.hangars || {},
             biz: state.biz || {},
             mansionHeli: state.mansionHeli || null,
+            turf: state.turf || {},
+            heist: state.heist || null,
+            islandTreasure: !!state.islandTreasure,
             upgrades: state.upgrades
           }));
         } catch (e) { /* armazenamento indisponível */ }
@@ -3158,6 +3175,10 @@
             });
           }
           HANGARS.forEach(updateHangarLabel);
+          state.turf = {};
+          if (d.turf && typeof d.turf === 'object') Object.keys(d.turf).forEach(k => { const o = d.turf[k]; if (o === 'player' || GANGS[o]) state.turf[k] = o; });
+          state.heist = d.heist && typeof d.heist === 'object' ? { car: !!d.heist.car, gear: !!d.heist.gear, crew: { hacker: d.heist.crew && d.heist.crew.hacker ? 1 : 0, gunman: d.heist.crew && d.heist.crew.gunman ? 1 : 0, driver: d.heist.crew && d.heist.crew.driver ? 1 : 0 }, readyAt: Number(d.heist.readyAt) || 0 } : null;
+          state.islandTreasure = !!d.islandTreasure;
           state.mansionHeli = d.mansionHeli && VEHICLE_TYPES[d.mansionHeli.type] && VEHICLE_TYPES[d.mansionHeli.type].aircraft === 'heli' ? { type: d.mansionHeli.type, color: typeof d.mansionHeli.color === 'string' ? d.mansionHeli.color : null } : null;
           if (d.biz && typeof d.biz === 'object') {
             state.biz = {};
@@ -3236,7 +3257,7 @@
         const pt = pickCallPoint();
         let b = null, bd = Infinity;
         city.buildings.forEach(bb => {
-          if (bb.label || bb.isTower) return;
+          if (bb.label || bb.isTower || bb.roadwork) return;
           const d = dist(bb.x + bb.w / 2, bb.y + bb.h / 2, pt.x, pt.y);
           if (d < bd) { bd = d; b = bb; }
         });
@@ -3759,7 +3780,12 @@
         () => `Prefeitura promete recapear as avenidas da Zona Sul até o fim do mês.`,
         () => `Polícia reforça o patrulhamento no Distrito Neon durante a madrugada.`,
         () => `Rachas ilegais voltam a acontecer nas avenidas; a polícia está de olho.`,
-        () => `Imobiliária Metro: a Mansão Imperial na Orla Dourada segue à venda.`
+        () => `Imobiliária Metro: a Mansão Imperial na Orla Dourada segue à venda.`,
+        () => `Pescadores juram ter visto um baú numa ilhota no mar, em frente ao Jardim Atlântico.`,
+        () => `Marina Metro aluga jet skis e lanchas; o mar está ótimo para passear.`,
+        () => `Metrô de Metro City bate recorde de passageiros no horário de pico.`,
+        () => `Polícia investiga a disputa entre Os Corvos, as Serpentes do Morro e a Família Neon.`,
+        () => isNight() ? `A Boate Pulse, no Distrito Neon, está lotada nesta noite!` : `Hora do rush: trânsito pesado nas avenidas do centro.`
       ];
       function newsTick() {
         // estrelas de procurado viram notícia
@@ -4052,7 +4078,7 @@
         } else if (kind === 'fire') {
           let b = null, bd = Infinity;
           city.buildings.forEach(bb => {
-            if (bb.label || bb.isTower || bb.container || bb.house || bb.milWall) return;
+            if (bb.label || bb.isTower || bb.container || bb.house || bb.milWall || bb.roadwork) return;
             const d = dist(bb.x + bb.w / 2, bb.y + bb.h / 2, p.x, p.y);
             if (d < bd) { bd = d; b = bb; }
           });
@@ -4242,11 +4268,1125 @@
         }
       }
 
+
+      const rbox = (x, y, w, h, r) => { roundBox(ctx, x, y, w, h, r); ctx.fill(); };
+      const actKey = () => state.touch.enabled ? 'Toque no botão de ação' : 'Pressione [E]';
+
+      // ==================== MAR: MARINA, BARCOS, JET SKI E ILHA SECRETA ====================
+      const MARINA = { y: 7200, x0: OCEAN_START_X - 40, x1: OCEAN_START_X + 300 };
+      const MARINA_SLOTS = [
+        { x: OCEAN_START_X + 80, y: MARINA.y - 50, type: 'jetski' },
+        { x: OCEAN_START_X + 170, y: MARINA.y - 50, type: 'jetski' },
+        { x: OCEAN_START_X + 265, y: MARINA.y - 58, type: 'speedboat' },
+        { x: OCEAN_START_X + 110, y: MARINA.y + 58, type: 'speedboat' },
+        { x: OCEAN_START_X + 245, y: MARINA.y + 68, type: 'yacht' }
+      ];
+      const ISLAND = { x: OCEAN_START_X + 520, y: 11200, r: 190 };
+      ISLAND.chest = { x: ISLAND.x + 30, y: ISLAND.y - 10 };
+      // o jogador a pé só pisa na água se estiver no píer ou na ilha
+      function constrainDeck(ent) {
+        if (ent.x <= OCEAN_START_X - 18) return false;
+        const di = dist(ent.x, ent.y, ISLAND.x, ISLAND.y);
+        if (di < ISLAND.r + 80) {
+          const lim = ISLAND.r - 14;
+          if (di > lim) { ent.x = ISLAND.x + (ent.x - ISLAND.x) / di * lim; ent.y = ISLAND.y + (ent.y - ISLAND.y) / di * lim; }
+          return true;
+        }
+        if (ent.x < MARINA.x1 + 60 && Math.abs(ent.y - MARINA.y) < 70) {
+          ent.y = clamp(ent.y, MARINA.y - 20, MARINA.y + 20);
+          ent.x = Math.min(ent.x, MARINA.x1 - 8);
+          return true;
+        }
+        return false;
+      }
+      function boatInput() {
+        const tGas = +state.touch.buttons['gas'] || 0, tBrake = +state.touch.buttons['brake'] || 0;
+        const joySteer = (state.touch.joyActive ? state.touch.joyX : 0) + (state.touch.steerR ? 1 : 0) - (state.touch.steerL ? 1 : 0);
+        const joyThr = state.touch.joyActive && Math.abs(state.touch.joyY) > 0.35 && !tGas && !tBrake ? clamp(-state.touch.joyY * 1.25, -1, 1) : 0;
+        return {
+          thr: clamp(joyThr + (state.keys['KeyW'] || state.keys['ArrowUp'] ? 1 : 0) - (state.keys['KeyS'] || state.keys['ArrowDown'] ? 1 : 0) + tGas - tBrake, -1, 1),
+          steer: clamp((state.keys['KeyD'] || state.keys['ArrowRight'] ? 1 : 0) - (state.keys['KeyA'] || state.keys['ArrowLeft'] ? 1 : 0) + joySteer, -1, 1),
+          turbo: !!(state.keys['ShiftLeft'] || state.keys['ShiftRight'] || state.touch.buttons['nitro'])
+        };
+      }
+      function updateBoat(v, dt) {
+        let thr = 0, steer = 0, turbo = false;
+        if (v.driver === 'player') ({ thr, steer, turbo } = boatInput());
+        else if (v.driver === 'boat_ai') {
+          if (!v.boatGoal || dist(v.x, v.y, v.boatGoal.x, v.boatGoal.y) < 140) v.boatGoal = { x: rand(OCEAN_START_X + 140, WORLD_SIZE - 120), y: clamp(v.y + rand(-2600, 2600), PORT_Y1 + 400, WORLD_SIZE - 300) };
+          const want = Math.atan2(v.boatGoal.y - v.y, v.boatGoal.x - v.x);
+          steer = clamp(normAngle(want - v.angle) * 2, -1, 1);
+          thr = 0.5;
+          if (dist(v.x, v.y, ISLAND.x, ISLAND.y) < ISLAND.r + 160) steer = normAngle(Math.atan2(v.y - ISLAND.y, v.x - ISLAND.x) - v.angle) > 0 ? 1 : -1;
+        }
+        const fx = Math.cos(v.angle), fy = Math.sin(v.angle);
+        let fwd = v.vx * fx + v.vy * fy, lat = -v.vx * fy + v.vy * fx;
+        const top = v.maxSpeed * (turbo && thr > 0 ? 1.3 : 1);
+        if (thr > 0) fwd += thr * v.accel * dt; else if (thr < 0) fwd += thr * v.accel * 0.7 * dt;
+        fwd *= Math.pow(thr === 0 ? 0.45 : 0.9, dt);
+        fwd = clamp(fwd, -v.reverse, top);
+        lat *= Math.pow(0.05, dt);
+        const steerEff = clamp(Math.abs(fwd) / 140, 0.25, 1) * (fwd < -5 ? -1 : 1);
+        v.angle = normAngle(v.angle + steer * v.turn * steerEff * dt);
+        v.steerAngle = steer * 0.4;
+        const nfx = Math.cos(v.angle), nfy = Math.sin(v.angle);
+        v.vx = nfx * fwd - nfy * lat;
+        v.vy = nfy * fwd + nfx * lat;
+        v.x += v.vx * dt;
+        v.y += v.vy * dt;
+        // margens: praia, píer, porto e ilha
+        const hull = v.h * 0.6;
+        if (v.x < OCEAN_START_X + hull) { v.x = OCEAN_START_X + hull; if (v.vx < 0) { v.vx *= -0.25; v.vy *= 0.6; } }
+        if (v.x > WORLD_SIZE - 30) { v.x = WORLD_SIZE - 30; if (v.vx > 0) v.vx *= -0.2; }
+        if (v.y < PORT_Y1 + 140) { v.y = PORT_Y1 + 140; if (v.vy < 0) v.vy *= -0.2; }
+        if (v.y > WORLD_SIZE - 40) { v.y = WORLD_SIZE - 40; if (v.vy > 0) v.vy *= -0.2; }
+        if (v.x < MARINA.x1 + v.w * 0.4 && Math.abs(v.y - MARINA.y) < 26 + v.h * 0.5) {
+          const sd = v.y < MARINA.y ? -1 : 1;
+          v.y = MARINA.y + sd * (26 + v.h * 0.5);
+          if ((v.vy > 0) === (sd < 0)) v.vy *= -0.2;
+        }
+        const di = dist(v.x, v.y, ISLAND.x, ISLAND.y), rr = ISLAND.r + v.h * 0.5 + 6;
+        if (di < rr) {
+          v.x = ISLAND.x + (v.x - ISLAND.x) / di * rr; v.y = ISLAND.y + (v.y - ISLAND.y) / di * rr;
+          v.vx *= 0.4; v.vy *= 0.4;
+        }
+        v.speed = v.vx * nfx + v.vy * nfy;
+        if (Math.abs(v.speed) > 70 && Math.random() < dt * 30) spawnParticles(v.x - nfx * v.w * 0.5, v.y - nfy * v.w * 0.5, 1, 'rgba(240, 249, 255, 0.75)', 10, 40, 3, 7, 0.4, 0.9);
+      }
+      function drawBoat(v) {
+        const hw = v.w / 2, hh = v.h / 2;
+        const bob = Math.sin(state.time * 2.4 + v.x * 0.013) * 1.2;
+        const spd = Math.abs(v.speed || 0);
+        ctx.save();
+        ctx.translate(v.x, v.y + bob);
+        ctx.rotate(v.angle);
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.22)';
+        ctx.beginPath(); ctx.ellipse(0, 0, hw * 1.12, hh * 1.45, 0, 0, Math.PI * 2); ctx.fill();
+        if (spd > 50) {
+          const L = Math.min(90, spd * 0.18) * (v.w / 60 + 0.4);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'; ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-hw * 0.9, -hh * 0.7); ctx.lineTo(-hw - L, -hh - L * 0.45);
+          ctx.moveTo(-hw * 0.9, hh * 0.7); ctx.lineTo(-hw - L, hh + L * 0.45);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+          ctx.beginPath(); ctx.ellipse(-hw - L * 0.35, 0, L * 0.45, hh * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        const dark = v.destroyed;
+        const hullCol = dark ? '#292524' : v.color;
+        const hullPath = () => {
+          ctx.beginPath();
+          ctx.moveTo(hw, 0);
+          ctx.quadraticCurveTo(hw * 0.55, -hh, -hw * 0.1, -hh);
+          ctx.lineTo(-hw, -hh * 0.86); ctx.lineTo(-hw, hh * 0.86); ctx.lineTo(-hw * 0.1, hh);
+          ctx.quadraticCurveTo(hw * 0.55, hh, hw, 0);
+          ctx.closePath();
+        };
+        const rider = (rx, ry) => {
+          ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(rx, ry, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#f5d0a9'; ctx.beginPath(); ctx.arc(rx + 1, ry, 4, 0, Math.PI * 2); ctx.fill();
+        };
+        ctx.save(); ctx.translate(4, 5); ctx.fillStyle = 'rgba(8, 47, 73, 0.35)'; hullPath(); ctx.fill(); ctx.restore();
+        if (v.look === 'jetski') {
+          ctx.fillStyle = hullCol; hullPath(); ctx.fill();
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)'; ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.fillStyle = v.trim === 'gold' ? '#fef9c3' : '#f8fafc';
+          ctx.fillRect(-hw * 0.2, -hh * 0.78, hw * 0.8, hh * 0.28); ctx.fillRect(-hw * 0.2, hh * 0.5, hw * 0.8, hh * 0.28);
+          ctx.fillStyle = '#0f172a'; rbox(-hw * 0.6, -hh * 0.42, hw * 0.8, hh * 0.84, 4);
+          ctx.fillStyle = '#334155'; ctx.fillRect(hw * 0.22, -hh * 0.8, 3, hh * 1.6);
+          if (v.driver) rider(-hw * 0.12, 0);
+        } else if (v.look === 'speedboat') {
+          ctx.fillStyle = dark ? '#292524' : '#f8fafc'; hullPath(); ctx.fill();
+          ctx.strokeStyle = hullCol; ctx.lineWidth = 3; hullPath(); ctx.stroke();
+          ctx.fillStyle = hullCol;
+          ctx.beginPath(); ctx.moveTo(hw * 0.85, 0); ctx.lineTo(hw * 0.35, -hh * 0.45); ctx.lineTo(hw * 0.35, hh * 0.45); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.8)'; ctx.fillRect(hw * 0.12, -hh * 0.62, 5, hh * 1.24);
+          ctx.fillStyle = '#d6b77f'; rbox(-hw * 0.62, -hh * 0.6, hw * 0.72, hh * 1.2, 4);
+          ctx.fillStyle = '#0f172a'; rbox(-hw * 0.18, -hh * 0.52, 10, 9, 2); rbox(-hw * 0.18, hh * 0.52 - 9, 10, 9, 2);
+          ctx.fillStyle = '#1f2937'; ctx.fillRect(-hw - 6, -5, 8, 10);
+          if (v.driver) rider(-hw * 0.12, -hh * 0.3);
+        } else {
+          ctx.fillStyle = dark ? '#292524' : '#f8fafc'; hullPath(); ctx.fill();
+          ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 2.5; hullPath(); ctx.stroke();
+          ctx.fillStyle = '#d6b77f'; rbox(-hw * 0.88, -hh * 0.64, hw * 1.32, hh * 1.28, 6);
+          ctx.fillStyle = '#e2e8f0'; rbox(-hw * 0.52, -hh * 0.52, hw * 0.92, hh * 1.04, 8);
+          ctx.fillStyle = '#0f172a'; rbox(-hw * 0.16, -hh * 0.36, hw * 0.46, hh * 0.72, 6);
+          ctx.fillStyle = '#38bdf8'; rbox(-hw * 0.84, -hh * 0.3, hw * 0.24, hh * 0.6, 5);
+          ctx.fillStyle = '#facc15'; ctx.font = '900 9px monospace'; ctx.textAlign = 'center'; ctx.fillText('IMPERIAL', hw * 0.5, 3);
+        }
+        ctx.restore();
+      }
+      function boatDisembark(v) {
+        let spot = null;
+        const di = dist(v.x, v.y, ISLAND.x, ISLAND.y);
+        if (di < ISLAND.r + 170) {
+          const lim = ISLAND.r - 26;
+          spot = { x: ISLAND.x + (v.x - ISLAND.x) / di * lim, y: ISLAND.y + (v.y - ISLAND.y) / di * lim };
+        } else if (v.x < MARINA.x1 + 90 && Math.abs(v.y - MARINA.y) < 130) {
+          spot = { x: clamp(v.x, MARINA.x0 + 10, MARINA.x1 - 10), y: MARINA.y };
+        } else if (v.x < OCEAN_START_X + 180) {
+          spot = findSafeWalkableSpot(OCEAN_START_X - 45, v.y, 0, 60);
+        }
+        if (!spot) { showBanner('⚓ CHEGUE PERTO DA PRAIA, DO PÍER OU DE UMA ILHA PARA DESEMBARCAR', '#38bdf8', 2.2); return; }
+        player.x = spot.x; player.y = spot.y;
+        v.driver = null; v.vx *= 0.3; v.vy *= 0.3;
+        player.vehicle = null;
+        document.getElementById('police-ops-card').style.display = 'none';
+      }
+      function nearChest() {
+        return !player.vehicle && dist(player.x, player.y, ISLAND.chest.x, ISLAND.chest.y) < 55;
+      }
+      function openChest() {
+        if (state.islandTreasure) { showBanner('O BAÚ ESTÁ VAZIO... VOCÊ JÁ PEGOU O TESOURO', '#94a3b8', 2); return; }
+        state.islandTreasure = true;
+        player.money += 25000;
+        sound.playSuccess();
+        spawnParticles(ISLAND.chest.x, ISLAND.chest.y, 40, '#facc15', 60, 260, 2, 5, 0.5, 1.1);
+        showBanner('🏝️ TESOURO DA ILHA SECRETA! +$25.000 E UM JET SKI DOURADO', '#facc15', 3.4);
+        spawnGoldJetski();
+        pushNews('Moradores da orla viram alguém saindo de uma ilhota com um baú cheio de ouro!', true);
+        saveGame();
+      }
+      function spawnGoldJetski() {
+        if (vehicles.some(o => o.type === 'jetski_gold' && !o.destroyed)) return;
+        const a = Math.PI * 0.9;
+        const j = createVehicle('jetski_gold', ISLAND.x + Math.cos(a) * (ISLAND.r + 30), ISLAND.y + Math.sin(a) * (ISLAND.r + 30), -Math.PI / 2, null);
+        vehicles.push(j);
+      }
+      function marinaTick() {
+        const dP = dist(player.x, player.y, OCEAN_START_X + 150, MARINA.y);
+        MARINA_SLOTS.forEach(sl => {
+          if (sl.ref && (sl.ref.destroyed || !vehicles.includes(sl.ref) || dist(sl.ref.x, sl.ref.y, sl.x, sl.y) > 60)) sl.ref = null;
+          if (!sl.ref && dP > 900 && !vehicles.some(o => !o.destroyed && dist(o.x, o.y, sl.x, sl.y) < 50)) {
+            const b = createVehicle(sl.type, sl.x, sl.y, 0, null);
+            vehicles.push(b);
+            sl.ref = b;
+          }
+        });
+        let ai = 0;
+        vehicles.forEach(o => { if (o.driver === 'boat_ai' && !o.destroyed) ai++; });
+        if (ai < 3) {
+          const y = rand(PORT_Y1 + 600, WORLD_SIZE - 400);
+          if (Math.abs(y - player.y) > 1300 && Math.abs(y - ISLAND.y) > 400 && Math.abs(y - MARINA.y) > 300) {
+            const t = ['speedboat', 'jetski', 'yacht'][randInt(0, 2)];
+            vehicles.push(createVehicle(t, rand(OCEAN_START_X + 200, WORLD_SIZE - 160), y, Math.random() < 0.5 ? -Math.PI / 2 : Math.PI / 2, 'boat_ai'));
+          }
+        }
+        if (state.islandTreasure && dist(player.x, player.y, ISLAND.x, ISLAND.y) > 900) spawnGoldJetski();
+      }
+
+      // ==================== TRANSPORTE: METRÔ E ÔNIBUS ====================
+      const METRO_NODES = [[5, 5], [13, 4], [21, 6], [8, 12], [16, 12], [24, 15], [6, 19], [14, 20], [22, 22]];
+      const METRO_FARE = 8, BUS_FARE = 4;
+      let metroStations = null, busStops = null, transitBusy = false;
+      const niceName = (x, y) => (placeName(x, y) || 'Metro').toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/ (Do|Da|De|Dos|Das) /g, w => w.toLowerCase());
+      function uniqName(list, base) {
+        let n = base, k = 2;
+        while (list.some(o => o.name === n)) n = `${base} ${k++}`;
+        return n;
+      }
+      function getMetroStations() {
+        if (!metroStations) {
+          metroStations = [];
+          METRO_NODES.forEach(([i, j]) => {
+            if (!nodeOk(i, j)) return;
+            const n = nodeXY(i, j), sp = findSafeWalkableSpot(n.x + 104, n.y + 104, 0, 50), x = sp.x, y = sp.y;
+            metroStations.push({ x, y, name: uniqName(metroStations, `Estação ${niceName(x, y)}`) });
+          });
+        }
+        return metroStations;
+      }
+      function getBusStops() {
+        if (!busStops) {
+          busStops = [];
+          [2, 5, 8, 11, 14, 17, 20, 23, 26].forEach((i, a) => [3, 8, 13, 18, 23].forEach((j, b) => {
+            if ((a + b) % 2) return;
+            if (!nodeOk(i, j) || !nodeOk(i + 1, j) || !segClear(nodeXY(i, j), nodeXY(i + 1, j))) return;
+            const n = nodeXY(i, j), x = n.x + STRIDE / 2, y = n.y + 56;
+            busStops.push({ x, y, name: uniqName(busStops, `Ponto ${niceName(x, y)}`) });
+          }));
+        }
+        return busStops;
+      }
+      const nearMetro = () => player.vehicle ? null : getMetroStations().find(st => dist(player.x, player.y, st.x, st.y) < 55) || null;
+      const nearBusStop = (r = 75) => getBusStops().find(st => dist(player.x, player.y, st.x, st.y) < r) || null;
+      function transitItems(mode) {
+        const list = mode === 'metro' ? getMetroStations() : getBusStops();
+        const from = list.find(o => o.name === phone.transitFrom);
+        const fare = mode === 'metro' ? METRO_FARE : BUS_FARE;
+        const items = [{ icon: mode === 'metro' ? '🚇' : '🚏', title: from ? from.name : 'Escolha o destino', sub: `Passagem $${fare} • viagem rápida pela cidade`, info: true }];
+        list.filter(o => o !== from).sort((a, b) => dist(player.x, player.y, a.x, a.y) - dist(player.x, player.y, b.x, b.y)).forEach(o => items.push({
+          icon: mode === 'metro' ? '🚇' : '🚌', title: o.name,
+          sub: `${(dist(player.x, player.y, o.x, o.y) / 1000).toFixed(1)} km • $${fare}`,
+          run: () => transitTravel(o, fare, mode)
+        }));
+        return items;
+      }
+      function openTransit(mode, from) {
+        togglePhone(true);
+        phone.screen = mode === 'metro' ? 'metro' : 'busride';
+        phone.transitFrom = from.name;
+        phone.sel = 1;
+        renderPhone();
+      }
+      function transitTravel(dest, fare, mode) {
+        if (player.vehicle || transitBusy) return;
+        const icon = mode === 'metro' ? '🚇' : '🚌', app = mode === 'metro' ? 'Metrô' : 'Ônibus';
+        if (state.wantedStars >= 2) { sound.playFail(); showPhoneToast(icon, app, 'Com a polícia atrás de você não dá: os seguranças estão de olho!'); return; }
+        if (!payPrice(fare, mode === 'metro' ? 'Passagem do metrô' : 'Passagem de ônibus')) { sound.playFail(); showPhoneToast(icon, app, `A passagem custa $${fare}.`); return; }
+        togglePhone(false);
+        transitBusy = true;
+        const el = document.getElementById('transit-fade');
+        el.innerHTML = `<div>${icon}</div><div>${mode === 'metro' ? 'Viajando de metrô' : 'Viajando de ônibus'} até ${dest.name}...</div>`;
+        el.classList.add('on');
+        sound.playWhoosh();
+        setTimeout(() => {
+          const sp = findSafeWalkableSpot(dest.x, dest.y + (mode === 'metro' ? 0 : 34), 0, 80);
+          player.x = sp.x; player.y = sp.y;
+          state.cam.x = player.x; state.cam.y = player.y;
+          if (state.timeModeIdx === 3) state.clock = (state.clock + 0.25) % 24;
+          setTimeout(() => { el.classList.remove('on'); transitBusy = false; showBanner(`${icon} ${dest.name.toUpperCase()}`, '#38bdf8', 2); }, 650);
+        }, 950);
+      }
+      // trabalho de motorista de ônibus
+      function startBusRoute(from) {
+        const stops = getBusStops(), route = [], used = new Set([from]);
+        let cur = from;
+        for (let k = 0; k < 5; k++) {
+          let best = null, bd = Infinity;
+          stops.forEach(st => { if (used.has(st)) return; const d = dist(cur.x, cur.y, st.x, st.y); if (d > 650 && d < bd) { bd = d; best = st; } });
+          if (!best) break;
+          used.add(best); route.push(best); cur = best;
+        }
+        if (route.length < 3) return false;
+        mission = {
+          isPoliceCase: false, kind: 'busroute', title: '🚌 LINHA DE ÔNIBUS', desc: 'Siga até o próximo ponto',
+          stops: route, idx: 0, x: route[0].x, y: route[0].y, dwell: 0, earned: 0, pax: randInt(2, 6), reward: 0,
+          timeLeft: Math.round(dist(from.x, from.y, route[0].x, route[0].y) / 160 + 35)
+        };
+        showBanner('🚌 LINHA INICIADA — PARE NOS PONTOS MARCADOS', '#38bdf8', 2.4);
+        return true;
+      }
+      function updateBusRoute(dt) {
+        const m = mission, st = m.stops[m.idx], v = player.vehicle;
+        m.x = st.x; m.y = st.y;
+        m.title = `🚌 LINHA DE ÔNIBUS ${m.idx}/${m.stops.length}`;
+        if (!v || v.type !== 'bus') { m.desc = 'Volte para o ônibus para continuar a linha.'; return; }
+        m.desc = `Próximo: ${st.name} • ${m.pax} passageiro(s) • ganho $${m.earned}`;
+        if (dist(v.x, v.y, st.x, st.y) < 115 && Math.abs(v.speed) < 45) {
+          m.dwell += dt;
+          m.desc = 'Embarque e desembarque... aguarde';
+          if (m.dwell >= 1.6) {
+            const off = randInt(1, m.pax), on = randInt(1, 5), pay = on * 30 + off * 10;
+            m.pax = clamp(m.pax - off + on, 1, 40);
+            m.earned += pay;
+            player.money += pay;
+            spawnFloatingText(v.x, v.y - 40, `+$${pay}`, '#4ade80');
+            sound.playBeep(880, 0.08);
+            m.idx++; m.dwell = 0;
+            if (m.idx >= m.stops.length) {
+              player.money += 250;
+              showBanner(`🚌 LINHA CONCLUÍDA! +$${(m.earned + 250).toLocaleString('pt-BR')} NO TOTAL`, '#4ade80', 3);
+              missionSuccess();
+              mission = null;
+              return;
+            }
+            const nx = m.stops[m.idx];
+            m.timeLeft += Math.round(dist(st.x, st.y, nx.x, nx.y) / 160 + 20);
+            showBanner(`🚏 ${on} SUBIRAM, ${off} DESCERAM • +$${pay}`, '#38bdf8', 1.6);
+          }
+        } else m.dwell = 0;
+      }
+
+      // ==================== PEDESTRES COM ROTINA, BALADA E TRÂNSITO POR HORÁRIO ====================
+      let clubSpot = null;
+      function getClub() {
+        if (!clubSpot) { const n = nodeXY(21, 7); clubSpot = findSafeWalkableSpot(n.x + 104, n.y + 104, 0, 60); }
+        return clubSpot;
+      }
+      const isNight = () => state.clock >= 21 || state.clock < 4;
+      function pedTarget() { const h = state.clock; return h < 5 ? 32 : h < 7 ? 50 : h < 10 ? 92 : h < 17 ? 70 : h < 21 ? 86 : 52; }
+      function carTarget() { const h = state.clock; return h < 5 ? 26 : h < 6.5 ? 38 : h < 9.5 ? 68 : h < 16.5 ? 50 : h < 19.5 ? 70 : 40; }
+      function cornerNear(x, y, rad, test) {
+        const n0 = nearestNode(x, y);
+        for (let k = 0; k < 24; k++) {
+          const i = n0.i + randInt(-rad, rad), j = n0.j + randInt(-rad, rad);
+          if (!nodeOk(i, j)) continue;
+          const n = nodeXY(i, j);
+          const c = { x: n.x + (Math.random() < 0.5 ? -62 : 62), y: n.y + (Math.random() < 0.5 ? -62 : 62) };
+          if (!test || test(c)) return c;
+        }
+        return null;
+      }
+      function assignPedRoutine(p) {
+        const h = state.clock, c = getClub();
+        if (isNight() && dist(p.x, p.y, c.x, c.y) < 2600 && Math.random() < 0.55) { p.goal = { x: c.x + rand(-60, 60), y: c.y + rand(-60, 60), club: true }; return; }
+        if (h >= 6 && h < 10 && Math.random() < 0.6) {
+          const g = cornerNear(p.x, p.y, 4, cc => /CENTRO|FINANCEIRO/.test(districtAt(cc.x, cc.y) || ''));
+          if (g) { p.goal = g; p.hasBackpack = true; p.speed = 92; }
+          return;
+        }
+        if (h >= 17 && h < 20.5 && Math.random() < 0.5) { const g = cornerNear(p.x, p.y, 4, cc => dist(cc.x, cc.y, p.x, p.y) > 800); if (g) p.goal = g; }
+      }
+      function pedNextDir(p) {
+        if (p.goal) {
+          const dx = p.goal.x - p.x, dy = p.goal.y - p.y;
+          if (Math.hypot(dx, dy) < 70) { if (p.goal.club) p.dance = true; p.goal = null; return normAngle(p.walkDir + Math.PI / 2); }
+          const opts = [];
+          if (Math.abs(dx) > 30) opts.push(dx > 0 ? 0 : Math.PI);
+          if (Math.abs(dy) > 30) opts.push(dy > 0 ? Math.PI / 2 : -Math.PI / 2);
+          if (Math.abs(dy) > Math.abs(dx)) opts.reverse();
+          for (const a of opts) {
+            if (!pointInBuilding(p.x + Math.cos(a) * 34, p.y + Math.sin(a) * 34, 14)) { p.dirTimer = rand(1.2, 2.6); return a; }
+          }
+        }
+        return normAngle(p.walkDir + (Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2));
+      }
+      function densityTick() {
+        let civ = 0;
+        peds.forEach(p => { if (p.role === 'civil' && !p.dead) civ++; });
+        if (civ > pedTarget() + 8) {
+          let n = 3;
+          for (let i = peds.length - 1; i >= 0 && n > 0; i--) {
+            const p = peds[i];
+            if (p.role === 'civil' && !p.dance && !p.missionTarget && dist(p.x, p.y, player.x, player.y) > 1100) { peds.splice(i, 1); n--; }
+          }
+        }
+        let cars = 0;
+        vehicles.forEach(v => { if (v.driver === 'civil' && !v.destroyed) cars++; });
+        if (cars > carTarget() + 6) {
+          let n = 2;
+          for (let i = vehicles.length - 1; i >= 0 && n > 0; i--) {
+            const v = vehicles[i];
+            if (v.driver === 'civil' && !v.playerOwned && !v.missionCar && dist(v.x, v.y, player.x, player.y) > 1400) { vehicles.splice(i, 1); n--; }
+          }
+        }
+      }
+      function nightlifeTick() {
+        const c = getClub();
+        if (!isNight() || dist(player.x, player.y, c.x, c.y) > 1700) return;
+        let dancers = 0;
+        peds.forEach(p => { if (p.dance && !p.dead) { dancers++; p.despawnAt = state.time + 60; } });
+        for (let k = dancers; k < 14; k++) {
+          const sp = findSafeWalkableSpot(c.x + rand(-90, 90), c.y + rand(-90, 90), 0, 50);
+          const p = createPed(sp.x, sp.y, 'civil');
+          p.dance = true; p.despawnAt = state.time + 60;
+          peds.push(p);
+        }
+      }
+
+      // ==================== OBRAS NAS RUAS ====================
+      const roadworks = [];
+      function addRoadwork() {
+        for (let t = 0; t < 30; t++) {
+          const i = randInt(2, GRID_CELLS - 4), j = randInt(2, GRID_CELLS - 4), horiz = Math.random() < 0.5;
+          const i2 = horiz ? i + 1 : i, j2 = horiz ? j : j + 1;
+          if (!nodeOk(i, j) || !nodeOk(i2, j2)) continue;
+          const a = nodeXY(i, j), b = nodeXY(i2, j2);
+          if (!segClear(a, b)) continue;
+          const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+          if (dist(mx, my, player.x, player.y) < 1000) continue;
+          if (roadworks.some(r => dist(r.x, r.y, mx, my) < 1500)) continue;
+          if (vehicles.some(v => dist(v.x, v.y, mx, my) < 100)) continue;
+          if (getBusStops().some(st => dist(st.x, st.y, mx, my) < 160) || getRaceSpots().some(rs => dist(rs.x, rs.y, mx, my) < 200)) continue;
+          const bar = horiz ? { x: mx - 14, y: my - 76, w: 28, h: 152 } : { x: mx - 76, y: my - 14, w: 152, h: 28 };
+          Object.assign(bar, { h25d: 0.01, color: '#f97316', roof: '#f97316', trim: '#ffffff', arch: 'concrete', roadwork: true });
+          city.buildings.push(bar);
+          bGridN = -1;
+          const r = { x: mx, y: my, horiz, bar, until: state.time + rand(240, 420) };
+          roadworks.push(r);
+          return r;
+        }
+        return null;
+      }
+      function roadworkTick() {
+        for (let k = roadworks.length - 1; k >= 0; k--) {
+          const r = roadworks[k];
+          if (state.time > r.until && dist(r.x, r.y, player.x, player.y) > 1000) {
+            const bi = city.buildings.indexOf(r.bar);
+            if (bi >= 0) city.buildings.splice(bi, 1);
+            bGridN = -1;
+            roadworks.splice(k, 1);
+          }
+        }
+        if (roadworks.length < 5) {
+          const r = addRoadwork();
+          if (r && state.time > 60 && Math.random() < 0.5) pushNews(`Obras interditam uma rua no ${placeName(r.x, r.y) || 'centro'}; motoristas devem usar o desvio.`);
+        }
+      }
+
+      // ==================== GANGUES E TERRITÓRIOS ====================
+      const GANGS = {
+        corvos: { name: 'Os Corvos', color: '#dc2626', icon: '🐦' },
+        serpentes: { name: 'Serpentes do Morro', color: '#16a34a', icon: '🐍' },
+        neon: { name: 'Família Neon', color: '#a855f7', icon: '💜' }
+      };
+      const TURF_DEFS = [
+        { id: 'neon', key: 'DISTRITO NEON', gang: 'neon' },
+        { id: 'boemia', key: 'VILA BOÊMIA', gang: 'neon' },
+        { id: 'morro', key: 'MORRO DO CÉU AZUL', gang: 'serpentes' },
+        { id: 'zonasul', key: 'ZONA SUL', gang: 'serpentes' },
+        { id: 'atlantico', key: 'JARDIM ATLÂNTICO', gang: 'serpentes' },
+        { id: 'vilaverde', key: 'VILA VERDE', gang: 'corvos' },
+        { id: 'centronovo', key: 'CENTRO NOVO', gang: 'corvos' },
+        { id: 'lago', key: 'PARQUE DO LAGO', gang: 'corvos' }
+      ];
+      const TURF_INCOME = 200;
+      let turfs = null, turfWar = null, turfAttack = null;
+      function getTurfs() {
+        if (!turfs && city.districtGrid) {
+          turfs = [];
+          TURF_DEFS.forEach(def => {
+            const blocks = Object.keys(city.districtGrid).filter(k => (city.districtGrid[k] || '').includes(def.key)).map(k => k.split(',').map(Number));
+            if (!blocks.length) return;
+            const ax = blocks.reduce((a, b) => a + b[0], 0) / blocks.length, ay = blocks.reduce((a, b) => a + b[1], 0) / blocks.length;
+            blocks.sort((a, b) => Math.hypot(a[0] - ax, a[1] - ay) - Math.hypot(b[0] - ax, b[1] - ay));
+            for (const [gx, gy] of blocks) {
+              let fx = null, fy = null;
+              if (nodeOk(gx, gy)) { const n = nodeXY(gx, gy); fx = n.x + 104; fy = n.y + 104; }
+              else if (nodeOk(gx + 1, gy + 1)) { const n = nodeXY(gx + 1, gy + 1); fx = n.x - 104; fy = n.y - 104; }
+              if (fx === null) continue;
+              const sp = findSafeWalkableSpot(fx, fy, 0, 50);
+              fx = sp.x; fy = sp.y;
+              turfs.push({ id: def.id, def, x: fx, y: fy, name: placeName(fx, fy) || def.key });
+              break;
+            }
+          });
+        }
+        return turfs || [];
+      }
+      const turfOwner = t => (state.turf && state.turf[t.id]) || t.def.gang;
+      const nearTurfFlag = () => player.vehicle ? null : getTurfs().find(t => dist(player.x, player.y, t.x, t.y) < 80) || null;
+      function gangTick() {
+        getTurfs().forEach(t => {
+          const own = turfOwner(t);
+          if (own === 'player' || (turfWar && turfWar.t === t) || (turfAttack && turfAttack.t === t)) return;
+          const d = dist(player.x, player.y, t.x, t.y);
+          if (d > 1400) return;
+          const mine = peds.filter(p => !p.dead && p.turfId === t.id);
+          mine.forEach(p => { if (p.role === 'gangidle') p.despawnAt = state.time + 20; });
+          if (d < 900) return;
+          for (let k = mine.length; k < 4; k++) {
+            const sp = findSafeWalkableSpot(t.x + rand(-90, 90), t.y + rand(-90, 90), 10, 80);
+            const p = createPed(sp.x, sp.y, 'gangidle');
+            p.color = GANGS[own].color; p.gang = own; p.turfId = t.id; p.home = { x: t.x, y: t.y };
+            p.hp = p.maxHp = 110; p.speed = 60; p.despawnAt = state.time + 20;
+            peds.push(p);
+          }
+        });
+      }
+      function provokeGang(p) {
+        peds.forEach(q => { if (!q.dead && q.turfId === p.turfId && q.role === 'gangidle') { q.role = 'rival'; q.speed = 125; } });
+        const t = getTurfs().find(tt => tt.id === p.turfId);
+        if (t && !turfWar && turfOwner(t) !== 'player') startTurfWar(t);
+      }
+      function spawnGangWave(t, gang, n, list) {
+        for (let k = 0; k < n; k++) {
+          const a = rand(0, Math.PI * 2);
+          const sp = findSafeWalkableSpot(t.x + Math.cos(a) * rand(260, 420), t.y + Math.sin(a) * rand(260, 420), 0, 120);
+          const q = createPed(sp.x, sp.y, 'rival');
+          q.color = GANGS[gang].color; q.gang = gang; q.turfId = t.id; q.hp = q.maxHp = 120; q.despawnAt = state.time + 400;
+          peds.push(q);
+          list.push(q);
+        }
+      }
+      function startTurfWar(t) {
+        if (turfWar) return;
+        const gang = turfOwner(t);
+        if (gang === 'player') return;
+        turfWar = { t, gang, wave: 0, peds: [], next: 2, timeLeft: 220, away: 0 };
+        peds.forEach(q => { if (!q.dead && q.turfId === t.id) { q.role = 'rival'; q.speed = 125; q.despawnAt = state.time + 400; turfWar.peds.push(q); } });
+        showBanner(`⚔️ GUERRA DE GANGUES: ${GANGS[gang].name.toUpperCase()} — ${t.name}`, GANGS[gang].color, 2.8);
+        pushNews(`Tiroteio entre gangues no ${t.name}! Moradores pedem para evitar a região.`, true);
+        sound.playBeep(320, 0.25);
+      }
+      function endTurfWar(win, text) {
+        const w = turfWar;
+        turfWar = null;
+        if (win) {
+          state.turf = state.turf || {};
+          state.turf[w.t.id] = 'player';
+          player.money += 2500;
+          sound.playSuccess();
+          showBanner(`👑 TERRITÓRIO CONQUISTADO: ${w.t.name}! +$2.500`, '#4ade80', 3);
+          phoneMsg('Submundo', '🕶️', `O ${w.t.name} agora é seu! Cada território rende $${TURF_INCOME} por minuto no banco, mas as gangues vão tentar retomar.`);
+          pushNews(`${GANGS[w.gang].name} perdem o controle do ${w.t.name} para um novo chefão do crime.`);
+          saveGame();
+        } else {
+          sound.playFail();
+          showBanner(text, '#ef4444', 2.6);
+          w.peds.forEach(q => { if (!q.dead) { q.role = 'gangidle'; q.home = { x: w.t.x, y: w.t.y }; q.speed = 60; q.despawnAt = state.time + 20; } });
+        }
+      }
+      function turfWarTick() {
+        const w = turfWar;
+        if (!w) return;
+        if (state.wasted) return endTurfWar(false, 'VOCÊ CAIU NA GUERRA DE GANGUES');
+        w.timeLeft -= 1;
+        if (dist(player.x, player.y, w.t.x, w.t.y) > 900) {
+          w.away += 1;
+          if (w.away === 1) showBanner('VOLTE PARA O TERRITÓRIO OU PERDE A GUERRA!', '#f97316', 2);
+          if (w.away > 12) return endTurfWar(false, 'VOCÊ ABANDONOU A GUERRA DE GANGUES');
+        } else w.away = 0;
+        if (w.timeLeft <= 0) return endTurfWar(false, 'A GANGUE SEGUROU O TERRITÓRIO');
+        if (!w.peds.some(q => !q.dead)) {
+          if (w.wave >= 3) return endTurfWar(true);
+          w.next -= 1;
+          if (w.next <= 0) {
+            w.wave++;
+            spawnGangWave(w.t, w.gang, 3 + w.wave, w.peds);
+            showBanner(`ONDA ${w.wave}/3 — ${GANGS[w.gang].name.toUpperCase()} CHEGANDO!`, GANGS[w.gang].color, 1.8);
+            w.next = 3;
+          }
+        }
+      }
+      function turfEconomyTick() {
+        const mine = getTurfs().filter(t => turfOwner(t) === 'player');
+        state.turfTimer = (state.turfTimer || 0) + 1;
+        if (mine.length && state.turfTimer % 60 === 0) {
+          const inc = mine.length * TURF_INCOME;
+          player.bank += inc;
+          if (state.turfTimer % 300 === 0) showPhoneToast('🕶️', 'Submundo', `Seus ${mine.length} território(s) renderam $${(inc * 5).toLocaleString('pt-BR')} no banco.`);
+        }
+        if (!turfAttack && !turfWar && mine.length) {
+          state.turfAttackTimer = (state.turfAttackTimer ?? randInt(240, 400)) - 1;
+          if (state.turfAttackTimer <= 0) {
+            state.turfAttackTimer = randInt(300, 480);
+            const t = mine[randInt(0, mine.length - 1)];
+            const g = t.def.gang;
+            turfAttack = { t, gang: g, timeLeft: 120, started: false, peds: [], wave: 0 };
+            showBanner(`🛡️ ${GANGS[g].name.toUpperCase()} ATACAM O SEU TERRITÓRIO: ${t.name}!`, GANGS[g].color, 3);
+            phoneMsg('Submundo', '🕶️', `${GANGS[g].name} estão atacando o ${t.name}! Você tem 2 minutos para chegar lá e defender.`);
+            pushNews(`Movimentação estranha de gangues no ${t.name}; polícia em alerta.`);
+          }
+        }
+        const A = turfAttack;
+        if (!A) return;
+        A.timeLeft -= 1;
+        const dP = dist(player.x, player.y, A.t.x, A.t.y);
+        const lose = () => {
+          state.turf[A.t.id] = A.gang;
+          turfAttack = null;
+          sound.playFail();
+          showBanner(`❌ ${GANGS[A.gang].name.toUpperCase()} RETOMARAM O ${A.t.name}`, '#ef4444', 3);
+          pushNews(`${GANGS[A.gang].name} retomam o ${A.t.name}.`);
+          A.peds.forEach(q => { if (!q.dead) q.despawnAt = state.time; });
+          saveGame();
+        };
+        if (!A.started) {
+          if (dP < 560) {
+            A.started = true; A.wave = 1;
+            spawnGangWave(A.t, A.gang, 5, A.peds);
+            showBanner('🛡️ DEFENDA O TERRITÓRIO! ONDA 1/2', '#f97316', 2);
+          } else if (A.timeLeft <= 0) lose();
+          return;
+        }
+        if (state.wasted || dP > 1300) return lose();
+        if (!A.peds.some(q => !q.dead)) {
+          if (A.wave >= 2) {
+            turfAttack = null;
+            player.money += 1000;
+            sound.playSuccess();
+            showBanner(`🛡️ TERRITÓRIO DEFENDIDO: ${A.t.name}! +$1.000`, '#4ade80', 3);
+            saveGame();
+          } else {
+            A.wave++;
+            spawnGangWave(A.t, A.gang, 6, A.peds);
+            showBanner('🛡️ ONDA 2/2 — AGUENTE FIRME!', '#f97316', 2);
+          }
+        }
+      }
+
+      // ==================== GOLPE PLANEJADO (JOALHERIA DIAMANTE) ====================
+      const HEIST_LOOT = 90000;
+      const HEIST_CREW = {
+        hacker: { label: 'Hacker', icon: '💻', opts: [{ n: 'Novato', cut: 5, txt: 'abre o cofre em 24s' }, { n: 'Profissional', cut: 15, txt: 'abre o cofre em 12s' }] },
+        gunman: { label: 'Atirador', icon: '🔫', opts: [{ n: 'Novato', cut: 5, txt: '1 parceiro armado no assalto' }, { n: 'Elite', cut: 15, txt: '2 parceiros de elite no assalto' }] },
+        driver: { label: 'Piloto', icon: '🏎️', opts: [{ n: 'Novato', cut: 5, txt: 'carro de fuga muscle' }, { n: 'Ás do volante', cut: 15, txt: 'supercarro e no máximo 3 estrelas na fuga' }] }
+      };
+      let heistSpots = null;
+      function getHeistSpots() {
+        if (!heistSpots) {
+          const corner = (i, j) => { const n = nodeXY(i, j); return findSafeWalkableSpot(n.x + 104, n.y + 104, 0, 60); };
+          heistSpots = { hideout: corner(3, 13), jewel: corner(15, 8), gear: corner(20, 3) };
+        }
+        return heistSpots;
+      }
+      function heistState() {
+        if (!state.heist) state.heist = { car: false, gear: false, crew: { hacker: 0, gunman: 0, driver: 0 }, readyAt: 0 };
+        return state.heist;
+      }
+      const heistCut = () => { const c = heistState().crew; return HEIST_CREW.hacker.opts[c.hacker].cut + HEIST_CREW.gunman.opts[c.gunman].cut + HEIST_CREW.driver.opts[c.driver].cut; };
+      function farRoadSpot(minR, maxR) {
+        for (let k = 0; k < 20; k++) {
+          const a = rand(0, Math.PI * 2), r = rand(minR, maxR);
+          const pt = getNearestRoadPoint(clamp(player.x + Math.cos(a) * r, 700, BEACH_START_X - 700), clamp(player.y + Math.sin(a) * r, 700, AIRPORT_Y - 700));
+          if (!inMilBase(pt.x, pt.y, 200) && !pointInBuilding(pt.x, pt.y, 24) && dist(pt.x, pt.y, player.x, player.y) > minR * 0.7) return pt;
+        }
+        return null;
+      }
+      function startHeistCar() {
+        if (mission) { showPhoneToast('🕶️', 'Submundo', 'Termine a missão atual antes.'); return; }
+        const pt = farRoadSpot(1200, 2200);
+        if (!pt) return;
+        const car = createVehicle(heistState().crew.driver ? 'supercar' : 'muscle', pt.x, pt.y, pt.angle, null, '#111827');
+        car.missionCar = true;
+        vehicles.push(car);
+        togglePhone(false);
+        mission = { isPoliceCase: false, kind: 'heistprep', step: 'car', title: '💰 PREPARAÇÃO: CARRO DE FUGA', desc: 'Roube o carro preto marcado no radar', x: car.x, y: car.y, car, reward: 0, timeLeft: 300 };
+        showBanner('💰 ROUBE O CARRO DE FUGA', '#facc15', 2);
+      }
+      function startHeistGear() {
+        if (mission) { showPhoneToast('🕶️', 'Submundo', 'Termine a missão atual antes.'); return; }
+        const H = getHeistSpots();
+        const guards = [];
+        for (let k = 0; k < 4; k++) {
+          const sp = findSafeWalkableSpot(H.gear.x + rand(-120, 120), H.gear.y + rand(-120, 120), 30, 140);
+          const g = createPed(sp.x, sp.y, 'rival');
+          g.color = '#334155'; g.despawnAt = state.time + 500;
+          peds.push(g); guards.push(g);
+        }
+        togglePhone(false);
+        mission = { isPoliceCase: false, kind: 'heistprep', step: 'gear', stage: 'pick', title: '💰 PREPARAÇÃO: EQUIPAMENTO', desc: 'Pegue as ferramentas no armazém do Porto (tem seguranças!)', x: H.gear.x, y: H.gear.y, reward: 0, timeLeft: 300, guards };
+        showBanner('💰 PEGUE O EQUIPAMENTO NO PORTO', '#facc15', 2);
+      }
+      function startHeist() {
+        const S = heistState();
+        if (mission) { showPhoneToast('🕶️', 'Submundo', 'Termine a missão atual antes.'); return; }
+        if (!S.car || !S.gear) { showPhoneToast('🕶️', 'Submundo', 'Faça as duas preparações antes do golpe.'); return; }
+        if (Date.now() < (S.readyAt || 0)) { showPhoneToast('🕶️', 'Submundo', 'A joalheria ainda está com segurança reforçada. Espere um pouco.'); return; }
+        const H = getHeistSpots();
+        togglePhone(false);
+        mission = { isPoliceCase: false, kind: 'heist', stage: 'go', title: '💎 GOLPE: JOALHERIA DIAMANTE', desc: 'Vá até a joalheria (a pé para entrar)', x: H.jewel.x, y: H.jewel.y, reward: 0, drill: S.crew.hacker ? 12 : 24, allies: [] };
+        showBanner('💎 O GOLPE COMEÇOU! VÁ ATÉ A JOALHERIA', '#facc15', 2.4);
+        pushNews('Movimentação suspeita perto da Joalheria Diamante, no Centro Novo.');
+      }
+      function updateHeistPrep(dt) {
+        const m = mission, H = getHeistSpots();
+        if (state.wasted) return missionFail('A PREPARAÇÃO FALHOU');
+        if (m.step === 'car') {
+          const car = m.car;
+          if (car.destroyed) return missionFail('O CARRO DE FUGA FOI DESTRUÍDO');
+          if (player.vehicle !== car) {
+            m.x = car.x; m.y = car.y;
+            m.desc = m.stolen ? 'Volte para o carro de fuga!' : 'Roube o carro preto marcado no radar';
+            return;
+          }
+          if (!m.stolen) { m.stolen = true; addWanted(60); m.timeLeft += 120; }
+          m.x = H.hideout.x; m.y = H.hideout.y;
+          m.desc = state.wantedStars > 0 ? 'Despiste a polícia antes de ir ao esconderijo!' : 'Leve o carro até o esconderijo';
+          if (state.wantedStars === 0 && dist(car.x, car.y, H.hideout.x, H.hideout.y) < 130 && Math.abs(car.speed) < 70) {
+            heistState().car = true;
+            player.vehicle = null; car.driver = null;
+            const k = vehicles.indexOf(car); if (k >= 0) vehicles.splice(k, 1);
+            const sp = findSafeWalkableSpot(H.hideout.x, H.hideout.y, 20, 90);
+            player.x = sp.x; player.y = sp.y;
+            showBanner('✅ CARRO DE FUGA GUARDADO NO ESCONDERIJO', '#4ade80', 2.6);
+            missionSuccess(); mission = null;
+          }
+        } else {
+          if (m.stage === 'pick') {
+            m.x = H.gear.x; m.y = H.gear.y;
+            if (dist(player.x, player.y, H.gear.x, H.gear.y) < 60) {
+              m.stage = 'bring'; addWanted(100); m.timeLeft += 120;
+              showBanner('🧰 EQUIPAMENTO PEGO! LEVE AO ESCONDERIJO', '#facc15', 2);
+            }
+          } else {
+            m.x = H.hideout.x; m.y = H.hideout.y;
+            m.desc = state.wantedStars > 0 ? 'Despiste a polícia antes de ir ao esconderijo!' : 'Leve o equipamento até o esconderijo';
+            if (state.wantedStars === 0 && dist(player.x, player.y, H.hideout.x, H.hideout.y) < 120) {
+              heistState().gear = true;
+              showBanner('✅ EQUIPAMENTO GUARDADO NO ESCONDERIJO', '#4ade80', 2.6);
+              missionSuccess(); mission = null;
+            }
+          }
+        }
+      }
+      function updateHeist(dt) {
+        const m = mission, H = getHeistSpots(), S = heistState();
+        if (state.wasted) return missionFail('O GOLPE DEU ERRADO...');
+        if (S.crew.driver && m.stage === 'escape') { state.wantedHeat = Math.min(state.wantedHeat, 300); state.wantedStars = Math.min(state.wantedStars, 3); }
+        if (m.stage === 'go') {
+          m.x = H.jewel.x; m.y = H.jewel.y;
+          if (!player.vehicle && dist(player.x, player.y, H.jewel.x, H.jewel.y) < 70) {
+            m.stage = 'drill';
+            for (let k = 0; k < 5; k++) {
+              const sp = findSafeWalkableSpot(H.jewel.x + rand(-260, 260), H.jewel.y + rand(-260, 260), 140, 320);
+              const g = createPed(sp.x, sp.y, 'rival'); g.color = '#334155'; g.despawnAt = state.time + 300; peds.push(g);
+            }
+            for (let k = 0; k < (S.crew.gunman ? 2 : 1); k++) {
+              const sp = findSafeWalkableSpot(player.x + rand(-40, 40), player.y + rand(-40, 40), 20, 70);
+              const a = createPed(sp.x, sp.y, 'ally_swat'); a.color = '#111827'; a.despawnAt = state.time + 200;
+              if (!S.crew.gunman) { a.hp = a.maxHp = 120; }
+              peds.push(a); m.allies.push(a);
+            }
+            addWanted(150);
+            showBanner('🔩 ARROMBANDO O COFRE — FIQUE PERTO!', '#facc15', 2.2);
+            sound.playBeep(520, 0.3);
+          }
+        } else if (m.stage === 'drill') {
+          m.x = H.jewel.x; m.y = H.jewel.y;
+          if (dist(player.x, player.y, H.jewel.x, H.jewel.y) < 170) {
+            m.drill -= dt;
+            m.desc = `Cofre abrindo: ${Math.max(0, Math.ceil(m.drill))}s — proteja a equipe!`;
+            if (Math.random() < dt * 10) spawnParticles(H.jewel.x, H.jewel.y, 1, '#fde047', 40, 140, 1.5, 3, 0.1, 0.3);
+          } else m.desc = 'Volte para perto do cofre!';
+          if (m.drill <= 0) {
+            m.stage = 'escape';
+            state.wantedHeat = Math.max(state.wantedHeat, S.crew.driver ? 300 : 400);
+            state.wantedStars = Math.max(state.wantedStars, S.crew.driver ? 3 : 4);
+            const rp = getNearestRoadPoint(H.jewel.x, H.jewel.y);
+            const car = createVehicle(S.crew.driver ? 'supercar' : 'muscle', rp.x, rp.y, rp.angle, null, '#111827');
+            car.missionCar = true; vehicles.push(car);
+            m.car = car;
+            showBanner(`💎 COFRE ABERTO! $${HEIST_LOOT.toLocaleString('pt-BR')} EM JOIAS — FUJA!`, '#facc15', 2.8);
+            pushNews('URGENTE: Joalheria Diamante é assaltada! Polícia caça os ladrões pela cidade.', true);
+          }
+        } else {
+          m.x = H.hideout.x; m.y = H.hideout.y;
+          m.desc = state.wantedStars > 0 ? `Fuja e despiste a polícia (${state.wantedStars}★) • carro de fuga preto por perto` : 'Leve as joias ao esconderijo!';
+          if (state.wantedStars === 0 && dist(player.x, player.y, H.hideout.x, H.hideout.y) < 130) {
+            const cut = heistCut();
+            const pay = Math.round(HEIST_LOOT * (1 - cut / 100));
+            player.money += pay;
+            S.car = false; S.gear = false; S.readyAt = Date.now() + 8 * 60 * 1000;
+            m.allies.forEach(a => { if (!a.dead) a.despawnAt = state.time; });
+            showBanner(`💰 GOLPE PERFEITO! +$${pay.toLocaleString('pt-BR')} (EQUIPE LEVOU ${cut}%)`, '#4ade80', 3.4);
+            pushNews('Polícia ainda não tem pistas dos ladrões da Joalheria Diamante.');
+            state.stats.heists = (state.stats.heists || 0) + 1;
+            missionSuccess(); mission = null;
+          }
+        }
+      }
+
+      // ==================== CAÇADOR DE RECOMPENSAS ====================
+      const BOUNTY_NAMES = ['Zé Pequeno do Asfalto', 'Dona Bia Golpista', 'Marcão Navalha', 'Lulu Falsificador', 'Tonhão Contrabando', 'Kika Hacker', 'Beto Desmanche', 'Rafa Fantasma', 'Nina Veneno', 'Careca do Porto'];
+      const BOUNTY_CRIMES = ['assalto a carro-forte', 'golpe do falso leilão', 'tráfico de peças roubadas', 'fuga da prisão', 'roubo de caminhão', 'lavagem de dinheiro', 'incêndio criminoso'];
+      const BOUNTY_FACES = ['🧔', '👩‍🦰', '👨‍🦲', '🧑‍🎤', '👱', '👩‍🦱', '🕵️', '🧕'];
+      function makeBounty() {
+        const lvl = randInt(1, 3);
+        return { name: BOUNTY_NAMES[randInt(0, BOUNTY_NAMES.length - 1)], face: BOUNTY_FACES[randInt(0, BOUNTY_FACES.length - 1)], crime: BOUNTY_CRIMES[randInt(0, BOUNTY_CRIMES.length - 1)], lvl, reward: 1500 + lvl * 1500 + randInt(0, 8) * 100 };
+      }
+      function ensureBounties() {
+        if (!state.bounties) state.bounties = [];
+        while (state.bounties.length < 3) state.bounties.push(makeBounty());
+        return state.bounties;
+      }
+      function startBounty(b) {
+        if (mission) { showPhoneToast('🎯', 'Recompensas', 'Termine a missão atual antes.'); return; }
+        let sp = null;
+        for (let k = 0; k < 20 && !sp; k++) {
+          const a = rand(0, Math.PI * 2), r = rand(1300, 2300);
+          const x = clamp(player.x + Math.cos(a) * r, 600, BEACH_START_X - 600), y = clamp(player.y + Math.sin(a) * r, 600, AIRPORT_Y - 600);
+          if (!inMilBase(x, y, 200) && dist(x, y, player.x, player.y) > 1000) sp = findSafeWalkableSpot(x, y, 0, 140);
+        }
+        if (!sp) return;
+        const t = createPed(sp.x, sp.y, 'gangidle');
+        t.color = '#fde047'; t.hp = t.maxHp = 150 + b.lvl * 60; t.speed = 140; t.home = { x: sp.x, y: sp.y }; t.turfId = 'bounty';
+        t.missionTarget = true; t.bounty = true; t.despawnAt = state.time + 600;
+        peds.push(t);
+        const guards = [];
+        for (let k = 0; k < b.lvl; k++) {
+          const gp = findSafeWalkableSpot(sp.x + rand(-60, 60), sp.y + rand(-60, 60), 20, 80);
+          const g = createPed(gp.x, gp.y, 'gangidle');
+          g.color = '#0f172a'; g.home = { x: sp.x, y: sp.y }; g.turfId = 'bounty'; g.despawnAt = state.time + 600;
+          peds.push(g); guards.push(g);
+        }
+        togglePhone(false);
+        mission = {
+          isPoliceCase: false, kind: 'bounty', title: `🎯 RECOMPENSA: ${b.name.toUpperCase()}`, desc: 'Encontre o procurado na área marcada',
+          target: t, guards, bounty: b, bname: b.name, fx: rand(-220, 220), fy: rand(-220, 220),
+          x: sp.x, y: sp.y, reward: b.reward, timeLeft: 260
+        };
+        showBanner(`🎯 PROCURADO: ${b.name.toUpperCase()} — VIVO VALE $${b.reward.toLocaleString('pt-BR')}`, '#facc15', 2.6);
+      }
+      function finishBounty(alive) {
+        const m = mission, b = m.bounty;
+        const pay = alive ? b.reward : Math.round(b.reward / 2);
+        player.money += pay;
+        showBanner(alive ? `🎯 ${b.name.toUpperCase()} PRESO VIVO! +$${pay.toLocaleString('pt-BR')}` : `🎯 ${b.name.toUpperCase()} ELIMINADO — METADE DA RECOMPENSA: +$${pay.toLocaleString('pt-BR')}`, '#4ade80', 3);
+        pushNews(alive ? `Caçador de recompensas entrega ${b.name} vivo à polícia.` : `${b.name}, procurado por ${b.crime}, é abatido em confronto.`);
+        state.bounties = (state.bounties || []).filter(x => x !== b);
+        m.guards.forEach(g => { if (!g.dead) g.despawnAt = state.time; });
+        missionSuccess(); mission = null;
+      }
+      function updateBounty(dt) {
+        const m = mission, t = m.target;
+        if (state.wasted) return missionFail('O PROCURADO ESCAPOU');
+        if (t.dead) return finishBounty(false);
+        const d = dist(player.x, player.y, t.x, t.y);
+        if (d < 520 || m.found) { m.found = true; m.x = t.x; m.y = t.y; } else { m.x = t.x + m.fx; m.y = t.y + m.fy; }
+        if (t.role === 'gangidle' && (d < 330 || t.hp < t.maxHp)) {
+          t.role = 'bountyflee';
+          m.guards.forEach(g => { if (!g.dead) { g.role = 'rival'; g.speed = 125; } });
+          showBanner('🏃 O PROCURADO ESTÁ FUGINDO! DEIXE ELE FRACO PARA SE RENDER', '#f97316', 2.4);
+        }
+        if (t.role === 'bountyflee' && t.hp < t.maxHp * 0.35) {
+          t.role = 'surrender'; t.missionTarget = false;
+          showBanner(`🙌 ${m.bname.toUpperCase()} SE RENDEU! CHEGUE PERTO E PRENDA (${state.touch.enabled ? 'AÇÃO' : '[E]'})`, '#4ade80', 2.6);
+        }
+        if (t.role === 'bountyflee' && d > 1900) return missionFail('O PROCURADO FUGIU');
+        m.desc = t.role === 'surrender' ? `Prenda ${m.bname}: chegue perto e aperte ${state.touch.enabled ? 'AÇÃO' : '[E]'}` : t.role === 'bountyflee' ? 'Não deixe fugir! Vivo vale o dobro' : m.found ? `${m.bname} está ali! Cuidado com os capangas` : 'Procure na área marcada no radar';
+      }
+      function bountyArrest() {
+        const m = mission;
+        if (!m || m.kind !== 'bounty' || !m.target || m.target.role !== 'surrender' || player.vehicle) return false;
+        if (dist(player.x, player.y, m.target.x, m.target.y) > 70) return false;
+        const k = peds.indexOf(m.target);
+        if (k >= 0) peds.splice(k, 1);
+        sound.playSuccess();
+        finishBounty(true);
+        return true;
+      }
+      function updateWorldMission(dt) {
+        const k = mission.kind;
+        if (k === 'busroute') updateBusRoute(dt);
+        else if (k === 'heistprep') updateHeistPrep(dt);
+        else if (k === 'heist') updateHeist(dt);
+        else if (k === 'bounty') updateBounty(dt);
+      }
+
+      // ==================== APP SUBMUNDO ====================
+      function crimeItems() {
+        const S = heistState(), items = [];
+        const fmt = n => n.toLocaleString('pt-BR');
+        items.push({ icon: '💎', title: 'GOLPE: JOALHERIA DIAMANTE', sub: `Butim de $${fmt(HEIST_LOOT)} • equipe leva ${heistCut()}%`, info: true });
+        items.push(S.car ? { icon: '✅', title: 'Preparação 1: carro de fuga', sub: 'Pronto no esconderijo', info: true } : { icon: '🚗', title: 'Preparação 1: roubar o carro de fuga', sub: 'Roube e leve ao esconderijo sem polícia atrás', run: startHeistCar });
+        items.push(S.gear ? { icon: '✅', title: 'Preparação 2: equipamento', sub: 'Pronto no esconderijo', info: true } : { icon: '🧰', title: 'Preparação 2: pegar o equipamento', sub: 'Armazém do Porto (tem seguranças armados)', run: startHeistGear });
+        Object.keys(HEIST_CREW).forEach(key => {
+          const c = HEIST_CREW[key], o = c.opts[S.crew[key]];
+          items.push({ icon: c.icon, title: `${c.label}: ${o.n} (${o.cut}%)`, sub: `${o.txt} • toque para trocar`, run: () => { S.crew[key] = (S.crew[key] + 1) % c.opts.length; saveGame(); } });
+        });
+        const wait = Math.max(0, Math.ceil(((S.readyAt || 0) - Date.now()) / 60000));
+        items.push({ icon: '💰', title: wait > 0 ? `Golpe disponível em ${wait} min` : 'INICIAR O GOLPE', sub: S.car && S.gear ? `Você leva $${fmt(Math.round(HEIST_LOOT * (1 - heistCut() / 100)))}` : 'Faça as duas preparações primeiro', run: startHeist });
+        items.push({ icon: '🎯', title: 'RECOMPENSAS', sub: 'Capturado vivo = 100% • morto = 50%', info: true });
+        ensureBounties().forEach(b => items.push({ icon: b.face, title: `${b.name} — $${fmt(b.reward)}`, sub: `${'⭐'.repeat(b.lvl)} • ${b.crime}`, run: () => startBounty(b) }));
+        const T = getTurfs(), mine = T.filter(t => turfOwner(t) === 'player').length;
+        items.push({ icon: '🏴', title: 'TERRITÓRIOS', sub: `Você domina ${mine}/${T.length} • cada um rende $${TURF_INCOME}/min`, info: true });
+        T.forEach(t => {
+          const own = turfOwner(t);
+          items.push({
+            icon: own === 'player' ? '👑' : GANGS[own].icon, title: t.name,
+            sub: own === 'player' ? 'Seu território • GPS' : `${GANGS[own].name} • na bandeira, ${state.touch.enabled ? 'AÇÃO' : '[E]'} declara guerra • GPS`,
+            run: () => { state.waypoint = { x: t.x, y: t.y }; showPhoneToast('🏴', 'Submundo', `${t.name} marcado no mapa.`); }
+          });
+        });
+        return items;
+      }
+
+      // ==================== INTERAÇÕES E AVISOS ====================
+      function worldPromptOnFoot() {
+        const ek = actKey();
+        if (mission && mission.kind === 'bounty' && mission.target && mission.target.role === 'surrender' && dist(player.x, player.y, mission.target.x, mission.target.y) < 70) return `🙌 ${ek} para prender ${mission.bname}`;
+        if (nearChest()) return state.islandTreasure ? '🏝️ O baú está vazio' : `💰 ${ek} para abrir o baú do tesouro`;
+        const st = nearMetro();
+        if (st) return `🚇 ${st.name} — ${ek} para pegar o metrô ($${METRO_FARE})`;
+        const bs = nearBusStop();
+        if (bs) return `🚏 ${bs.name} — ${ek} para pegar o ônibus ($${BUS_FARE})`;
+        const tf = nearTurfFlag();
+        if (tf && turfOwner(tf) !== 'player' && !turfWar) return `🏴 Território d${GANGS[turfOwner(tf)].name.startsWith('Os') ? 'os' : 'a'} ${GANGS[turfOwner(tf)].name.replace(/^Os /, '')} — ${ek} para declarar guerra`;
+        if (tf && turfOwner(tf) === 'player') return `👑 ${tf.name} é seu território (+$${TURF_INCOME}/min)`;
+        return null;
+      }
+      function worldInteractFoot() {
+        if (bountyArrest()) return true;
+        if (nearChest()) { openChest(); return true; }
+        const st = nearMetro();
+        if (st) { openTransit('metro', st); return true; }
+        const bs = nearBusStop();
+        if (bs) { openTransit('bus', bs); return true; }
+        const tf = nearTurfFlag();
+        if (tf && turfOwner(tf) !== 'player' && !turfWar) { startTurfWar(tf); return true; }
+        return false;
+      }
+      function worldPromptInVehicle() {
+        const v = player.vehicle, ek = actKey();
+        if (v.boat) {
+          const near = dist(v.x, v.y, ISLAND.x, ISLAND.y) < ISLAND.r + 170 || (v.x < MARINA.x1 + 90 && Math.abs(v.y - MARINA.y) < 130) || v.x < OCEAN_START_X + 180;
+          return near ? `⚓ ${ek} para desembarcar` : `🌊 ${v.name} — Shift = turbo • desembarque na praia, no píer ou numa ilha`;
+        }
+        if (v.type === 'bus' && !mission) { const bs = nearBusStop(130); if (bs) return `🚌 ${bs.name} — ${ek} para começar uma linha de ônibus (motorista)`; }
+        return null;
+      }
+      function worldInteractVehicle() {
+        const v = player.vehicle;
+        if (v.type === 'bus' && !mission && Math.abs(v.speed || 0) < 120) { const bs = nearBusStop(130); if (bs && startBusRoute(bs)) return true; }
+        return false;
+      }
+
+      // ==================== DESENHO DO MUNDO NOVO ====================
+      function drawWorld2(minX, maxX, minY, maxY) {
+        const inV = (x, y, m = 160) => x > minX - m && x < maxX + m && y > minY - m && y < maxY + m;
+        const t = state.time;
+        ctx.textAlign = 'center';
+        // Marina
+        if (inV(OCEAN_START_X + 120, MARINA.y, 420)) {
+          ctx.fillStyle = '#78350f'; ctx.fillRect(MARINA.x0, MARINA.y - 26, MARINA.x1 - MARINA.x0, 52);
+          ctx.fillStyle = '#a16207';
+          for (let x = MARINA.x0; x < MARINA.x1; x += 14) ctx.fillRect(x, MARINA.y - 24, 11, 48);
+          ctx.fillStyle = '#451a03';
+          for (let x = MARINA.x0 + 20; x < MARINA.x1; x += 60) {
+            ctx.beginPath(); ctx.arc(x, MARINA.y - 28, 4.5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(x, MARINA.y + 28, 4.5, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'; ctx.lineWidth = 2;
+          MARINA_SLOTS.forEach(sl => { ctx.beginPath(); ctx.moveTo(sl.x - 30, MARINA.y + (sl.y < MARINA.y ? -28 : 28)); ctx.lineTo(sl.x - 30, sl.y + (sl.y < MARINA.y ? -24 : 24)); ctx.stroke(); });
+          ctx.fillStyle = '#0c4a6e'; rbox(OCEAN_START_X - 175, MARINA.y - 78, 130, 28, 7);
+          ctx.fillStyle = '#e0f2fe'; ctx.font = '900 13px sans-serif'; ctx.fillText('⚓ MARINA METRO', OCEAN_START_X - 110, MARINA.y - 59);
+        }
+        // Ilha secreta
+        if (inV(ISLAND.x, ISLAND.y, ISLAND.r + 120)) {
+          const I = ISLAND;
+          ctx.fillStyle = 'rgba(103, 232, 249, 0.45)'; ctx.beginPath(); ctx.arc(I.x, I.y, I.r + 46 + Math.sin(t * 1.5) * 4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(I.x, I.y, I.r, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fcd34d'; ctx.beginPath(); ctx.arc(I.x + 8, I.y + 6, I.r * 0.8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#65a30d'; ctx.beginPath(); ctx.ellipse(I.x - 30, I.y - 20, I.r * 0.5, I.r * 0.38, 0.4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#92400e'; ctx.fillRect(I.x - 95, I.y + 20, 54, 40);
+          ctx.fillStyle = '#ca8a04'; ctx.beginPath(); ctx.moveTo(I.x - 104, I.y + 24); ctx.lineTo(I.x - 68, I.y + 2); ctx.lineTo(I.x - 32, I.y + 24); ctx.closePath(); ctx.fill();
+          [[-110, -60], [70, -100], [100, 70], [-20, 110], [-140, 20]].forEach(([dx, dy], k) => {
+            const px = I.x + dx, py = I.y + dy;
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.18)'; ctx.beginPath(); ctx.arc(px + 8, py + 8, 20, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#166534';
+            for (let f = 0; f < 6; f++) { const a = f * 1.047 + k + Math.sin(t + k) * 0.05; ctx.beginPath(); ctx.ellipse(px + Math.cos(a) * 12, py + Math.sin(a) * 12, 14, 5, a, 0, Math.PI * 2); ctx.fill(); }
+            ctx.fillStyle = '#a16207'; ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
+          });
+          const C = I.chest;
+          ctx.fillStyle = '#78350f'; ctx.fillRect(C.x - 16, C.y - 10, 32, 22);
+          ctx.fillStyle = '#facc15'; ctx.fillRect(C.x - 16, C.y - 2, 32, 4); ctx.fillRect(C.x - 3, C.y - 6, 6, 10);
+          if (!state.islandTreasure && Math.sin(t * 4) > 0.3) { ctx.fillStyle = '#fef9c3'; ctx.font = '14px sans-serif'; ctx.fillText('✨', C.x + 16, C.y - 14); }
+          if (state.islandTreasure) { ctx.fillStyle = '#451a03'; ctx.fillRect(C.x - 16, C.y - 18, 32, 8); }
+        }
+        // Estações de metrô
+        getMetroStations().forEach(st => {
+          if (!inV(st.x, st.y)) return;
+          ctx.fillStyle = '#1e3a8a'; rbox(st.x - 24, st.y - 16, 48, 32, 6);
+          ctx.fillStyle = '#334155';
+          for (let k = 0; k < 4; k++) ctx.fillRect(st.x - 18, st.y - 12 + k * 7, 36, 4);
+          ctx.fillStyle = '#2563eb'; ctx.beginPath(); ctx.arc(st.x, st.y - 30, 13, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.font = '900 15px sans-serif'; ctx.fillText('M', st.x, st.y - 25);
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.75)'; ctx.font = '800 10px sans-serif'; ctx.fillText(st.name.toUpperCase(), st.x, st.y + 30);
+        });
+        // Pontos de ônibus
+        getBusStops().forEach(st => {
+          if (!inV(st.x, st.y)) return;
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.22)'; ctx.fillRect(st.x - 55, st.y - 17, 110, 34);
+          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.strokeRect(st.x - 55, st.y - 17, 110, 34);
+          ctx.fillStyle = '#facc15'; ctx.font = '900 12px monospace'; ctx.fillText('ÔNIBUS', st.x, st.y + 5);
+          ctx.fillStyle = '#0f172a'; ctx.fillRect(st.x + 58, st.y + 4, 4, 22);
+          ctx.fillStyle = '#16a34a'; rbox(st.x + 48, st.y - 10, 24, 16, 3);
+          ctx.fillStyle = '#fff'; ctx.font = '11px sans-serif'; ctx.fillText('🚌', st.x + 60, st.y + 2);
+        });
+        // Boate no Distrito Neon
+        {
+          const c = getClub();
+          if (inV(c.x, c.y, 260)) {
+            if (isNight()) {
+              const cols = ['236, 72, 153', '34, 211, 238', '250, 204, 21', '168, 85, 247'];
+              for (let k = 0; k < 4; k++) {
+                const a = t * 1.7 + k * 1.57;
+                const g = ctx.createRadialGradient(c.x + Math.cos(a) * 70, c.y + Math.sin(a) * 70, 0, c.x + Math.cos(a) * 70, c.y + Math.sin(a) * 70, 110);
+                g.addColorStop(0, `rgba(${cols[k]}, 0.35)`); g.addColorStop(1, `rgba(${cols[k]}, 0)`);
+                ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x + Math.cos(a) * 70, c.y + Math.sin(a) * 70, 110, 0, Math.PI * 2); ctx.fill();
+              }
+            }
+            ctx.fillStyle = isNight() ? (Math.sin(t * 8) > 0 ? '#f0abfc' : '#22d3ee') : '#64748b';
+            ctx.font = '900 18px sans-serif'; ctx.fillText('🪩 BOATE PULSE', c.x, c.y + 120);
+          }
+        }
+        // Obras
+        roadworks.forEach(r => {
+          if (!inV(r.x, r.y, 220)) return;
+          const b = r.bar;
+          ctx.fillStyle = '#f97316'; ctx.fillRect(b.x, b.y, b.w, b.h);
+          ctx.fillStyle = '#ffffff';
+          if (r.horiz) { for (let y = b.y; y < b.y + b.h; y += 24) ctx.fillRect(b.x, y, b.w, 11); }
+          else { for (let x = b.x; x < b.x + b.w; x += 24) ctx.fillRect(x, b.y, 11, b.h); }
+          const cone = (x, y) => {
+            ctx.fillStyle = '#ea580c'; ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill();
+          };
+          for (let k = -2; k <= 2; k++) {
+            if (r.horiz) { cone(r.x - 48, r.y + k * 30); cone(r.x + 48, r.y + k * 30); }
+            else { cone(r.x + k * 30, r.y - 48); cone(r.x + k * 30, r.y + 48); }
+          }
+          if (Math.sin(t * 6) > 0) {
+            ctx.fillStyle = 'rgba(251, 191, 36, 0.9)';
+            const ends = r.horiz ? [[b.x + b.w / 2, b.y + 6], [b.x + b.w / 2, b.y + b.h - 6]] : [[b.x + 6, b.y + b.h / 2], [b.x + b.w - 6, b.y + b.h / 2]];
+            ends.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill(); });
+          }
+          ctx.fillStyle = '#facc15'; rbox(r.x - 34, r.y - (r.horiz ? 100 : 30) - 12, 68, 22, 4);
+          ctx.fillStyle = '#0f172a'; ctx.font = '900 12px sans-serif'; ctx.fillText('🚧 OBRAS', r.x, r.y - (r.horiz ? 100 : 30) + 4);
+        });
+        // Bandeiras das gangues
+        getTurfs().forEach(tf => {
+          if (!inV(tf.x, tf.y)) return;
+          const own = turfOwner(tf), col = own === 'player' ? '#facc15' : GANGS[own].color;
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.25)'; ctx.beginPath(); ctx.ellipse(tf.x + 6, tf.y + 4, 14, 6, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#334155'; ctx.fillRect(tf.x - 2, tf.y - 46, 4, 48);
+          const wv = Math.sin(t * 4 + tf.x) * 3;
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.moveTo(tf.x + 2, tf.y - 46); ctx.lineTo(tf.x + 34, tf.y - 40 + wv); ctx.lineTo(tf.x + 2, tf.y - 28); ctx.closePath(); ctx.fill();
+          ctx.font = '13px sans-serif'; ctx.fillText(own === 'player' ? '👑' : GANGS[own].icon, tf.x + 14, tf.y - 33);
+          if ((turfWar && turfWar.t === tf) || (turfAttack && turfAttack.t === tf)) {
+            ctx.strokeStyle = `rgba(239, 68, 68, ${0.5 + Math.sin(t * 6) * 0.3})`; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(tf.x, tf.y, 90 + Math.sin(t * 4) * 8, 0, Math.PI * 2); ctx.stroke();
+          }
+        });
+        // Esconderijo e joalheria
+        {
+          const H = getHeistSpots();
+          if (inV(H.hideout.x, H.hideout.y)) {
+            ctx.fillStyle = '#1f2937'; rbox(H.hideout.x - 40, H.hideout.y - 18, 80, 36, 6);
+            ctx.fillStyle = '#4b5563'; for (let k = 0; k < 4; k++) ctx.fillRect(H.hideout.x - 34, H.hideout.y - 13 + k * 8, 68, 4);
+            ctx.fillStyle = '#94a3b8'; ctx.font = '900 10px monospace'; ctx.fillText('🕶️ ESCONDERIJO', H.hideout.x, H.hideout.y - 24);
+          }
+          if (inV(H.jewel.x, H.jewel.y)) {
+            ctx.fillStyle = '#0e7490'; rbox(H.jewel.x - 46, H.jewel.y - 14, 92, 28, 6);
+            ctx.fillStyle = '#e0f2fe'; ctx.font = '900 11px sans-serif'; ctx.fillText('💎 JOALHERIA DIAMANTE', H.jewel.x, H.jewel.y + 4);
+          }
+          if (mission && mission.kind === 'heistprep' && mission.step === 'gear' && mission.stage === 'pick' && inV(H.gear.x, H.gear.y)) {
+            ctx.fillStyle = '#a16207'; ctx.fillRect(H.gear.x - 16, H.gear.y - 12, 32, 24);
+            ctx.fillStyle = '#facc15'; ctx.font = '16px sans-serif'; ctx.fillText('🧰', H.gear.x, H.gear.y + 6);
+          }
+        }
+        // Procurado rendido
+        if (mission && mission.kind === 'bounty' && mission.target && !mission.target.dead) {
+          const tg = mission.target;
+          ctx.font = '18px sans-serif';
+          ctx.fillText(tg.role === 'surrender' ? '🙌' : '🎯', tg.x, tg.y - 26 + Math.sin(t * 5) * 2);
+        }
+      }
+      function mapIconsWorld2(icon) {
+        icon(OCEAN_START_X - 60, MARINA.y, '⚓', 'Marina Metro', '#38bdf8');
+        getMetroStations().forEach(st => icon(st.x, st.y, '🚇', st.name, '#60a5fa'));
+        getBusStops().forEach(st => icon(st.x, st.y, '🚏', st.name, '#facc15'));
+        const c = getClub(); icon(c.x, c.y, '🪩', 'Boate Pulse', '#f0abfc');
+        const H = getHeistSpots();
+        icon(H.hideout.x, H.hideout.y, '🕶️', 'Esconderijo', '#94a3b8');
+        icon(H.jewel.x, H.jewel.y, '💎', 'Joalheria Diamante', '#22d3ee');
+        getTurfs().forEach(tf => { const own = turfOwner(tf); icon(tf.x, tf.y, own === 'player' ? '👑' : GANGS[own].icon, `${tf.name} — ${own === 'player' ? 'SEU' : GANGS[own].name}`, own === 'player' ? '#facc15' : GANGS[own].color); });
+      }
+      function miniBlipsWorld2(drawBlip) {
+        drawBlip(OCEAN_START_X + 100, MARINA.y, '#38bdf8', 5);
+        getMetroStations().forEach(st => drawBlip(st.x, st.y, '#2563eb', 4));
+        getTurfs().forEach(tf => { const own = turfOwner(tf); drawBlip(tf.x, tf.y, own === 'player' ? '#facc15' : GANGS[own].color, 4.5); });
+        const fl = (state.time % 0.8) < 0.4;
+        if (turfWar) drawBlip(turfWar.t.x, turfWar.t.y, fl ? '#ef4444' : '#fff', 7);
+        if (turfAttack) drawBlip(turfAttack.t.x, turfAttack.t.y, fl ? '#f97316' : '#ef4444', 7);
+      }
+
       // tique do mundo (1x por segundo)
       function worldTick() {
         newsTick();
         cityEventTick();
         updateMansionPad();
+        marinaTick();
+        densityTick();
+        nightlifeTick();
+        roadworkTick();
+        gangTick();
+        turfWarTick();
+        turfEconomyTick();
       }
 
       function exportDock() {
@@ -5432,7 +6572,7 @@
           maxSpeed: s.maxSpeed, accel: s.accel, reverse: s.reverse, turn: s.turn,
           hp: s.hp * (s.aircraft ? 1.6 : 2.2), maxHp: s.hp * (s.aircraft ? 1.6 : 2.2), mass: s.mass, eng: s.eng,
           burning: false, burnTimer: 0, sirenSilent: false, sirenMode: randInt(0, 2), yieldOffset: 0, isYielding: false,
-          aircraft: s.aircraft || null, takeoffSpeed: s.takeoffSpeed || 0,
+          aircraft: s.aircraft || null, takeoffSpeed: s.takeoffSpeed || 0, boat: !!s.boat,
           armed: s.armed || null, emergency: s.emergency || null,
           sirenOn: !!s.emergency && driver !== null && driver !== 'player',
           color: forcedColor || s.colors[randInt(0, s.colors.length - 1)],
@@ -5855,6 +6995,7 @@
 
       function damagePed(p, dmg, attacker = 'player') {
         if (p.dead) return;
+        if (attacker === 'player' && p.role === 'gangidle') provokeGang(p);
         p.hp -= dmg;
         p.panicTimer = 5;
         p.hurtTimer = 2.5;
@@ -7009,6 +8150,7 @@
         // Oficina Turbo (dentro do carro, no círculo laranja)
         { const ws = nearWorkshop(); if (ws && Math.abs(player.vehicle.speed || 0) < 160) { openWorkshop(ws); return; } }
         { const rs = nearRaceSpot(); if (rs && !mission && Math.abs(player.vehicle.speed || 0) < 160) { openRaceBets(rs); return; } }
+        if (player.vehicle && worldInteractVehicle()) return;
 
         // Sair do veículo / aeronave
         if (player.vehicle) {
@@ -7029,6 +8171,7 @@
             showBanner('QUEDA LIVRE! PRESSIONE [ESPAÇO] PARA ABRIR O PARAQUEDAS', '#facc15', 2.6);
             return;
           }
+          if (v.boat) { boatDisembark(v); return; }
           const spot = findSafeWalkableSpot(v.x - Math.sin(v.angle) * (v.h * 0.75 + 16), v.y + Math.cos(v.angle) * (v.h * 0.75 + 16), 18, 70);
           player.x = spot.x;
           player.y = spot.y;
@@ -7039,6 +8182,7 @@
           return;
         }
 
+        if (worldInteractFoot()) return;
         // Banco Metro
         { const hs = nearHouse(); if (hs) { houseInteract(hs); return; } }
         { const dl = nearDealer(); if (dl) { openDealer(dl); return; } }
@@ -7086,8 +8230,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.22';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • Mansão Imperial com heliponto, rachas com aposta, eventos na cidade, neblina e rádio com notícias`;
+      const GAME_VERSION = '2.23';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • metrô e ônibus, marina com barcos e jet ski, ilha secreta, gangues com territórios, golpe planejado e caçador de recompensas`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -7374,15 +8518,15 @@
         }
 
         const civilPeds = peds.reduce((n, p) => n + (p.role === 'civil' ? 1 : 0), 0);
-        if (civilPeds < 70) {
+        if (civilPeds < pedTarget()) {
           for (let k = 0; k < 3; k++) {
             const s = offscreenSpot();
-            if (s) peds.push(createPed(s.x, s.y, 'civil'));
+            if (s) { const np = createPed(s.x, s.y, 'civil'); assignPedRoutine(np); peds.push(np); }
           }
         }
 
         const civilCars = vehicles.reduce((n, v) => n + (v.driver === 'civil' && !v.destroyed ? 1 : 0), 0);
-        if (civilCars < 50) {
+        if (civilCars < carTarget()) {
           const civTypes = ['sedan', 'hatch', 'coupe', 'suv', 'pickup', 'muscle', 'taxi', 'taxi', 'van', 'supercar', 'gt', 'bus', 'popular', 'perua', 'popular', 'moto', 'limo', 'icecream'];
           for (let k = 0; k < 2; k++) {
             const a = rand(0, Math.PI * 2);
@@ -7610,7 +8754,7 @@
               player.moving = false;
             }
             { const nb = buildingsNear(player.x, player.y); for (let b = 0; b < nb.length; b++) resolveCircleBuilding(player, nb[b]); }
-            keepInWorld(player, false);
+            if (!constrainDeck(player)) keepInWorld(player, false);
           }
 
           if (!aimAssist() && !player.freefall && !player.parachute) {
@@ -7712,6 +8856,13 @@
             continue;
           }
           if (v.scripted) continue;
+
+          // ---------- BARCOS E JET SKI ----------
+          if (v.boat) {
+            updateBoat(v, dt);
+            if (v.driver === 'player') { player.x = v.x; player.y = v.y; player.angle = v.angle; pSpdRatio = Math.abs(v.speed) / v.maxSpeed; pVehClass = v.eng; }
+            continue;
+          }
 
           // ---------- HELICÓPTEROS ----------
           if (v.aircraft === 'heli') {
@@ -8566,17 +9717,57 @@
             } else {
               p.moving = false;
             }
+          } else if (p.role === 'gangidle') {
+            // integrante de gangue de bobeira no ponto (só reage se for provocado)
+            const hm = p.home || p;
+            const dh = dist(p.x, p.y, hm.x, hm.y);
+            p.dirTimer -= dt;
+            if (dh > 110) p.walkDir = Math.atan2(hm.y - p.y, hm.x - p.x);
+            else if (p.dirTimer <= 0) { p.dirTimer = rand(1.5, 4); p.walkDir = rand(0, Math.PI * 2); p.idle = Math.random() < 0.55; }
+            const dP = dist(p.x, p.y, player.x, player.y);
+            if (dP < 160) { p.angle = Math.atan2(player.y - p.y, player.x - p.x); p.moving = false; }
+            else if (p.idle && dh <= 110) p.moving = false;
+            else {
+              p.x += Math.cos(p.walkDir) * p.speed * dt; p.y += Math.sin(p.walkDir) * p.speed * dt;
+              p.angle = p.walkDir; p.moving = true; p.walkPhase += p.speed * 0.085 * dt;
+            }
+            if (p.gang && dP < 120 && !player.vehicle && Math.random() < dt * 0.25) spawnFloatingText(p.x, p.y - 26, ['Território nosso!', 'Vaza daqui!', 'Tá olhando o quê?'][randInt(0, 2)], GANGS[p.gang].color);
+          } else if (p.role === 'surrender') {
+            p.moving = false;
+            p.angle = Math.atan2(player.y - p.y, player.x - p.x);
+          } else if (p.role === 'bountyflee') {
+            const fa = Math.atan2(p.y - player.y, p.x - player.x);
+            let best = fa;
+            for (const off of [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]) {
+              const aa = fa + off;
+              if (!pointInBuilding(p.x + Math.cos(aa) * 36, p.y + Math.sin(aa) * 36, 12)) { best = aa; break; }
+            }
+            p.angle = best;
+            p.x += Math.cos(best) * p.speed * dt; p.y += Math.sin(best) * p.speed * dt;
+            p.moving = true; p.walkPhase += p.speed * 0.085 * dt;
+            if (dist(p.x, p.y, player.x, player.y) < 300 && p.fireCooldown <= 0) {
+              fireWeapon(p.x, p.y, Math.atan2(player.y - p.y, player.x - p.x), { id: 1, dmg: 10, range: 420, speed: 1100, spread: 0.18, pellets: 1 }, 'enemy', 0);
+              p.fireCooldown = 1.3;
+            }
           } else if (p.role === 'patient') {
             p.moving = false;
           } else {
             // Pedestre civil com sensores raycast e wall-sliding
+            if (p.dance && p.panicTimer <= 0 && isNight()) {
+              // dançando na porta da boate
+              p.moving = false;
+              p.angle = normAngle(p.angle + Math.sin(state.time * 2.5 + p.idleSeed) * dt * 4);
+              p.walkPhase += dt * 9;
+              continue;
+            }
+            if (p.dance) p.dance = false;
             p.dirTimer -= dt;
             const lookAhead = 34;
             const lx = p.x + Math.cos(p.walkDir) * lookAhead;
             const ly = p.y + Math.sin(p.walkDir) * lookAhead;
             if (pointInBuilding(lx, ly, 14) || lx < 60 || lx > OCEAN_START_X - 24 || ly < 60 || ly > WORLD_SIZE - 60 || p.dirTimer <= 0) {
-              p.walkDir = normAngle(p.walkDir + (Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2));
               p.dirTimer = rand(3.0, 6.5);
+              p.walkDir = pedNextDir(p);
             }
             const spd = p.panicTimer > 0 ? p.speed * 1.65 : p.speed;
             p.x += Math.cos(p.walkDir) * spd * dt;
@@ -8835,6 +10026,8 @@
             updateExport(dt);
           } else if (mission.kind === 'betrace') {
             updateBetRace(dt);
+          } else if (mission.kind === 'busroute' || mission.kind === 'heistprep' || mission.kind === 'heist' || mission.kind === 'bounty') {
+            updateWorldMission(dt);
           } else if (mission.kind === 'ems_call') {
             const pt = mission.patient;
             if (mission.stage === 'pickup') {
@@ -9198,6 +10391,7 @@
             else if (b.label) punch(b.x + b.w / 2, b.y + b.h + 10, 170, 0.6);
           });
           city.helipads.forEach(hp => punch(hp.x, hp.y, 90, 0.5));
+          if (isNight()) { const cb = getClub(); punch(cb.x, cb.y, 230, 0.9); }
           city.gunShops.forEach(gs => punch(gs.x, gs.y, 120, 0.7));
           city.payNSprays.forEach(ps => punch(ps.x, ps.y, 120, 0.7));
           const obj = getObjective();
@@ -9253,6 +10447,10 @@
         flashes.forEach(fl => glow(fl.x, fl.y, fl.r * 0.4, fl.rgb, 0.55 * clamp(fl.life / fl.maxLife, 0, 1)));
         if (dark > 0.25) {
           city.buildings.forEach(b => { if (b.neonText) glow(b.x + b.w / 2, b.y + b.h, 90, '236, 72, 153', 0.12 * dark); });
+          if (isNight()) {
+            const cb = getClub(), cols = ['236, 72, 153', '34, 211, 238', '250, 204, 21', '168, 85, 247'];
+            for (let k = 0; k < 4; k++) { const a = state.time * 1.7 + k * 1.57; glow(cb.x + Math.cos(a) * 70, cb.y + Math.sin(a) * 70, 140, cols[k], 0.32 * dark); }
+          }
           vehicles.forEach(v => {
             if (v.destroyed || !v.driver || v.aircraft) return;
             const bx = v.x - Math.cos(v.angle) * v.w * 0.5, by = v.y - Math.sin(v.angle) * v.w * 0.5;
@@ -9984,6 +11182,7 @@
         }
 
         // 6. Marcadores de Serviços (Helipontos, Pay 'n' Spray, Arsenal, Missão)
+        drawWorld2(minX, maxX, minY, maxY);
         // Pontos de racha (quadriculado) e evento da cidade
         getRaceSpots().forEach(rs => {
           if (rs.x < minX - 120 || rs.x > maxX + 120 || rs.y < minY - 120 || rs.y > maxY + 120) return;
@@ -10282,7 +11481,7 @@
 
         // 10. Prédios 2.5D Realistas com Andares, Reflexos, Telhados Detalhados e Neon
         city.buildings.forEach(b => {
-          if (b.x + b.w < minX - 200 || b.x > maxX + 200 || b.y + b.h < minY - 200 || b.y > maxY + 200) return;
+          if (b.roadwork || b.x + b.w < minX - 200 || b.x > maxX + 200 || b.y + b.h < minY - 200 || b.y > maxY + 200) return;
           const ox = (b.x + b.w / 2 - state.cam.x) * b.h25d;
           const oy = (b.y + b.h / 2 - state.cam.y) * b.h25d;
 
@@ -11104,6 +12303,7 @@
       }
 
       function drawVehicle(v, nightLevel) {
+        if (v.boat) { drawBoat(v); return; }
         const alt = v.aircraft ? v.altitude : (v.jumpZ || 0) * 2.4;
         if (v.burning && !v.destroyed) {
           ctx.save();
@@ -12317,6 +13517,7 @@
         city.payNSprays.forEach(p => drawBlip(p.x, p.y, '#c084fc', 4));
         (city.workshops || []).forEach(w => drawBlip(w.x, w.y, '#fb923c', 5));
         getRaceSpots().forEach(r => drawBlip(r.x, r.y, '#f8fafc', 4.5));
+        miniBlipsWorld2(drawBlip);
         if (cityEvent) drawBlip(cityEvent.x, cityEvent.y, (state.time % 0.8) < 0.4 ? '#fb923c' : '#ef4444', 7);
         city.helipads.forEach(h => drawBlip(h.x, h.y, h.police ? '#38bdf8' : '#e2e8f0', 4.2));
         city.ramps.forEach(r => { if (!state.stuntsDone.includes(r.id)) drawBlip(r.x, r.y, '#f97316', 3.2); });
@@ -12586,6 +13787,7 @@
         icon(TAXI_STAND.x, TAXI_STAND.y - 40, '🚕', 'Ponto de Táxi', '#facc15');
         DEALERS.forEach(d => { if (d.door) icon(d.door.x, d.door.y, d.icon, d.name, d.color); });
         getRaceSpots().forEach(r => icon(r.x, r.y, '🏁', r.name, '#f8fafc'));
+        mapIconsWorld2(icon);
         city.gunShops.forEach(gs => icon(gs.x, gs.y, '🔫', 'Arsenal', '#facc15'));
         city.payNSprays.forEach(pn => icon(pn.x, pn.y, '🎨', "Pay 'n' Spray", '#c084fc'));
         city.helipads.forEach(h => icon(h.x, h.y, '🚁', big ? h.label || 'Heliponto' : '', h.police ? '#38bdf8' : '#e2e8f0'));
@@ -12745,7 +13947,8 @@
         { id: 'map', icon: '🗺️', name: 'Mapa', bg: 'linear-gradient(145deg,#a78bfa,#6d28d9)' },
         { id: 'music', icon: '🎵', name: 'Música', bg: 'linear-gradient(145deg,#f472b6,#9d174d)' },
         { id: 'houses', icon: '🏠', name: 'Imóveis', bg: 'linear-gradient(145deg,#34d399,#047857)' },
-        { id: 'biz', icon: '💼', name: 'Negócios', bg: 'linear-gradient(145deg,#fbbf24,#92400e)' }
+        { id: 'biz', icon: '💼', name: 'Negócios', bg: 'linear-gradient(145deg,#fbbf24,#92400e)' },
+        { id: 'crime', icon: '🕶️', name: 'Submundo', bg: 'linear-gradient(145deg,#475569,#020617)' }
       ];
       const CONTACTS = [
         { num: '5550100', label: '555-0100', name: 'Mãe', icon: '👩', desc: 'Ela sempre atende' },
@@ -13806,6 +15009,9 @@
         if (phone.screen === 'aeroshop') return aeroShopItems();
         if (phone.screen === 'biz') return bizItems();
         if (phone.screen === 'racebet') return raceBetItems();
+        if (phone.screen === 'crime') return crimeItems();
+        if (phone.screen === 'metro') return transitItems('metro');
+        if (phone.screen === 'busride') return transitItems('bus');
         if (phone.screen === 'oficina') return workshopItems();
         if (phone.screen === 'reforco') return backupItems();
         if (phone.screen === 'delivery') return deliveryItems();
@@ -13968,7 +15174,7 @@
           });
           html += '</div>';
         } else {
-          const titles = { contacts: 'Contatos', emergency: 'Emergência', jobs: 'Plantão', reforco: 'Reforços 📡', delivery: 'Metro Entregas 🛵', settings: 'Ajustes', houses: 'Imóveis', oficina: 'Oficina Turbo 🔧', taxi: 'Táxi — para onde?', aeroshop: 'METRO AERO 🛩️', biz: 'Negócios 💼', racebet: 'Racha 🏁', dealer: (DEALERS.find(x => x.id === phone.dealer) || DEALERS[0]).name };
+          const titles = { contacts: 'Contatos', emergency: 'Emergência', jobs: 'Plantão', reforco: 'Reforços 📡', delivery: 'Metro Entregas 🛵', settings: 'Ajustes', houses: 'Imóveis', oficina: 'Oficina Turbo 🔧', taxi: 'Táxi — para onde?', aeroshop: 'METRO AERO 🛩️', biz: 'Negócios 💼', racebet: 'Racha 🏁', crime: 'Submundo 🕶️', metro: 'Metrô 🚇', busride: 'Ônibus 🚌', dealer: (DEALERS.find(x => x.id === phone.dealer) || DEALERS[0]).name };
           html += back(titles[phone.screen] || '');
           html += '<div class="ph-list">';
           getPhoneItems().forEach((it, i) => {
@@ -13978,6 +15184,7 @@
           if (phone.screen === 'emergency') html += '<div class="ph-hint">Trote para os bombeiros dá multa!</div>';
         }
         body.innerHTML = html;
+        if (phone.screen === 'home') { const selApp = body.querySelector('.ph-app.sel'); if (selApp) selApp.scrollIntoView({ block: 'nearest' }); }
         const selEl = body.querySelector('.ph-item.sel');
         if (selEl) selEl.scrollIntoView({ block: 'nearest' });
       }
@@ -14226,7 +15433,11 @@
             const nearTx = nearCalledTaxi();
             const nearDl = nearDealer();
             const nearHg = nearHangarDoor();
-            if (nearAeroShop()) {
+            const wpF = worldPromptOnFoot();
+            if (wpF) {
+              promptEl.style.display = 'block';
+              promptEl.textContent = wpF;
+            } else if (nearAeroShop()) {
               promptEl.style.display = 'block';
               promptEl.textContent = state.touch.enabled ? 'Toque em 🛒 LOJA para ver as aeronaves da METRO AERO' : 'Pressione [E] para ver os aviões e helicópteros da METRO AERO (tem exclusivos!)';
             } else if (nearHg) {
@@ -14264,7 +15475,11 @@
           const wsNear = nearWorkshop();
           const hgN = hangarNear();
           const rsN = !mission ? nearRaceSpot() : null;
-          if (rsN) {
+          const wpV = worldPromptInVehicle();
+          if (wpV) {
+            promptEl.style.display = 'block';
+            promptEl.textContent = wpV;
+          } else if (rsN) {
             promptEl.style.display = 'block';
             promptEl.textContent = state.touch.enabled ? `🏁 ${rsN.name.toUpperCase()} — toque em SAIR para apostar` : `🏁 ${rsN.name.toUpperCase()} — Pressione [E] para apostar num racha`;
           } else if (hgN) {

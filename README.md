@@ -20,6 +20,12 @@ O jogo pode ser instalado como app no celular ou no PC e funciona **sem internet
 - 📢 Eventos aleatórios: assalto a banco, perseguição policial, incêndio e acidente, com recompensa para quem ajudar
 - 🌫️ Clima que muda sozinho: chuva e tempestade deixam a pista escorregadia e a neblina reduz a visão
 - 📻 Rádio Metro News comenta o que acontece na cidade (e o que você aprontou), com voz opcional
+- 🚇 Metrô e ônibus: estações e pontos pela cidade para viajar rápido, e trabalho de motorista de ônibus (pegue um ônibus e pare num ponto)
+- ⚓ Marina Metro com jet skis, lanchas e iate, barcos navegando no mar e uma ilha secreta com tesouro
+- 🚶 Cidade viva: pedestres indo trabalhar de manhã, hora do rush, balada na Boate Pulse à noite e obras que interditam ruas
+- 🏴 Gangues com territórios: declare guerra, conquiste bairros que rendem dinheiro e defenda dos ataques
+- 💎 Golpe planejado na Joalheria Diamante: roube o carro de fuga, pegue o equipamento, escolha a equipe e fuja da polícia
+- 🎯 Caçador de recompensas: procurados no app Submundo (vivo vale o dobro)
 - 📱 Dá para continuar dirigindo com o celular aberto (WASD/analógico dirigem; setas/direcional mexem no celular)
 - Polícia, bombeiros e SAMU: trabalhe de plantão atendendo chamados, peça reforço pelo app Reforços do celular (viaturas, BOPE, bombeiros ou ambulância) e aja como autoridade (em serviço, a polícia só vira contra você se matar 10 inocentes seguidos)
 - Sirenes (com modo silencioso) e trânsito que abre caminho para emergências
