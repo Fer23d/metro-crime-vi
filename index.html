@@ -219,6 +219,16 @@
       text-align: center;
     }
     #center-banner.visible { opacity: 1; }
+    #news-ticker {
+      position: fixed; top: 58px; left: 50%; transform: translateX(-50%) translateY(-8px); z-index: 29;
+      max-width: min(720px, 80vw); padding: 6px 14px; border-radius: 10px;
+      background: rgba(127, 29, 29, 0.9); border: 1px solid rgba(254, 202, 202, 0.4);
+      color: #fff; font-size: 12px; font-weight: 800; letter-spacing: 0.3px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5); opacity: 0; transition: opacity 0.3s, transform 0.3s; pointer-events: none;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    #news-ticker.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #news-ticker b { color: #fde047; margin-right: 6px; }
 
     #interact-prompt {
       position: fixed; bottom: 26%; left: 50%; transform: translateX(-50%); z-index: 25;
@@ -1001,6 +1011,7 @@
   </div>
 
   <div id="center-banner"></div>
+  <div id="news-ticker"></div>
   <div id="interact-prompt">Pressione [E] para interagir</div>
 
   <!-- MINIMAPA CLÁSSICO GTA -->
@@ -1278,7 +1289,10 @@
       const DAY_CYCLE_SECONDS = 420; // um dia completo em 7 minutos
       const TOTAL_PACKAGES = 25;
       const SAVE_KEY = 'metroCrimeVI_save_v2';
-      const WEATHER_MODES = ['SOL', 'CHUVA', 'TEMPESTADE'];
+      const WEATHER_MODES = ['SOL', 'CHUVA', 'TEMPESTADE', 'NEBLINA'];
+      const isRaining = () => state.weatherIdx === 1 || state.weatherIdx === 2;
+      // Pista molhada: os pneus seguram menos (o carro escorrega mais nas curvas)
+      const weatherSlip = () => state.weatherIdx === 2 ? 9 : state.weatherIdx === 1 ? 4 : 1;
 
       const WEAPONS = [
         { id: 0, name: '1. PUNHOS', dmg: 18, rate: 0.35, range: 44, speed: 600, spread: 0.25, pellets: 1, auto: false, inf: true, price: 0, ammoPack: 0 },
@@ -2586,6 +2600,7 @@
         ];
         city.policeHQs.forEach(p => { if (p !== city.policeHQ) city.helipads.push({ x: p.x, y: p.y - 45, police: true, label: 'H POLÍCIA' }); });
         city.hospitals.forEach(h => { if (h !== city.hospital) city.helipads.push({ x: h.x, y: h.y - 45, police: false, label: 'H SAMU' }); });
+        HOUSES.forEach(h => { if (h.heliPad) city.helipads.push({ x: h.heliPad.x, y: h.heliPad.y, police: false, label: 'H MANSÃO' }); });
 
         // ==================== BASE MILITAR FORTE ÁGUIA ====================
         {
@@ -3097,6 +3112,7 @@
             hangarsOwned: state.hangarsOwned || [],
             hangars: state.hangars || {},
             biz: state.biz || {},
+            mansionHeli: state.mansionHeli || null,
             upgrades: state.upgrades
           }));
         } catch (e) { /* armazenamento indisponível */ }
@@ -3142,6 +3158,7 @@
             });
           }
           HANGARS.forEach(updateHangarLabel);
+          state.mansionHeli = d.mansionHeli && VEHICLE_TYPES[d.mansionHeli.type] && VEHICLE_TYPES[d.mansionHeli.type].aircraft === 'heli' ? { type: d.mansionHeli.type, color: typeof d.mansionHeli.color === 'string' ? d.mansionHeli.color : null } : null;
           if (d.biz && typeof d.biz === 'object') {
             state.biz = {};
             Object.keys(d.biz).forEach(id => {
@@ -3371,7 +3388,9 @@
         { id: 'lago', gx: 8, gy: 24, name: 'Chalé do Lago', price: 38000, tier: 2, cars: ['suv', 'pickup'] },
         { id: 'centronovo', gx: 17, gy: 21, name: 'Studio Centro Novo', price: 24000, tier: 1, cars: ['hatch'] },
         { id: 'sitio', gx: 10, gy: 27, name: 'Sítio Vale do Sol', price: 30000, tier: 2, cars: ['pickup', 'moto'] },
-        { id: 'fazenda', gx: 16, gy: 28, name: 'Fazenda Campos do Sul', price: 65000, tier: 3, cars: ['pickup', 'monster', 'moto'] }
+        { id: 'fazenda', gx: 16, gy: 28, name: 'Fazenda Campos do Sul', price: 65000, tier: 3, cars: ['pickup', 'monster', 'moto'] },
+        // Mansão Imperial (Orla Dourada): heliponto, piscina e garagem para 6 carros
+        { id: 'imperial', gx: 24, gy: 12, name: 'Mansão Imperial', price: 750000, tier: 6, cars: ['hypercar', 'limo', 'gt', 'supercar', 'suv', 'moto'], style: 'mega' }
       ];
       const DEALERS = [
         { id: 'popular', gx: 8, gy: 9, name: 'Auto Popular Metro', short: 'AUTO POPULAR', icon: '🚗', color: '#0ea5e9',
@@ -3496,6 +3515,7 @@
         state.cam.shake = Math.max(state.cam.shake, 3);
         spawnParticles(v.x, v.y, 40, '#facc15', 60, 260, 2, 5, 0.4, 1);
         showBanner(`🛩️ AERONAVE NOVA: ${v.name}!`, '#facc15', 3);
+        pushNews(`Colecionador misterioso compra um ${v.name} na METRO AERO.`);
         const hg = HANGARS.find(h => ownsHangar(h.id) && ensureHangar(h).some(c => !c));
         if (hg) {
           const k = ensureHangar(hg).findIndex(c => !c);
@@ -3696,6 +3716,539 @@
         return h && h.cargoBay && v && dist(v.x, v.y, h.cargoBay.x, h.cargoBay.y) < 95;
       }
 
+
+      // ==================== RÁDIO: NOTÍCIAS DA CIDADE ====================
+      const placeName = (x, y) => { const d = districtAt(x, y); return d ? d.replace(/^[^\p{L}]+/u, '').trim() : ''; };
+      const NEWS = { queue: [], timer: 0, cur: null, flavorTimer: 70, lastStars: 0, voice: true };
+      try { const nv = localStorage.getItem('metroCrimeVI_newsVoice'); if (nv !== null) NEWS.voice = nv === '1'; } catch (e) {}
+      function pushNews(text, urgent = false) {
+        if (urgent) NEWS.queue.unshift(text); else NEWS.queue.push(text);
+        if (NEWS.queue.length > 4) NEWS.queue.length = 4;
+      }
+      function speakNews(text) {
+        try {
+          if (!NEWS.voice || sound.muted || !window.speechSynthesis || !player.vehicle) return;
+          const u = new SpeechSynthesisUtterance(text.replace(/[^\p{L}\p{N}\s,.!?$%-]/gu, ''));
+          u.lang = 'pt-BR'; u.rate = 1.08; u.volume = 0.85;
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(u);
+        } catch (e) { /* sem voz no aparelho */ }
+      }
+      function updateNewsTicker(dt) {
+        const el = document.getElementById('news-ticker');
+        if (!el) return;
+        if (NEWS.timer > 0) {
+          NEWS.timer -= dt;
+          if (NEWS.timer <= 0) el.classList.remove('visible');
+          return;
+        }
+        if (NEWS.queue.length) {
+          NEWS.cur = NEWS.queue.shift();
+          el.innerHTML = `<b>📻 METRO NEWS</b>${NEWS.cur.replace(/</g, '&lt;')}`;
+          el.classList.add('visible');
+          NEWS.timer = 7;
+          sound.playBeep(660, 0.05); setTimeout(() => sound.playBeep(990, 0.05), 110);
+          speakNews(NEWS.cur);
+        }
+      }
+      const FLAVOR_NEWS = [
+        () => `Trânsito intenso no ${placeName(player.x, player.y) || 'Centro'}; motoristas devem ter paciência.`,
+        () => `Previsão do tempo: ${['sol forte', 'chance de chuva à tarde', 'tempestade no fim do dia', 'neblina de manhã cedo'][randInt(0, 3)]} em Metro City.`,
+        () => `Mercado: o café exportado pelo porto está valorizado nesta semana.`,
+        () => `Aeroporto Internacional registra movimento recorde de jatinhos executivos.`,
+        () => `Prefeitura promete recapear as avenidas da Zona Sul até o fim do mês.`,
+        () => `Polícia reforça o patrulhamento no Distrito Neon durante a madrugada.`,
+        () => `Rachas ilegais voltam a acontecer nas avenidas; a polícia está de olho.`,
+        () => `Imobiliária Metro: a Mansão Imperial na Orla Dourada segue à venda.`
+      ];
+      function newsTick() {
+        // estrelas de procurado viram notícia
+        const st = state.wantedStars || 0;
+        if (st >= 3 && NEWS.lastStars < 3) pushNews(`URGENTE: polícia persegue suspeito perigoso no ${placeName(player.x, player.y) || 'centro'}! Nível de alerta ${st} estrelas.`, true);
+        else if (st === 0 && NEWS.lastStars >= 3) pushNews(`Suspeito procurado despistou a polícia e segue foragido.`);
+        NEWS.lastStars = st;
+        NEWS.flavorTimer -= 1;
+        if (NEWS.flavorTimer <= 0) {
+          NEWS.flavorTimer = randInt(80, 140);
+          pushNews(FLAVOR_NEWS[randInt(0, FLAVOR_NEWS.length - 1)]());
+        }
+        // clima muda sozinho de tempos em tempos
+        state.weatherTimer = (state.weatherTimer ?? randInt(150, 260)) - 1;
+        if (state.weatherTimer <= 0) {
+          state.weatherTimer = randInt(180, 320);
+          const r = Math.random();
+          const next = r < 0.5 ? 0 : r < 0.72 ? 1 : r < 0.84 ? 2 : 3;
+          if (next !== state.weatherIdx) {
+            state.weatherIdx = next;
+            showBanner(`CLIMA: ${WEATHER_MODES[next]}`, '#38bdf8', 1.6);
+            pushNews(next === 0 ? 'O sol voltou a brilhar em Metro City.' : next === 1 ? 'Começa a chover: pista molhada, reduza a velocidade nas curvas!' : next === 2 ? 'Alerta de tempestade! Pistas muito escorregadias e raios na região.' : 'Neblina forte cobre a cidade; visibilidade muito baixa.');
+          }
+        }
+      }
+
+      // ==================== ROTAS PELA MALHA DE RUAS ====================
+      const nodeXY = (i, j) => ({ x: city.roadCenters[i], y: city.roadCenters[j] });
+      function nearestNode(x, y) {
+        return { i: clamp(Math.round((x - ROAD_WIDTH / 2) / STRIDE), 1, GRID_CELLS - 2), j: clamp(Math.round((y - ROAD_WIDTH / 2) / STRIDE), 1, GRID_CELLS - 2) };
+      }
+      function nodeOk(i, j) {
+        if (i < 1 || j < 1 || i > GRID_CELLS - 2 || j > GRID_CELLS - 2) return false;
+        const pt = nodeXY(i, j);
+        return pt.x < BEACH_START_X - 500 && pt.y < AIRPORT_Y - 500 && !inMilBase(pt.x, pt.y, 220);
+      }
+      function segClear(a, b) {
+        const d = dist(a.x, a.y, b.x, b.y), n = Math.ceil(d / 45);
+        for (let k = 1; k < n; k++) {
+          const x = a.x + (b.x - a.x) * k / n, y = a.y + (b.y - a.y) * k / n;
+          if (pointInBuilding(x, y, 8) || inMilBase(x, y, 30)) return false;
+        }
+        return true;
+      }
+      // caminho em "L" pela malha: cada trecho segue uma rua reta
+      function gridRoute(i, j, legs, minLen = 2, maxLen = 4) {
+        const route = [];
+        let ci = i, cj = j, lastAxis = Math.random() < 0.5 ? 0 : 1;
+        const seen = new Set([ci + ',' + cj]);
+        for (let leg = 0; leg < legs; leg++) {
+          let ok = false;
+          for (let t = 0; t < 24 && !ok; t++) {
+            const axis = t < 12 ? 1 - lastAxis : lastAxis;
+            const dir = Math.random() < 0.5 ? -1 : 1, len = randInt(minLen, maxLen);
+            const ni = ci + (axis === 0 ? dir * len : 0), nj = cj + (axis === 1 ? dir * len : 0);
+            if (!nodeOk(ni, nj) || seen.has(ni + ',' + nj)) continue;
+            if (!segClear(nodeXY(ci, cj), nodeXY(ni, nj))) continue;
+            ci = ni; cj = nj; lastAxis = axis; ok = true;
+            seen.add(ci + ',' + cj);
+            route.push(nodeXY(ci, cj));
+          }
+          if (!ok) break;
+        }
+        return route;
+      }
+
+      // ==================== RACHAS: CORRIDAS DE RUA COM APOSTA ====================
+      const RACE_SPOT_DEFS = [
+        { i: 6, j: 6, name: 'Racha do Centro Histórico' },
+        { i: 14, j: 11, name: 'Racha da Bela Vista' },
+        { i: 22, j: 16, name: 'Racha do Jardim Atlântico' },
+        { i: 9, j: 20, name: 'Racha do Parque do Lago' }
+      ];
+      const RACE_BETS = [500, 2000, 5000, 10000];
+      const RACER_NAMES = ['Neon Kid', 'Turbo Lu', 'Dona Drift', 'Zé Nitro', 'Pedrão V8', 'Mia Furiosa', 'Japa do Grau', 'Coringa'];
+      let raceSpots = null;
+      function getRaceSpots() {
+        if (!raceSpots) raceSpots = RACE_SPOT_DEFS.filter(d => nodeOk(d.i, d.j)).map(d => ({ ...d, ...nodeXY(d.i, d.j) }));
+        return raceSpots;
+      }
+      function nearRaceSpot() {
+        const v = player.vehicle;
+        if (!v || v.aircraft || v.scripted) return null;
+        return getRaceSpots().find(r => dist(v.x, v.y, r.x, r.y) < 95) || null;
+      }
+      function openRaceBets(spot) {
+        togglePhone(true);
+        phone.screen = 'racebet';
+        phone.raceSpot = spot.name;
+        phone.sel = 1;
+        renderPhone();
+        sound.playBeep(760, 0.05);
+      }
+      function raceBetItems() {
+        const spot = getRaceSpots().find(r => r.name === phone.raceSpot) || getRaceSpots()[0];
+        const total = player.money + player.bank;
+        const items = [{ icon: '🏁', title: spot.name, sub: `Você contra 3 pilotos • 1º lugar leva 3,5x a aposta • 2º recupera a aposta`, info: true }];
+        if (mission) { items.push({ icon: '⛔', title: 'Termine a missão atual antes', sub: 'Não dá para correr com uma missão em andamento', info: true }); return items; }
+        RACE_BETS.forEach(b => items.push({
+          icon: '💵', title: `Apostar $${b.toLocaleString('pt-BR')}`,
+          sub: total >= b ? `Vitória paga $${Math.round(b * 3.5).toLocaleString('pt-BR')}` : `Faltam $${(b - total).toLocaleString('pt-BR')}`,
+          run: () => startBetRace(spot, b)
+        }));
+        return items;
+      }
+      function startBetRace(spot, bet) {
+        const v = player.vehicle;
+        if (!v || v.aircraft || mission) return;
+        const route = gridRoute(spot.i, spot.j, 6, 2, 4);
+        if (route.length < 4) { showPhoneToast('🏁', 'Racha', 'Ninguém quis correr agora. Tente de novo.'); return; }
+        if (!payPrice(bet, 'Aposta de racha')) { sound.playFail(); showPhoneToast('🏁', 'Racha', `Você não tem $${bet.toLocaleString('pt-BR')} para apostar.`); return; }
+        togglePhone(false);
+        const a0 = Math.atan2(route[0].y - spot.y, route[0].x - spot.x);
+        const fx = Math.cos(a0), fy = Math.sin(a0), sx = -fy, sy = fx;
+        const grid = [[-38, 0], [38, 0], [-38, -85], [38, -85]];
+        const place = (car, k) => { car.x = spot.x + sx * grid[k][0] + fx * grid[k][1]; car.y = spot.y + sy * grid[k][0] + fy * grid[k][1]; car.angle = a0; car.speed = 0; car.vx = 0; car.vy = 0; car.raceStart = { x: car.x, y: car.y }; };
+        // tira carros parados do grid
+        for (let i = vehicles.length - 1; i >= 0; i--) {
+          const o = vehicles[i];
+          if (o !== v && !o.playerOwned && !o.missionCar && !o.garageHome && !o.aircraft && dist(o.x, o.y, spot.x, spot.y) < 160 && (o.driver === null || o.driver === 'civil')) vehicles.splice(i, 1);
+        }
+        place(v, 0);
+        player.x = v.x; player.y = v.y;
+        const names = RACER_NAMES.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+        const types = ['supercar', 'muscle', 'gt', 'coupe', 'hypercar'];
+        const rivals = names.map((nm, k) => {
+          const t = bet >= 5000 && k === 0 ? 'hypercar' : types[randInt(0, 3)];
+          const car = createVehicle(t, spot.x, spot.y, a0, 'racer');
+          car.racer = { name: nm, cp: 0, done: false, skill: rand(0.8, 0.9) + (bet >= 5000 ? 0.04 : 0), stuck: 0 };
+          car.missionCar = true;
+          place(car, k + 1);
+          vehicles.push(car);
+          return car;
+        });
+        mission = {
+          isPoliceCase: false,
+          kind: 'betrace',
+          title: `🏁 RACHA ($${bet.toLocaleString('pt-BR')})`,
+          desc: 'Prepare-se...',
+          checkpoints: route, cpIdx: 0,
+          x: route[0].x, y: route[0].y,
+          bet, rivals, finishers: [], stage: 'countdown', cd: 3.5, lastCd: 4, spot,
+          reward: Math.round(bet * 3.5),
+          targets: []
+        };
+        state.waypoint = null;
+        pushNews(`Racha ilegal começando no ${spot.name.replace('Racha do ', '').replace('Racha da ', '')}! Apostas de $${bet.toLocaleString('pt-BR')}.`);
+      }
+      function racerProgress(cp, x, y, route) {
+        const t = route[Math.min(cp, route.length - 1)];
+        return cp * 100000 - (cp >= route.length ? 0 : dist(x, y, t.x, t.y));
+      }
+      function updateRacer(v, dt) {
+        const m = mission;
+        const R = v.racer;
+        if (!m || m.kind !== 'betrace' || !R) { v.driver = 'civil'; v.racer = null; v.missionCar = false; return; }
+        if (m.stage === 'countdown') {
+          v.x = v.raceStart.x; v.y = v.raceStart.y; v.speed = 0; v.vx = 0; v.vy = 0;
+          return;
+        }
+        const route = m.checkpoints;
+        if (R.done || R.cp >= route.length) {
+          v.speed = lerp(v.speed, 0, dt * 2);
+          v.vx = Math.cos(v.angle) * v.speed; v.vy = Math.sin(v.angle) * v.speed;
+          v.x += v.vx * dt; v.y += v.vy * dt;
+          return;
+        }
+        const t = route[R.cp];
+        const d = dist(v.x, v.y, t.x, t.y);
+        const nxt = route[R.cp + 1];
+        // "elástico": quem está muito atrás acelera, quem está muito à frente alivia
+        const pP = racerProgress(m.cpIdx, player.x, player.y, route), pR = racerProgress(R.cp, v.x, v.y, route);
+        const band = clamp((pP - pR) / 4000, -0.12, 0.12);
+        let spd = v.maxSpeed * clamp(R.skill + band, 0.6, 0.98) * (isRaining() ? 0.85 : 1);
+        if (nxt && d < 260) spd = Math.min(spd, v.maxSpeed * 0.45); // freia para a curva
+        driveAiToward(v, t.x, t.y, spd, dt);
+        unstickAi(v, t, dt);
+        if (d < 100) {
+          R.cp++;
+          if (R.cp >= route.length) { R.done = true; m.finishers.push(R.name); if (m.finishers.length === 1) showBanner(`${R.name.toUpperCase()} CRUZOU A CHEGADA!`, '#f97316', 1.6); }
+        }
+      }
+      function endBetRace() {
+        const m = mission;
+        m.rivals.forEach(c => { if (!c.destroyed) { c.driver = 'civil'; c.racer = null; c.missionCar = false; } });
+        mission = null;
+      }
+      function updateBetRace(dt) {
+        const m = mission;
+        const route = m.checkpoints;
+        const v = player.vehicle;
+        if (m.stage === 'countdown') {
+          m.cd -= dt;
+          if (v) { v.x = v.raceStart ? v.raceStart.x : v.x; v.y = v.raceStart ? v.raceStart.y : v.y; v.speed = 0; v.vx = 0; v.vy = 0; player.x = v.x; player.y = v.y; }
+          const n = Math.ceil(m.cd - 0.5);
+          if (n !== m.lastCd) {
+            m.lastCd = n;
+            if (n > 0) { showBanner(`${n}`, '#facc15', 0.8); sound.playBeep(700, 0.12); }
+            else { showBanner('VAI! VAI! VAI!', '#4ade80', 1.2); sound.playBeep(1250, 0.2); }
+          }
+          m.desc = 'Prepare-se para a largada...';
+          if (m.cd <= 0.5) {
+            m.stage = 'go';
+            let total = dist(m.spot.x, m.spot.y, route[0].x, route[0].y);
+            for (let k = 1; k < route.length; k++) total += dist(route[k - 1].x, route[k - 1].y, route[k].x, route[k].y);
+            m.timeLeft = Math.round(total / 220 + 35);
+            if (v) delete v.raceStart;
+          }
+          return;
+        }
+        const cp = route[m.cpIdx];
+        m.x = cp.x; m.y = cp.y;
+        // posição atual na corrida
+        const pP = racerProgress(m.cpIdx, player.x, player.y, route);
+        let pos = 1;
+        m.rivals.forEach(c => { if (!c.destroyed && c.racer && racerProgress(c.racer.cp, c.x, c.y, route) > pP) pos++; });
+        m.title = `🏁 RACHA ${m.cpIdx}/${route.length} • ${pos}º LUGAR`;
+        if (!v) { m.desc = 'Volte para o carro! A corrida continua.'; return; }
+        m.desc = `Posição ${pos}º de ${m.rivals.length + 1} • siga os checkpoints${isRaining() ? ' • pista molhada!' : ''}`;
+        if (dist(player.x, player.y, cp.x, cp.y) < 100) {
+          m.cpIdx++;
+          sound.playBeep(1240, 0.1);
+          spawnParticles(cp.x, cp.y, 16, '#facc15', 50, 200, 2, 4, 0.3, 0.6);
+          if (m.cpIdx >= route.length) {
+            const place = m.finishers.length + 1;
+            m.finishers.push('VOCÊ');
+            const pay = place === 1 ? Math.round(m.bet * 3.5) : place === 2 ? m.bet : 0;
+            player.money += pay;
+            if (place <= 2) missionSuccess(); else sound.playFail();
+            showBanner(place === 1 ? `🏆 VOCÊ VENCEU O RACHA! +$${pay.toLocaleString('pt-BR')}` : place === 2 ? `2º LUGAR — RECUPEROU A APOSTA ($${pay.toLocaleString('pt-BR')})` : `${place}º LUGAR — PERDEU A APOSTA DE $${m.bet.toLocaleString('pt-BR')}`, place === 1 ? '#facc15' : place === 2 ? '#e2e8f0' : '#ef4444', 3);
+            pushNews(place === 1 ? `Racha no ${m.spot.name.split(' ').slice(2).join(' ')}: piloto misterioso vence e leva $${pay.toLocaleString('pt-BR')}!` : `Racha termina com vitória de ${m.finishers[0]}; polícia promete endurecer a fiscalização.`);
+            state.stats.racesWon = (state.stats.racesWon || 0) + (place === 1 ? 1 : 0);
+            saveGame();
+            endBetRace();
+          }
+        }
+      }
+
+      // ==================== EVENTOS ALEATÓRIOS NA CIDADE ====================
+      let cityEvent = null;
+      const evtTrash = [];
+      function eventSpot() {
+        for (let k = 0; k < 14; k++) {
+          const a = rand(0, Math.PI * 2), r = rand(700, 1500);
+          const p = getNearestRoadPoint(clamp(player.x + Math.cos(a) * r, 800, BEACH_START_X - 800), clamp(player.y + Math.sin(a) * r, 800, AIRPORT_Y - 800));
+          if (!inMilBase(p.x, p.y, 200)) return p;
+        }
+        return null;
+      }
+      function startCityEvent() {
+        if (cityEvent || player.freefall) return;
+        const kinds = ['robbery', 'chase', 'fire', 'accident'];
+        const kind = kinds[randInt(0, kinds.length - 1)];
+        const p = eventSpot();
+        if (!p) return;
+        const where = placeName(p.x, p.y) || 'Metro City';
+        if (kind === 'robbery') {
+          let bank = null, bd = Infinity;
+          city.banks.forEach(b => { const d = dist(b.x, b.y, player.x, player.y); if (d < bd) { bd = d; bank = b; } });
+          if (!bank || bd > 3200) return;
+          const robbers = [];
+          for (let k = 0; k < 3; k++) {
+            const spot = findSafeWalkableSpot(bank.x + rand(-70, 70), bank.y + rand(20, 90), 20, 90);
+            const r = createPed(spot.x, spot.y, 'rival');
+            r.despawnAt = state.time + 400;
+            r.evtRobber = true;
+            peds.push(r);
+            robbers.push(r);
+          }
+          cityEvent = { kind, x: bank.x, y: bank.y, icon: '🏦', title: `ASSALTO AO BANCO ${bank.name.toUpperCase()}`, timeLeft: 100, robbers, reward: 1500 };
+          pushNews(`URGENTE: assalto em andamento no Banco Metro ${bank.name}! Três criminosos armados.`, true);
+        } else if (kind === 'chase') {
+          const n0 = nearestNode(p.x, p.y), start = nodeXY(n0.i, n0.j);
+          const route = gridRoute(n0.i, n0.j, 3, 1, 3);
+          if (!route.length) return;
+          const ha = Math.atan2(route[0].y - start.y, route[0].x - start.x);
+          const sus = createVehicle(['muscle', 'sedan', 'suv', 'coupe'][randInt(0, 3)], start.x, start.y, ha, 'evt_suspect');
+          sus.evtRoute = route; sus.missionCar = true; sus.trail = [{ x: start.x, y: start.y }];
+          vehicles.push(sus);
+          const cops = [];
+          for (let k = 0; k < 2; k++) {
+            const c = createVehicle(k ? 'interceptor' : 'police', start.x - Math.cos(ha) * (170 + k * 110), start.y - Math.sin(ha) * (170 + k * 110), ha, 'evt_cop');
+            c.sirenOn = true; c.evtTarget = sus; c.missionCar = true;
+            if (k) c.evtLead = cops[0];
+            vehicles.push(c);
+            cops.push(c);
+          }
+          cityEvent = { kind, x: p.x, y: p.y, icon: '🚨', title: 'PERSEGUIÇÃO POLICIAL', timeLeft: 90, suspect: sus, cops, reward: 1200 };
+          pushNews(`Perseguição policial em alta velocidade no ${where}! Recompensa de $1.200 para quem parar o fugitivo.`, true);
+        } else if (kind === 'fire') {
+          let b = null, bd = Infinity;
+          city.buildings.forEach(bb => {
+            if (bb.label || bb.isTower || bb.container || bb.house || bb.milWall) return;
+            const d = dist(bb.x + bb.w / 2, bb.y + bb.h / 2, p.x, p.y);
+            if (d < bd) { bd = d; b = bb; }
+          });
+          if (!b) return;
+          const evFires = [];
+          for (let k = 0; k < 4; k++) {
+            const side = k % 4;
+            const fx = side === 0 ? b.x + rand(10, b.w - 10) : side === 1 ? b.x + rand(10, b.w - 10) : side === 2 ? b.x - 8 : b.x + b.w + 8;
+            const fy = side === 0 ? b.y - 8 : side === 1 ? b.y + b.h + 8 : b.y + rand(10, b.h - 10);
+            const fr = { x: fx, y: fy, r: 34, life: 70, maxLife: 70, evtFire: true };
+            fires.push(fr);
+            evFires.push(fr);
+          }
+          dispatchFireTruck(evFires[0].x, evFires[0].y);
+          cityEvent = { kind, x: evFires[0].x, y: evFires[0].y, icon: '🔥', title: `INCÊNDIO NO ${where}`, timeLeft: 120, fires: evFires, reward: 900, helped: false };
+          pushNews(`Incêndio atinge prédio no ${where}; bombeiros a caminho.`, true);
+        } else {
+          const a = p.angle;
+          const c1 = createVehicle(['sedan', 'hatch', 'popular'][randInt(0, 2)], p.x, p.y, a + 0.6, 'evt_scene');
+          const c2 = createVehicle(['suv', 'van', 'pickup'][randInt(0, 2)], p.x + Math.cos(a) * 48, p.y + Math.sin(a) * 48, a + 2.4, 'evt_scene');
+          [c1, c2].forEach(c => { c.hp = c.maxHp * 0.22; c.missionCar = true; });
+          const pc = createVehicle('police', p.x - Math.cos(a) * 130, p.y - Math.sin(a) * 130, a, 'evt_scene');
+          pc.sirenOn = true; pc.missionCar = true;
+          const am = createVehicle('ambulance', p.x + Math.cos(a) * 150, p.y + Math.sin(a) * 150, a + Math.PI, 'evt_scene');
+          am.sirenOn = true; am.missionCar = true;
+          vehicles.push(c1, c2, pc, am);
+          cityEvent = { kind, x: p.x, y: p.y, icon: '💥', title: `ACIDENTE NO ${where}`, timeLeft: 100, scene: [c1, c2, pc, am], reward: 500, helped: false };
+          pushNews(`Acidente entre dois veículos no ${where}; trânsito complicado na região.`);
+        }
+        showBanner(`📢 ${cityEvent.icon} ${cityEvent.title} — VEJA NO RADAR`, '#fb923c', 2.8);
+      }
+      function finishCityEvent(text, color, reward = 0, news = null) {
+        if (reward > 0) {
+          player.money += reward;
+          sound.playSuccess();
+          spawnParticles(player.x, player.y, 22, '#facc15', 60, 220, 2, 4, 0.4, 0.8);
+        }
+        showBanner(text, color, 2.8);
+        if (news) pushNews(news);
+        const e = cityEvent;
+        if (e.suspect) evtTrash.push(e.suspect);
+        (e.cops || []).forEach(c => evtTrash.push(c));
+        (e.scene || []).forEach(c => evtTrash.push(c));
+        evtTrash.forEach(c => { if (!c.destroyed && (c.driver === 'evt_cop' || c.driver === 'evt_suspect' || c.driver === 'evt_scene')) { c.driver = null; c.sirenOn = false; c.missionCar = false; } });
+        cityEvent = null;
+        saveGame();
+      }
+      // dirigido 1x por segundo
+      function cityEventTick() {
+        state.eventTimer = (state.eventTimer ?? randInt(60, 110)) - 1;
+        if (!cityEvent && state.eventTimer <= 0 && !(mission && mission.kind === 'betrace')) {
+          state.eventTimer = randInt(90, 160);
+          startCityEvent();
+        }
+        // recolhe veículos de eventos antigos quando ficam longe
+        for (let i = evtTrash.length - 1; i >= 0; i--) {
+          const c = evtTrash[i];
+          if (c === player.vehicle || c.playerOwned) { evtTrash.splice(i, 1); continue; }
+          if (dist(c.x, c.y, player.x, player.y) > 1500) {
+            const k = vehicles.indexOf(c);
+            if (k >= 0) vehicles.splice(k, 1);
+            evtTrash.splice(i, 1);
+          }
+        }
+        const e = cityEvent;
+        if (!e) return;
+        e.timeLeft -= 1;
+        if (e.kind === 'robbery') {
+          const alive = e.robbers.filter(r => !r.dead);
+          if (!alive.length) return finishCityEvent(`🏦 ASSALTO IMPEDIDO! RECOMPENSA DO BANCO +$${e.reward}`, '#4ade80', e.reward, 'Herói anônimo impede assalto a banco em Metro City!');
+          e.x = alive[0].x; e.y = alive[0].y;
+          if (e.timeLeft <= 0) { alive.forEach(r => { r.despawnAt = state.time; r.dead = true; }); return finishCityEvent('OS ASSALTANTES FUGIRAM COM O DINHEIRO', '#94a3b8', 0, 'Assaltantes fogem com o dinheiro do banco; polícia busca pistas.'); }
+        } else if (e.kind === 'chase') {
+          const s2 = e.suspect;
+          if (s2.destroyed) return finishCityEvent(`🚨 FUGITIVO PARADO! RECOMPENSA DA POLÍCIA +$${e.reward}`, '#4ade80', e.reward, 'Perseguição termina com o carro do fugitivo destruído.');
+          e.x = s2.x; e.y = s2.y;
+          if (player.vehicle && dist(player.x, player.y, s2.x, s2.y) < 140 && Math.abs(s2.speed) < 35) {
+            e.stopTime = (e.stopTime || 0) + 1;
+            if (e.stopTime >= 3) { s2.destroyed = false; return finishCityEvent(`🚨 FUGITIVO ENCURRALADO E PRESO! +$${e.reward}`, '#4ade80', e.reward, 'Fugitivo é encurralado e preso graças à ajuda de um motorista.'); }
+          } else e.stopTime = 0;
+          if (e.timeLeft <= 0) return finishCityEvent('O FUGITIVO ESCAPOU', '#94a3b8', 0, 'Fugitivo consegue escapar da polícia após longa perseguição.');
+        } else if (e.kind === 'fire') {
+          const alive = e.fires.filter(f => f.life > 0 && fires.includes(f));
+          if (player.vehicle && player.vehicle.emergency === 'fire' && dist(player.x, player.y, e.x, e.y) < 500) e.helped = true;
+          if (!alive.length) return finishCityEvent(e.helped ? `🔥 INCÊNDIO CONTROLADO! +$${e.reward}` : '🔥 OS BOMBEIROS CONTROLARAM O INCÊNDIO', '#4ade80', e.helped ? e.reward : 0, 'Bombeiros controlam incêndio; ninguém ficou ferido.');
+          e.x = alive[0].x; e.y = alive[0].y;
+          if (e.timeLeft <= 0) { alive.forEach(f => { f.life = 0; }); return finishCityEvent('O INCÊNDIO APAGOU SOZINHO', '#94a3b8', 0); }
+        } else if (e.kind === 'accident') {
+          const v = player.vehicle;
+          if (!e.helped && v && (v.emergency === 'ems' || v.emergency === 'police') && dist(player.x, player.y, e.x, e.y) < 160) {
+            e.helped = true;
+            return finishCityEvent(`💥 OCORRÊNCIA ATENDIDA! +$${e.reward}`, '#4ade80', e.reward, 'Vítimas de acidente recebem atendimento rápido.');
+          }
+          if (e.timeLeft <= 0) return finishCityEvent('A OCORRÊNCIA DO ACIDENTE FOI ENCERRADA', '#94a3b8', 0);
+        }
+      }
+      // IA presa numa quina: volta para o meio da rua e mira o alvo
+      function unstickAi(v, aim, dt) {
+        if (Math.abs(v.speed) < 40 && !(v.evtLead && dist(v.x, v.y, v.evtLead.x, v.evtLead.y) < 150)) v.aiStuck = (v.aiStuck || 0) + dt; else v.aiStuck = 0;
+        if (v.aiStuck < 1.2) return;
+        v.aiStuck = 0;
+        if (v.driver === 'evt_suspect') v.evtRoute = [];
+        if (v.driver === 'evt_cop' && v.evtTarget && dist(v.x, v.y, v.evtTarget.x, v.evtTarget.y) < 110) return; // encostado no fugitivo
+        const rp = getNearestRoadPoint(v.x, v.y);
+        if (rp && !pointInBuilding(rp.x, rp.y, 10)) { v.x = lerp(v.x, rp.x, 0.7); v.y = lerp(v.y, rp.y, 0.7); }
+        v.angle = Math.atan2(aim.y - v.y, aim.x - v.x);
+        v.speed = 60;
+      }
+      // fugitivo e viaturas do evento de perseguição
+      function updateEventDriver(v, dt) {
+        if (v.driver === 'evt_cop') {
+          const t = v.evtTarget;
+          if (!t || t.destroyed || t.driver !== 'evt_suspect') { v.driver = 'civil'; v.sirenOn = false; return; }
+          const d = dist(v.x, v.y, t.x, t.y);
+          // segue o rastro do fugitivo pelas ruas (sem cortar por dentro dos prédios)
+          if (v.trailIdx === undefined) v.trailIdx = 0;
+          const tr = t.trail || [];
+          while (v.trailIdx < tr.length - 1 && dist(v.x, v.y, tr[v.trailIdx].x, tr[v.trailIdx].y) < 80) v.trailIdx++;
+          const aim = d < 260 || !tr.length ? t : tr[Math.min(v.trailIdx, tr.length - 1)];
+          let cruise = v.maxSpeed * (d > 300 ? 0.88 : 0.6);
+          const L = v.evtLead;
+          if (L && !L.destroyed && L.driver === 'evt_cop') {
+            // anda em fila atrás da outra viatura
+            const dl = dist(v.x, v.y, L.x, L.y);
+            if (dl < 150 && Math.cos(v.angle) * (L.x - v.x) + Math.sin(v.angle) * (L.y - v.y) > 0) cruise = Math.min(cruise, Math.max(0, L.speed * (dl < 90 ? 0.5 : 0.95)));
+          }
+          driveAiToward(v, aim.x, aim.y, cruise, dt);
+          unstickAi(v, aim, dt);
+          return;
+        }
+        // fugitivo: anda de cruzamento em cruzamento, sempre pela rua
+        if (!v.evtRoute || !v.evtRoute.length) {
+          const n = nearestNode(v.x, v.y);
+          v.evtRoute = gridRoute(n.i, n.j, 3, 1, 3);
+          if (!v.evtRoute.length) v.evtRoute = [nodeXY(n.i, n.j)];
+        }
+        const t = v.evtRoute[0];
+        const d = dist(v.x, v.y, t.x, t.y);
+        v.trail = v.trail || [];
+        const lt = v.trail[v.trail.length - 1];
+        if (!lt || dist(lt.x, lt.y, v.x, v.y) > 120) v.trail.push({ x: v.x, y: v.y });
+        driveAiToward(v, t.x, t.y, v.maxSpeed * (d < 220 ? 0.42 : 0.6) * (isRaining() ? 0.85 : 1), dt);
+        if (d < 90) v.evtRoute.shift();
+        unstickAi(v, t, dt);
+      }
+
+      // ==================== MANSÃO: HELIPONTO PARTICULAR ====================
+      function megaHouse() { return HOUSES.find(h => h.style === 'mega'); }
+      let mansionHeliRef = null;
+      function spawnMansionHeli() {
+        const h = megaHouse();
+        if (!h || !h.heliPad || !ownsHouse(h.id) || !state.mansionHeli) return;
+        const c = state.mansionHeli;
+        if (!VEHICLE_TYPES[c.type]) return;
+        const v = createVehicle(c.type, h.heliPad.x, h.heliPad.y, -Math.PI / 2, null, c.color || null);
+        v.mansionPad = true; v.playerOwned = true;
+        vehicles.push(v);
+        mansionHeliRef = v;
+        if (!c.color) c.color = v.color;
+      }
+      function updateMansionPad() {
+        const h = megaHouse();
+        if (!h || !h.heliPad || !ownsHouse(h.id)) return;
+        const pad = h.heliPad;
+        let car = mansionHeliRef;
+        if (car && (car.destroyed || !vehicles.includes(car))) {
+          if (car.destroyed) { state.mansionHeli = null; saveGame(); }
+          mansionHeliRef = null; car = null;
+        }
+        if (car) {
+          const d = dist(car.x, car.y, pad.x, pad.y);
+          if (d > 220 || car.altitude > 25) { car.mansionPad = false; mansionHeliRef = null; state.mansionHeli = null; saveGame(); car = null; }
+        }
+        if (!car) {
+          const pv = vehicles.find(v => v.aircraft === 'heli' && !v.destroyed && !v.hangarHome && !v.scripted && (v.altitude || 0) < 4 && Math.abs(v.speed) < 40 && (v.driver === null || v.driver === 'player') && dist(v.x, v.y, pad.x, pad.y) < 60);
+          if (pv) {
+            state.mansionHeli = { type: pv.type, color: pv.color };
+            pv.mansionPad = true; pv.playerOwned = true; pv.hp = pv.maxHp; pv.burning = false;
+            mansionHeliRef = pv;
+            sound.playSuccess();
+            showBanner(`🚁 ${pv.name} GUARDADO NO HELIPONTO DA MANSÃO (REPARADO)`, '#4ade80', 2.6);
+            saveGame();
+          } else if (state.mansionHeli) {
+            const dP = dist(player.x, player.y, pad.x, pad.y);
+            if (dP > 900 && dP < 2600 && !vehicles.some(v => !v.destroyed && dist(v.x, v.y, pad.x, pad.y) < 70)) spawnMansionHeli();
+          }
+        }
+      }
+
+      // tique do mundo (1x por segundo)
+      function worldTick() {
+        newsTick();
+        cityEventTick();
+        updateMansionPad();
+      }
+
       function exportDock() {
         const b = city.buildings.find(x => x.label === 'ALFÂNDEGA');
         const base = b ? { x: b.x + b.w / 2, y: b.y + b.h + 60 } : { x: BEACH_START_X - 600, y: 600 };
@@ -3772,6 +4325,7 @@
             bizDeposit(m.value, 'Exportação pelo porto');
             missionSuccess();
             showBanner(`🚢 CARGA EXPORTADA! +$${m.value.toLocaleString('pt-BR')} NO BANCO`, '#4ade80', 3);
+            pushNews(`Porto de Metro City exporta mais um carregamento; movimento em alta na Alfândega.`);
             mission = null;
           }
         } else {
@@ -3854,7 +4408,7 @@
               }
             }
             if (!car && bizOf(hg.id).mode !== 'rent') {
-              const pv = vehicles.find(v => v.aircraft && !v.destroyed && !v.scripted && !v.missionCar && !v.hangarHome && (v.altitude || 0) < 4 && Math.abs(v.speed) < 40 && (v.driver === null || v.driver === 'player') && dist(v.x, v.y, sp.x, sp.y) < 75);
+              const pv = vehicles.find(v => v.aircraft && !v.destroyed && !v.scripted && !v.missionCar && !v.hangarHome && !v.mansionPad && (v.altitude || 0) < 4 && Math.abs(v.speed) < 40 && (v.driver === null || v.driver === 'player') && dist(v.x, v.y, sp.x, sp.y) < 75);
               if (pv) {
                 H[k] = { type: pv.type, color: pv.color };
                 pv.hangarHome = hg.id; pv.hangarSlot = k; pv.playerOwned = true;
@@ -3872,7 +4426,28 @@
         if (changed) saveGame();
       }
 
+      function buildMegaLot(h, bx, by) {
+        const pal = { c: '#fafaf9', r: '#78350f', t: '#facc15', arch: 'modern' };
+        city.buildings.push({ x: bx + 30, y: by + 30, w: 200, h: 160, h25d: 0.42, color: pal.c, roof: pal.r, trim: pal.t, arch: pal.arch, windows: true, label: h.name.toUpperCase(), labelColor: '#fde68a', house: h.id });
+        const gx0 = bx + 20, gy0 = by + 270, gw = 400, gh = 60;
+        city.buildings.push({ x: gx0, y: gy0, w: gw, h: gh, h25d: 0.15, color: '#e7e5e4', roof: '#57534e', trim: pal.t, arch: 'concrete', label: 'GARAGEM 6 VAGAS', labelColor: '#fde68a', house: h.id, garage: true });
+        h.bx = bx; h.by = by;
+        h.mega = true;
+        h.bodyBottom = by + 190;
+        h.garageRect = { x: gx0, y: gy0, w: gw, h: gh };
+        h.door = { x: bx + 222, y: by + 204 };
+        h.slots = [];
+        for (let k = 0; k < h.tier; k++) h.slots.push({ x: gx0 + gw / h.tier * (k + 0.5), y: gy0 + gh + 52 });
+        h.slotCars = new Array(h.tier).fill(null);
+        h.doorAnim = new Array(h.tier).fill(0);
+        h.carSpot = h.slots[0];
+        h.pool = { x: bx + 34, y: by + 210, w: 166, h: 46 };
+        h.heliPad = { x: bx + 335, y: by + 125 };
+        [[262, 40], [412, 40], [412, 228], [252, 236]].forEach(([dx, dy]) => city.trees.push({ x: bx + dx, y: by + dy, r: rand(18, 24), palm: true }));
+      }
+
       function buildHouseLot(h, bx, by) {
+        if (h.style === 'mega') { buildMegaLot(h, bx, by); return; }
         let pal = [null,
           { c: '#e7d3b0', r: '#9a3412', t: '#fef3c7', arch: 'brick' },
           { c: '#f1f5f9', r: '#475569', t: '#cbd5e1', arch: 'modern' },
@@ -3964,7 +4539,10 @@
           ctx.textAlign = 'right'; ctx.fillText('DOCA', bay.x - 46, bay.y - 4); ctx.fillText('DE CARGA', bay.x - 46, bay.y + 10); ctx.textAlign = 'center';
         }
         ctx.fillStyle = '#d6b77f';
-        ctx.fillRect(h.door.x - 16, h.bodyBottom - 4, 32, b.y + b.h - h.bodyBottom + 4);
+        if (h.mega) {
+          // deck de madeira em volta da piscina
+          ctx.fillRect(h.pool.x - 14, h.pool.y - 14, h.pool.w + 50, h.pool.h + 28);
+        } else ctx.fillRect(h.door.x - 16, h.bodyBottom - 4, 32, b.y + b.h - h.bodyBottom + 4);
         if (h.pool) {
           const pl = h.pool;
           ctx.fillStyle = '#e2e8f0'; roundBox(ctx, pl.x - 6, pl.y - 6, pl.w + 12, pl.h + 12, 10); ctx.fill();
@@ -4352,6 +4930,12 @@
           if (Array.isArray(player.bankLog)) { player.bankLog.unshift({ text: `Compra: ${h.name}`, amt: -rest, time: clockLabel() }); player.bankLog = player.bankLog.slice(0, 20); }
         }
         state.houses.push(h.id);
+        if (h.style === 'mega') {
+          state.mansionHeli = { type: 'heli_gold', color: null };
+          setTimeout(() => { if (!mansionHeliRef) spawnMansionHeli(); }, 50);
+          setTimeout(() => phoneMsg('Imobiliária Metro', '🏰', 'A Mansão Imperial é sua! Tem garagem para 6 carros, piscina e um heliponto particular com um MAVERICK GOLD de presente. Pouse qualquer helicóptero no heliponto para guardar.'), 1500);
+          pushNews('Mansão Imperial, o imóvel mais caro da Orla Dourada, acaba de ser vendida por $750.000!', true);
+        }
         if (h.id === 'galpao') setTimeout(() => phoneMsg('Negócios', '💼', 'Galpão comprado! No app Negócios 💼 você pode alugar o galpão ou comprar mercadorias para vender e exportar pelo porto.'), 1500);
         saveGame();
         sound.playSuccess();
@@ -4417,6 +5001,7 @@
         updateHangars();
         updateBusiness(1.0);
         updateCargoVan();
+        worldTick();
         TAXI_STAND.spots.forEach(sp => {
           const d = dist(player.x, player.y, sp.x, sp.y);
           if (d > 1700 || d < 750 || !free(sp.x, sp.y)) return;
@@ -4432,6 +5017,8 @@
         });
         TAXI_STAND.spots.forEach(sp => vehicles.push(createVehicle('taxi', sp.x, sp.y, 0, null)));
         spawnHangarAircraft();
+        mansionHeliRef = null;
+        spawnMansionHeli();
         cargoVanRef = null;
         if (ownsHouse('galpao') && hasCargoVan()) spawnCargoVan();
       }
@@ -5218,10 +5805,10 @@
           spawnParticles(v.x, v.y, 18, 'rgba(71, 85, 105, 0.7)', 20, 90, 8, 16, 0.6, 1.4);
           state.cam.shake = Math.max(state.cam.shake, 12);
           sound.playExplosion();
-          if (isPlayer) showBanner('POUSO DE BARRIGA! O TREM DE POUSO NÃO TEVE TEMPO DE BAIXAR', '#ef4444', 2.6);
+          if (isPlayer) { showBanner('POUSO DE BARRIGA! O TREM DE POUSO NÃO TEVE TEMPO DE BAIXAR', '#ef4444', 2.6); pushNews(`Avião faz pouso de barriga e assusta quem estava no ${placeName(v.x, v.y) || 'aeroporto'}!`, true); }
         } else if (sink > 235) {
           v.hp = 0;
-          if (isPlayer) showBanner('QUEDA! DESCEU RÁPIDO DEMAIS', '#ef4444', 2.4);
+          if (isPlayer) { showBanner('QUEDA! DESCEU RÁPIDO DEMAIS', '#ef4444', 2.4); pushNews('Queda de avião em Metro City! Equipes de resgate a caminho.', true); }
         } else if (sink > 140) {
           v.hp -= v.maxHp * (sink - 140) / 170;
           v.speed *= 0.8;
@@ -6421,6 +7008,7 @@
 
         // Oficina Turbo (dentro do carro, no círculo laranja)
         { const ws = nearWorkshop(); if (ws && Math.abs(player.vehicle.speed || 0) < 160) { openWorkshop(ws); return; } }
+        { const rs = nearRaceSpot(); if (rs && !mission && Math.abs(player.vehicle.speed || 0) < 160) { openRaceBets(rs); return; } }
 
         // Sair do veículo / aeronave
         if (player.vehicle) {
@@ -6498,8 +7086,8 @@
       // ==================== LOJA DE ARMAS ARSENAL ====================
       // ==================== APP INSTALÁVEL (PWA) ====================
       const SITE_URL = 'https://fer23d.github.io/metro-crime-vi/';
-      const GAME_VERSION = '2.21';
-      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • física de voo nova, trem de pouso e jatos e monomotores redesenhados`;
+      const GAME_VERSION = '2.22';
+      document.getElementById('cover-version').textContent = `Versão ${GAME_VERSION} • Mansão Imperial com heliponto, rachas com aposta, eventos na cidade, neblina e rádio com notícias`;
       let installPrompt = null;
       const isStandalone = () => window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -6882,6 +7470,7 @@
           }
         }
 
+        updateNewsTicker(dt);
         // Cronômetro de missão
         if (mission && mission.timeLeft !== undefined) {
           mission.timeLeft -= dt;
@@ -7520,7 +8109,7 @@
             }
 
             const SPORT_GRIP = { supercar: 0.0011, hypercar: 0.0007, gt: 0.0005, coupe: 0.0014, muscle: 0.0042 };
-            const grip = handbrake ? (isF1 ? 0.2 : v.type === 'muscle' ? 0.2 : isSportCar ? 0.13 : 0.08) : (v.type === 'moto' ? 0.0008 : isF1 ? 0.00025 : (SPORT_GRIP[v.type] || 0.0025)) * (v.gripMul || 1);
+            const grip = handbrake ? (isF1 ? 0.2 : v.type === 'muscle' ? 0.2 : isSportCar ? 0.13 : 0.08) : (v.type === 'moto' ? 0.0008 : isF1 ? 0.00025 : (SPORT_GRIP[v.type] || 0.0025)) * (v.gripMul || 1) * weatherSlip();
             const newLat = latSpeed * Math.pow(grip, dt);
 
             const nfx = Math.cos(v.angle), nfy = Math.sin(v.angle);
@@ -7778,6 +8367,10 @@
           } else if (v.driver === 'suspect') {
             const away = Math.atan2(v.y - player.y, v.x - player.x);
             driveAiToward(v, v.x + Math.cos(away) * 400, v.y + Math.sin(away) * 400, v.maxSpeed * 0.85, dt);
+          } else if (v.driver === 'racer') {
+            updateRacer(v, dt);
+          } else if (v.driver === 'evt_suspect' || v.driver === 'evt_cop') {
+            updateEventDriver(v, dt);
           } else if (v.driver === 'civil') {
             updateCivilTraffic(v, dt);
           } else {
@@ -8240,6 +8833,8 @@
             updateDelivery(dt);
           } else if (mission.kind === 'export') {
             updateExport(dt);
+          } else if (mission.kind === 'betrace') {
+            updateBetRace(dt);
           } else if (mission.kind === 'ems_call') {
             const pt = mission.patient;
             if (mission.stage === 'pickup') {
@@ -8525,7 +9120,7 @@
       }
 
       function getObjective() {
-        if (mission) return { x: mission.x, y: mission.y, color: mission.isPoliceCase ? '#38bdf8' : '#facc15', label: mission.kind === 'race' ? 'CHECKPOINT' : 'OBJETIVO' };
+        if (mission) return { x: mission.x, y: mission.y, color: mission.isPoliceCase ? '#38bdf8' : '#facc15', label: (mission.kind === 'race' || mission.kind === 'betrace') ? 'CHECKPOINT' : 'OBJETIVO' };
         return { x: city.missionStart.x, y: city.missionStart.y, color: '#facc15', label: 'NOVA MISSÃO' };
       }
 
@@ -8666,7 +9261,7 @@
         }
         ctx.restore();
 
-        if (state.weatherIdx > 0) {
+        if (isRaining()) {
           ctx.fillStyle = state.weatherIdx === 2 ? 'rgba(30, 41, 59, 0.16)' : 'rgba(51, 65, 85, 0.1)';
           ctx.fillRect(0, 0, w, h);
         }
@@ -8833,7 +9428,7 @@
         if (vx0 < BEACH_START_X) {
           ctx.fillStyle = textures.asphalt;
           ctx.fillRect(vx0, vy0, Math.min(BEACH_START_X, vx1) - vx0, vy1 - vy0);
-          if (state.weatherIdx > 0) {
+          if (isRaining()) {
             ctx.fillStyle = 'rgba(56, 189, 248, 0.06)';
             ctx.fillRect(vx0, vy0, Math.min(BEACH_START_X, vx1) - vx0, vy1 - vy0);
           }
@@ -9389,6 +9984,27 @@
         }
 
         // 6. Marcadores de Serviços (Helipontos, Pay 'n' Spray, Arsenal, Missão)
+        // Pontos de racha (quadriculado) e evento da cidade
+        getRaceSpots().forEach(rs => {
+          if (rs.x < minX - 120 || rs.x > maxX + 120 || rs.y < minY - 120 || rs.y > maxY + 120) return;
+          for (let k = 0; k < 8; k++) {
+            ctx.fillStyle = k % 2 ? '#0f172a' : '#f8fafc';
+            ctx.fillRect(rs.x - 80 + k * 20, rs.y - 70, 20, 10);
+            ctx.fillStyle = k % 2 ? '#f8fafc' : '#0f172a';
+            ctx.fillRect(rs.x - 80 + k * 20, rs.y - 60, 20, 10);
+          }
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.7)'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]);
+          ctx.beginPath(); ctx.arc(rs.x, rs.y, 90, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = '#facc15'; ctx.font = '900 14px monospace'; ctx.textAlign = 'center';
+          ctx.fillText('🏁 RACHA', rs.x, rs.y - 78);
+        });
+        if (cityEvent && cityEvent.x > minX - 120 && cityEvent.x < maxX + 120 && cityEvent.y > minY - 120 && cityEvent.y < maxY + 120) {
+          const pr = 40 + Math.sin(state.time * 5) * 8;
+          ctx.strokeStyle = 'rgba(251, 146, 60, 0.85)'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(cityEvent.x, cityEvent.y, pr, 0, Math.PI * 2); ctx.stroke();
+          ctx.font = '900 22px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(cityEvent.icon, cityEvent.x, cityEvent.y - pr - 8);
+        }
         city.helipads.forEach(hp => {
           if (hp.x < minX - 80 || hp.x > maxX + 80 || hp.y < minY - 80 || hp.y > maxY + 80) return;
           ctx.strokeStyle = hp.police ? '#38bdf8' : hp.military ? '#a3e635' : '#facc15';
@@ -9446,7 +10062,7 @@
         });
 
         const mTarget = getObjective();
-        if (mission && mission.kind === 'race') {
+        if (mission && (mission.kind === 'race' || mission.kind === 'betrace')) {
           // Próximo checkpoint (fantasma) e linha entre eles
           const nxt = mission.checkpoints[mission.cpIdx + 1];
           if (nxt) {
@@ -9459,7 +10075,7 @@
           }
         }
         {
-          const big = mission && mission.kind === 'race' ? 92 : 30;
+          const big = mission && (mission.kind === 'race' || mission.kind === 'betrace') ? 92 : 30;
           const pulse = Math.sin(state.time * 6) * 5;
           const mg = ctx.createRadialGradient(mTarget.x, mTarget.y, 4, mTarget.x, mTarget.y, big + 24);
           mg.addColorStop(0, mTarget.color + '66');
@@ -10007,7 +10623,17 @@
         // 13. Iluminação dinâmica (noite/pôr do sol), clima e pós-processamento
         renderLighting(w, h);
 
-        if (state.weatherIdx > 0) {
+        if (state.weatherIdx === 3) {
+          // Neblina: só se enxerga bem perto do jogador
+          const cx = w / 2, cy = h / 2;
+          const fg = ctx.createRadialGradient(cx, cy, Math.min(w, h) * 0.16, cx, cy, Math.max(w, h) * 0.62);
+          fg.addColorStop(0, 'rgba(203, 213, 225, 0)');
+          fg.addColorStop(0.55, 'rgba(203, 213, 225, 0.55)');
+          fg.addColorStop(1, 'rgba(203, 213, 225, 0.9)');
+          ctx.fillStyle = fg;
+          ctx.fillRect(0, 0, w, h);
+        }
+        if (isRaining()) {
           ctx.strokeStyle = 'rgba(186, 230, 253, 0.42)';
           ctx.lineWidth = 1.5;
           ctx.beginPath();
@@ -10024,7 +10650,7 @@
           ctx.stroke();
         }
 
-        if (state.weatherIdx > 0) {
+        if (isRaining()) {
           // Respingos da chuva no chão
           ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
           ctx.lineWidth = 1;
@@ -11690,9 +12316,11 @@
         if (taxiCall && taxiCall.v && !taxiRiding()) drawBlip(taxiCall.v.x, taxiCall.v.y, '#facc15', 6);
         city.payNSprays.forEach(p => drawBlip(p.x, p.y, '#c084fc', 4));
         (city.workshops || []).forEach(w => drawBlip(w.x, w.y, '#fb923c', 5));
+        getRaceSpots().forEach(r => drawBlip(r.x, r.y, '#f8fafc', 4.5));
+        if (cityEvent) drawBlip(cityEvent.x, cityEvent.y, (state.time % 0.8) < 0.4 ? '#fb923c' : '#ef4444', 7);
         city.helipads.forEach(h => drawBlip(h.x, h.y, h.police ? '#38bdf8' : '#e2e8f0', 4.2));
         city.ramps.forEach(r => { if (!state.stuntsDone.includes(r.id)) drawBlip(r.x, r.y, '#f97316', 3.2); });
-        if (mission && mission.kind === 'race') {
+        if (mission && (mission.kind === 'race' || mission.kind === 'betrace')) {
           mmCtx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
           mmCtx.lineWidth = 2 / scale;
           mmCtx.beginPath();
@@ -11957,6 +12585,7 @@
         HOUSES.forEach(h => { if (h.door) icon(h.door.x, h.door.y, ownsHouse(h.id) ? '🏠' : '🏷️', ownsHouse(h.id) ? h.name : `${h.name} $${h.price.toLocaleString('pt-BR')}`, ownsHouse(h.id) ? '#4ade80' : '#fbbf24'); });
         icon(TAXI_STAND.x, TAXI_STAND.y - 40, '🚕', 'Ponto de Táxi', '#facc15');
         DEALERS.forEach(d => { if (d.door) icon(d.door.x, d.door.y, d.icon, d.name, d.color); });
+        getRaceSpots().forEach(r => icon(r.x, r.y, '🏁', r.name, '#f8fafc'));
         city.gunShops.forEach(gs => icon(gs.x, gs.y, '🔫', 'Arsenal', '#facc15'));
         city.payNSprays.forEach(pn => icon(pn.x, pn.y, '🎨', "Pay 'n' Spray", '#c084fc'));
         city.helipads.forEach(h => icon(h.x, h.y, '🚁', big ? h.label || 'Heliponto' : '', h.police ? '#38bdf8' : '#e2e8f0'));
@@ -13176,6 +13805,7 @@
         if (phone.screen === 'dealer') return dealerItems();
         if (phone.screen === 'aeroshop') return aeroShopItems();
         if (phone.screen === 'biz') return bizItems();
+        if (phone.screen === 'racebet') return raceBetItems();
         if (phone.screen === 'oficina') return workshopItems();
         if (phone.screen === 'reforco') return backupItems();
         if (phone.screen === 'delivery') return deliveryItems();
@@ -13193,7 +13823,8 @@
             { icon: '🚗', title: `Volume do motor: ${volLabel('engine')}`, sub: 'Carros e motos • toque para diminuir (100% → mudo)', run: () => cycleVol('engine') },
             { icon: '🚁', title: `Volume das aeronaves: ${volLabel('air')}`, sub: 'Aviões e helicópteros • toque para diminuir (100% → mudo)', run: () => cycleVol('air') },
             { icon: '🌗', title: `Horário: ${TIME_MODES[state.timeModeIdx]}`, sub: 'Dia, pôr do sol, noite ou ciclo automático', run: () => { state.timeModeIdx = (state.timeModeIdx + 1) % TIME_MODES.length; } },
-            { icon: '🌦️', title: `Clima: ${WEATHER_MODES[state.weatherIdx]}`, sub: 'Sol, chuva ou tempestade', run: () => { state.weatherIdx = (state.weatherIdx + 1) % WEATHER_MODES.length; } },
+            { icon: '📻', title: `Locutor de notícias: ${NEWS.voice ? 'VOZ LIGADA' : 'SÓ TEXTO'}`, sub: 'As notícias aparecem no topo; a voz só fala dentro de veículos', run: () => { NEWS.voice = !NEWS.voice; try { localStorage.setItem('metroCrimeVI_newsVoice', NEWS.voice ? '1' : '0'); } catch (e) {} if (!NEWS.voice && window.speechSynthesis) window.speechSynthesis.cancel(); } },
+            { icon: '🌦️', title: `Clima: ${WEATHER_MODES[state.weatherIdx]}`, sub: 'Sol, chuva, tempestade ou neblina (muda sozinho com o tempo)', run: () => { state.weatherIdx = (state.weatherIdx + 1) % WEATHER_MODES.length; } },
             { icon: '🖼️', title: `Papel de parede: ${WALLPAPERS[phone.wall].name}`, sub: 'Troca o fundo do celular', run: () => { phone.wall = (phone.wall + 1) % WALLPAPERS.length; } },
             { icon: '🗺️', title: `Radar: ${state.radarZoomWide ? 'VISÃO AMPLA' : 'ZOOM PRÓXIMO'}`, sub: 'Zoom do minimapa', run: () => { state.radarZoomWide = !state.radarZoomWide; } },
             { icon: '📲', title: isStandalone() ? 'App instalado ✓' : 'Baixar o app', sub: isStandalone() ? 'Você está jogando pelo app' : 'Instale o Metro Crime no celular ou PC', run: () => { togglePhone(false); installApp(); } }
@@ -13337,7 +13968,7 @@
           });
           html += '</div>';
         } else {
-          const titles = { contacts: 'Contatos', emergency: 'Emergência', jobs: 'Plantão', reforco: 'Reforços 📡', delivery: 'Metro Entregas 🛵', settings: 'Ajustes', houses: 'Imóveis', oficina: 'Oficina Turbo 🔧', taxi: 'Táxi — para onde?', aeroshop: 'METRO AERO 🛩️', biz: 'Negócios 💼', dealer: (DEALERS.find(x => x.id === phone.dealer) || DEALERS[0]).name };
+          const titles = { contacts: 'Contatos', emergency: 'Emergência', jobs: 'Plantão', reforco: 'Reforços 📡', delivery: 'Metro Entregas 🛵', settings: 'Ajustes', houses: 'Imóveis', oficina: 'Oficina Turbo 🔧', taxi: 'Táxi — para onde?', aeroshop: 'METRO AERO 🛩️', biz: 'Negócios 💼', racebet: 'Racha 🏁', dealer: (DEALERS.find(x => x.id === phone.dealer) || DEALERS[0]).name };
           html += back(titles[phone.screen] || '');
           html += '<div class="ph-list">';
           getPhoneItems().forEach((it, i) => {
@@ -13632,7 +14263,11 @@
           const gh = garageNear();
           const wsNear = nearWorkshop();
           const hgN = hangarNear();
-          if (hgN) {
+          const rsN = !mission ? nearRaceSpot() : null;
+          if (rsN) {
+            promptEl.style.display = 'block';
+            promptEl.textContent = state.touch.enabled ? `🏁 ${rsN.name.toUpperCase()} — toque em SAIR para apostar` : `🏁 ${rsN.name.toUpperCase()} — Pressione [E] para apostar num racha`;
+          } else if (hgN) {
             const H = ensureHangar(hgN);
             const used = H.filter(Boolean).length;
             promptEl.style.display = 'block';

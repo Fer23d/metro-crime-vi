@@ -15,6 +15,11 @@ O jogo pode ser instalado como app no celular ou no PC e funciona **sem internet
 - 🛩️ Aviação executiva no aeroporto: loja METRO AERO com aviões e helicópteros (incluindo modelos exclusivos) e hangares à venda para guardar suas aeronaves
 - 💼 App Negócios: alugue seu hangar ou galpão, frete suas aeronaves (táxi aéreo) e compre mercadorias para vender no Galpão do Porto ou exportar pela Alfândega com a sua van de carga (fica na garagem de carga do galpão)
 - ✈️ Física de voo realista: corrida de decolagem, sustentação e estol, curvas inclinadas, trem de pouso automático e pousos suaves, duros ou de barriga
+- 🏰 Mansão Imperial na Orla Dourada: heliponto particular (vem com um helicóptero de presente), piscina e garagem para 6 carros
+- 🏁 Rachas com aposta: pare num ponto de racha, aposte e corra contra 3 pilotos pela cidade (1º lugar leva 3,5x)
+- 📢 Eventos aleatórios: assalto a banco, perseguição policial, incêndio e acidente, com recompensa para quem ajudar
+- 🌫️ Clima que muda sozinho: chuva e tempestade deixam a pista escorregadia e a neblina reduz a visão
+- 📻 Rádio Metro News comenta o que acontece na cidade (e o que você aprontou), com voz opcional
 - 📱 Dá para continuar dirigindo com o celular aberto (WASD/analógico dirigem; setas/direcional mexem no celular)
 - Polícia, bombeiros e SAMU: trabalhe de plantão atendendo chamados, peça reforço pelo app Reforços do celular (viaturas, BOPE, bombeiros ou ambulância) e aja como autoridade (em serviço, a polícia só vira contra você se matar 10 inocentes seguidos)
 - Sirenes (com modo silencioso) e trânsito que abre caminho para emergências
